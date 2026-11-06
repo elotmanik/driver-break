@@ -1,0 +1,26 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Firebase
+google-services.json
+.firebase/
+*-debug.log
+service-account*.json
+functions/node_modules/
+functions/lib/
+
+# Environment and secrets
+.env
+.env.*
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

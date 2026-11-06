@@ -1,0 +1,46 @@
+# Testing
+
+Integration tests are mandatory and run against the Firebase emulator. A feature without them is not done. The project uses stable, established tools only, with no Gherkin or Cucumber.
+
+## Test tools
+
+| Tests | Tools |
+| --- | --- |
+| Security rules | Jest with `@firebase/rules-unit-testing` |
+| Cloud Functions (TypeScript) | Jest against the emulator |
+| App and Firebase, Compose screens | JUnit 4 with `AndroidJUnitRunner` and Compose UI tests |
+| Full journeys across apps | UI Automator on JUnit 4 |
+
+## Expected coverage
+
+- **Security rules:** one test per rule, covering both allowed and denied cases.
+- **Cloud Functions:** the success case and each rejection, such as an unknown token, a regenerated token or an unauthorized caller.
+- **Features:** at least one integration test per acceptance criterion that can be tested on an emulator.
+- **Foundation:** sign-in, role selection, security rules and visit creation by scan.
+- **Full journeys:** only the critical flows, such as the driver accepting an offer and the hand-off to navigation.
+
+There is no percentage target. The list above is the requirement.
+
+## Writing tests
+
+- Tests run against the emulator only, never a real Firebase project.
+- Each test sets up its own data and does not depend on another test.
+- Test names describe the behavior, for example `merchantCannotChangeValidatedField`.
+- Do not use fixed delays. Wait for a specific condition.
+
+## Voice
+
+Voice output and recognition sit behind an interface, with a fake for integration tests.
+
+## Manual checklist on a real phone
+
+An emulator cannot properly test these, so check them on a real phone when a pull request affects them:
+
+- [ ] Real voice announcement and voice answer, including with car noise
+- [ ] The real Google sign-in screen
+- [ ] The bubble over Waze and Google Maps
+- [ ] The app staying alive on manufacturers that kill background apps
+
+## Automatic runs
+
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The CI workflow is created in #2 along with the project.

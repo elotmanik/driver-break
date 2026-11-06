@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// Driver Break security rules. Access is denied by default.
+// Collection and field names are defined in ARCHITECTURE.md.
+// Each rule has allowed and denied tests in firestore-tests/.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasRole(role) {
+      return isSignedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isDriver() {
+      return hasRole('driver');
+    }
+
+    function isMerchant() {
+      return hasRole('merchant');
+    }
+
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function isNonEmptyString(value, maxSize) {
+      return value is string && value.size() > 0 && value.size() <= maxSize;
+    }
+
+    // ---------- users ----------
+
+    function validUserProfileFields(data) {
+      return isNonEmptyString(data.name, 100)
+        && isNonEmptyString(data.email, 254);
+    }
+
+    match /users/{userId} {
+      // A user can only read their own profile.
+      allow read: if isSelf(userId);
+
+      // A user creates their own profile and picks driver or merchant.
+      // The client can never set admin, and never writes qrToken.
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'email', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'role', 'name', 'email', 'createdAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.role in ['driver', 'merchant']
+        && request.resource.data.createdAt == request.time
+        && validUserProfileFields(request.resource.data);
+
+      // A user can only edit their own name and email. role, uid, qrToken
+      // and createdAt never change from the client.
+      allow update: if isSelf(userId)
+        && onlyChanges(['name', 'email'])
+        && validUserProfileFields(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // ---------- restaurants ----------
+
+    function validRestaurantFields(data) {
+      return isNonEmptyString(data.name, 100)
+        && isNonEmptyString(data.address, 300)
+        && data.location is map
+        && data.location.keys().hasOnly(['geopoint', 'geohash'])
+        && data.location.keys().hasAll(['geopoint', 'geohash'])
+        && data.location.geopoint is latlng
+        && isNonEmptyString(data.location.geohash, 12)
+        && data.parkingInfo is string && data.parkingInfo.size() <= 200
+        && data.offerText is string && data.offerText.size() <= 200
+        && data.offerActive is bool;
+    }
+
+    function restaurantFields() {
+      return ['id', 'ownerUid', 'name', 'address', 'location', 'parkingInfo',
+              'offerText', 'offerActive', 'validated', 'createdAt'];
+    }
+
+    match /restaurants/{restaurantId} {
+      // Drivers only see validated restaurants with an active offer.
+      // A merchant sees their own restaurants, validated or not.
+      // The admin sees every restaurant, to validate them.
+      allow read: if isAdmin()
+        || (isMerchant() && resource.data.ownerUid == request.auth.uid)
+        || (isDriver() && resource.data.validated == true && resource.data.offerActive == true);
+
+      // A merchant creates their own restaurant, which always starts unvalidated.
+      allow create: if isMerchant()
+        && request.resource.data.keys().hasOnly(restaurantFields())
+        && request.resource.data.keys().hasAll(restaurantFields())
+        && request.resource.data.id == restaurantId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.validated == false
+        && request.resource.data.createdAt == request.time
+        && validRestaurantFields(request.resource.data);
+
+      // A merchant edits only their own restaurant and cannot change validated.
+      // Only the admin can validate a restaurant, and changes nothing else.
+      allow update: if (
+          isMerchant()
+          && resource.data.ownerUid == request.auth.uid
+          && unchanged(['id', 'ownerUid', 'validated', 'createdAt'])
+          && validRestaurantFields(request.resource.data)
+        ) || (
+          isAdmin()
+          && onlyChanges(['validated'])
+          && request.resource.data.validated is bool
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- visits ----------
+
+    match /visits/{visitId} {
+      // A driver reads their own visits, a merchant reads the visits of
+      // their own restaurants (for the dashboard count), the admin reads all.
+      allow read: if isAdmin()
+        || (isDriver() && resource.data.driverUid == request.auth.uid)
+        || (isMerchant()
+          && get(/databases/$(database)/documents/restaurants/$(resource.data.restaurantId)).data.ownerUid
+            == request.auth.uid);
+
+      // Visits are created only by the scan Cloud Function, which uses the
+      // Admin SDK and bypasses these rules. No client can write a visit.
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "driver-break-firestore-tests",
+  "private": true,
+  "description": "Security rule tests for Driver Break, run against the Firestore emulator.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-driver-break \"jest --runInBand\"",
+    "test:jest": "jest --runInBand"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.5",
+    "firebase": "^13.2.0",
+    "firebase-tools": "^15.35.0",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^5.9.3"
+  }
+}

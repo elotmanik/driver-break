@@ -36,9 +36,9 @@ Voice output and recognition sit behind an interface, with a fake for integratio
 
 An emulator cannot properly test these, so check them on a real phone when a pull request affects them:
 
-- [ ] Real voice announcement and voice answer, including with car noise
+- [ ] Real French voice announcement and "oui" or "non" answer, including with car noise
 - [ ] The real Google sign-in screen
-- [ ] The bubble over Waze and Google Maps
+- [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
 - [ ] The app staying alive on manufacturers that kill background apps
 
 ## Automatic runs

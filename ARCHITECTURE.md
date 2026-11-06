@@ -52,7 +52,7 @@ Document ID: the Firebase Authentication uid.
 | `name` | string | |
 | `address` | string | |
 | `location` | map | `geopoint` (geopoint) and `geohash` (string) |
-| `parkingInfo` | string | Keep it honest, for example "spot often available" |
+| `parkingInfo` | string | Keep it honest, for example "stationnement souvent disponible" |
 | `offerText` | string | One free-form offer line |
 | `offerActive` | boolean | |
 | `validated` | boolean | Written only by the admin |

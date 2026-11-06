@@ -4,6 +4,8 @@
 
 All code, comments and identifiers are in English.
 
+The proof of concept is in French (`fr-FR`), including app text, voice announcements and voice answers. Keep all user-facing text in Android string resources, never hardcoded, so other languages can be added later.
+
 ## Kotlin
 
 - Follow the [official Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html).
@@ -35,7 +37,7 @@ Each screen has three parts:
 
 ## Driver safety
 
-- Keep what the driver has to read to a minimum: short voice announcement, yes or no answer.
+- Keep what the driver has to read to a minimum: short voice announcement, "oui" or "non" by voice, or the ✓ and ✗ buttons on the bubble.
 - Show details only when the car is stopped.
 
 ## Error handling

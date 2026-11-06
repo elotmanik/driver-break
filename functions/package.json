@@ -1,0 +1,25 @@
+{
+  "name": "driver-break-functions",
+  "private": true,
+  "description": "Cloud Functions for Driver Break.",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "firebase emulators:exec --only firestore,auth --project demo-driver-break \"jest --runInBand\"",
+    "test:jest": "jest --runInBand"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "firebase-tools": "^15.35.0",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "^5.9.3"
+  }
+}

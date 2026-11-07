@@ -71,6 +71,7 @@ class DriverHomeFlowTest {
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertExists()
 
             mockLocation.setLocationEnabled(true)
+            mockLocation.awaitProviderAcceptsPositions()
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
             composeRule.waitForTag(DriverHomeTestTags.STOP_SEARCH)
         }

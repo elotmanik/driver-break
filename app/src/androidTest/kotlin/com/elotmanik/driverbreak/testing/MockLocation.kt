@@ -23,6 +23,20 @@ class MockLocation {
         setLocationEnabled(true)
         shell("appops set ${context.packageName} android:mock_location allow")
         await(client.setMockMode(true))
+        awaitProviderAcceptsPositions()
+    }
+
+    /**
+     * Turning location back on reaches the fused provider asynchronously. A
+     * request made before it is back gets no positions, as seen in CI on API 34
+     * right after a test turned location off and on. Waits until a mock
+     * position is accepted.
+     */
+    fun awaitProviderAcceptsPositions() {
+        EmulatorTestSupport.waitFor("the fused provider to accept mock positions") {
+            send()
+            Tasks.await(client.lastLocation, EmulatorTestSupport.TIMEOUT_MILLIS, TimeUnit.MILLISECONDS) != null
+        }
     }
 
     fun stop() {

@@ -45,7 +45,12 @@ In `account/`:
 
 - `signin/`: email and password sign-in or account creation, and Google sign-in through Credential Manager. The Google button only appears when the build has a Google client ID, which comes from `google-services.json`.
 - `role/`: first-launch choice between driver and merchant, which creates the `users` profile.
-- `qr/`: the driver's QR code, drawn from the `qrToken` on their profile, and the button that regenerates it.
+- `qr/`: the driver's QR code, drawn from the `qrToken` on their profile, and the button that regenerates it. Opened from the driver home.
+
+In `driver/`:
+
+- `home/`: the driver's landing screen, with the "I'm looking for food" button that starts the search.
+- `location/`: `LocationTracker` and its Play services implementation, `FusedLocationTracker`. `updates()` is a cold flow: the device is asked for its location only while it is collected. `DriverHomeViewModel` collects it only during an activated search and while the screen is in the foreground, so the request stops when the search stops, the app leaves the foreground or the session ends. The bubble (#7) decides how the search continues over navigation apps.
 
 ## Cloud Functions
 
@@ -118,9 +123,9 @@ Read access, decided in #2:
 
 ## Key flows
 
-- **Search:** the driver activates the search, the app gets the location, then queries validated restaurants with an active offer using the geohash, 200 to 500 meters away.
+- **Search:** the driver taps "I'm looking for food" on the driver home, the app asks for the precise location permission if needed and gets the location, then queries validated restaurants with an active offer using the geohash, 200 to 500 meters away.
 - **Scan:** the merchant scans the driver's QR code, the app sends the token to `scanDriverQr`, and the function verifies it and creates the visit. The scan screen comes in #11.
-- **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
+- **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver lands on the driver home. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
 
 ## Security rule details
 

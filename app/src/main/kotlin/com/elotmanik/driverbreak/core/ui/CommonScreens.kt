@@ -23,6 +23,7 @@ object CommonTestTags {
     const val LOADING = "loading"
     const val ERROR_MESSAGE = "errorMessage"
     const val SIGN_OUT = "signOut"
+    const val BACK = "back"
 }
 
 @Composable
@@ -39,13 +40,14 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
     }
 }
 
-/** A full-screen message with an optional retry and an optional sign-out. */
+/** A full-screen message with an optional retry, back and sign-out. */
 @Composable
 fun MessageScreen(
     title: String?,
     message: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null,
 ) {
     Column(
@@ -67,9 +69,19 @@ fun MessageScreen(
         if (onRetry != null) {
             Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
+        if (onBack != null) {
+            BackButton(onBack)
+        }
         if (onSignOut != null) {
             SignOutButton(onSignOut)
         }
+    }
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(onClick = onBack, modifier = modifier.testTag(CommonTestTags.BACK)) {
+        Text(stringResource(R.string.back))
     }
 }
 

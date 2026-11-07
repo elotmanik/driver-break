@@ -6,6 +6,7 @@
     <string name="loading">Chargement…</string>
     <string name="retry">Réessayer</string>
     <string name="sign_out">Se déconnecter</string>
+    <string name="back">Retour</string>
 
     <!-- Sign-in -->
     <string name="sign_in_title">Connexion</string>
@@ -26,6 +27,14 @@
     <string name="role_merchant">Commerçant</string>
     <string name="role_merchant_description">J\'accueille des chauffeurs dans mon restaurant</string>
     <string name="role_continue">Continuer</string>
+
+    <!-- Driver home -->
+    <string name="driver_looking_for_food">Je cherche à manger</string>
+    <string name="driver_location_hint">Votre position n\'est utilisée qu\'après avoir appuyé sur ce bouton, pour trouver un restaurant proche. Elle n\'est pas enregistrée.</string>
+    <string name="driver_open_settings">Ouvrir les réglages</string>
+    <string name="driver_finding_position">Recherche de votre position…</string>
+    <string name="driver_position_found">Position trouvée. La recherche des restaurants arrive bientôt.</string>
+    <string name="driver_stop_search">Arrêter la recherche</string>
 
     <!-- Driver QR code -->
     <string name="qr_title">Mon code QR</string>
@@ -52,5 +61,7 @@
     <string name="error_network">Pas de connexion. Vérifiez votre réseau et réessayez.</string>
     <string name="error_permission_denied">Cette action n\'est pas autorisée pour votre compte.</string>
     <string name="error_invalid_profile">Votre profil est incomplet. Déconnectez-vous, puis contactez l\'équipe Driver Break.</string>
+    <string name="error_location_permission">Autorisez la position exacte pour trouver un restaurant près de vous.</string>
+    <string name="error_location_unavailable">Activez la localisation de votre téléphone, puis réessayez.</string>
     <string name="error_unknown">Une erreur est survenue. Réessayez dans un instant.</string>
 </resources>

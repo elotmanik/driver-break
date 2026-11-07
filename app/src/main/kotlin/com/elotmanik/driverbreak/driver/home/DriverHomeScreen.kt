@@ -1,0 +1,226 @@
+package com.elotmanik.driverbreak.driver.home
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.ui.ErrorText
+import com.elotmanik.driverbreak.core.ui.SignOutButton
+import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+
+object DriverHomeTestTags {
+    const val SCREEN = "driverHomeScreen"
+    const val LOOKING_FOR_FOOD = "driverHomeLookingForFood"
+    const val OPEN_SETTINGS = "driverHomeOpenSettings"
+    const val SHOW_QR = "driverHomeShowQr"
+    const val SEARCHING = "driverHomeSearching"
+    const val POSITION_FOUND = "driverHomePositionFound"
+    const val STOP_SEARCH = "driverHomeStopSearch"
+}
+
+/** Android asks for both, and lets the driver pick approximate or precise location. */
+private val LOCATION_PERMISSIONS = arrayOf(
+    Manifest.permission.ACCESS_FINE_LOCATION,
+    Manifest.permission.ACCESS_COARSE_LOCATION,
+)
+
+@Composable
+fun DriverHomeScreen(
+    onShowQr: () -> Unit,
+    onSignOut: () -> Unit,
+    viewModel: DriverHomeViewModel = viewModel(factory = DriverHomeViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        // A partner 200 to 500 meters away cannot be found with an approximate location.
+        viewModel.onPermissionResult(granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true)
+    }
+
+    // Marked as shown right away, so recreating the activity does not ask twice.
+    val needsPermissionRequest = (state as? DriverHomeUiState.AskingPermission)?.requestShown == false
+    LaunchedEffect(needsPermissionRequest) {
+        if (needsPermissionRequest) {
+            viewModel.onPermissionRequestShown()
+            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        }
+    }
+
+    BackHandler(enabled = state is DriverHomeUiState.Searching, onBack = viewModel::onStopSearch)
+
+    DriverHomeContent(
+        state = state,
+        onLookingForFood = viewModel::onLookingForFood,
+        onStopSearch = viewModel::onStopSearch,
+        onOpenSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            )
+        },
+        onShowQr = onShowQr,
+        onSignOut = onSignOut,
+    )
+}
+
+@Composable
+fun DriverHomeContent(
+    state: DriverHomeUiState,
+    onLookingForFood: () -> Unit,
+    onStopSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onShowQr: () -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+            .testTag(DriverHomeTestTags.SCREEN),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when (state) {
+            is DriverHomeUiState.Searching -> SearchingContent(state, onStopSearch)
+            is DriverHomeUiState.Idle -> ActivationContent(
+                isEnabled = true,
+                errorRes = state.errorRes,
+                canOpenSettings = state.canOpenSettings,
+                onLookingForFood = onLookingForFood,
+                onOpenSettings = onOpenSettings,
+                onShowQr = onShowQr,
+                onSignOut = onSignOut,
+            )
+            is DriverHomeUiState.AskingPermission -> ActivationContent(
+                isEnabled = false,
+                errorRes = null,
+                canOpenSettings = false,
+                onLookingForFood = onLookingForFood,
+                onOpenSettings = onOpenSettings,
+                onShowQr = onShowQr,
+                onSignOut = onSignOut,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActivationContent(
+    isEnabled: Boolean,
+    errorRes: Int?,
+    canOpenSettings: Boolean,
+    onLookingForFood: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onShowQr: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    Button(
+        onClick = onLookingForFood,
+        enabled = isEnabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .testTag(DriverHomeTestTags.LOOKING_FOR_FOOD),
+    ) {
+        Text(
+            text = stringResource(R.string.driver_looking_for_food),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
+    Text(
+        text = stringResource(R.string.driver_location_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+    ErrorText(messageRes = errorRes)
+    if (canOpenSettings) {
+        OutlinedButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.testTag(DriverHomeTestTags.OPEN_SETTINGS),
+        ) {
+            Text(stringResource(R.string.driver_open_settings))
+        }
+    }
+    OutlinedButton(onClick = onShowQr, modifier = Modifier.testTag(DriverHomeTestTags.SHOW_QR)) {
+        Text(stringResource(R.string.qr_title))
+    }
+    SignOutButton(onSignOut = onSignOut)
+}
+
+@Composable
+private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: () -> Unit) {
+    if (state.hasPosition) {
+        Text(
+            text = stringResource(R.string.driver_position_found),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag(DriverHomeTestTags.POSITION_FOUND),
+        )
+    } else {
+        CircularProgressIndicator()
+        Text(
+            text = stringResource(R.string.driver_finding_position),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag(DriverHomeTestTags.SEARCHING),
+        )
+    }
+    Button(
+        onClick = onStopSearch,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .testTag(DriverHomeTestTags.STOP_SEARCH),
+    ) {
+        Text(stringResource(R.string.driver_stop_search), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DriverHomeContentPreview() {
+    DriverBreakTheme {
+        DriverHomeContent(
+            state = DriverHomeUiState.Idle(),
+            onLookingForFood = {},
+            onStopSearch = {},
+            onOpenSettings = {},
+            onShowQr = {},
+            onSignOut = {},
+        )
+    }
+}

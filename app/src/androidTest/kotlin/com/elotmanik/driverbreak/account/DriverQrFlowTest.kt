@@ -13,8 +13,7 @@ import com.elotmanik.driverbreak.account.qr.QrCodeContent
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
-import com.elotmanik.driverbreak.testing.waitForTag
-import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
+import com.elotmanik.driverbreak.testing.openDriverQrCode
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,7 +51,7 @@ class DriverQrFlowTest {
     @Test
     fun driverSeesQrCodeHoldingRandomToken() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
 
             val token = storedToken()
             assertTrue("token format: $token", TOKEN_PATTERN.matches(token))
@@ -66,7 +65,7 @@ class DriverQrFlowTest {
     @Test
     fun regeneratingReplacesTheToken() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
             val firstToken = storedToken()
 
             composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()

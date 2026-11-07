@@ -10,13 +10,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.elotmanik.driverbreak.MainActivity
-import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
 import com.elotmanik.driverbreak.account.role.RoleSelectionTestTags
 import com.elotmanik.driverbreak.account.signin.SignInTestTags
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
+import com.elotmanik.driverbreak.testing.openDriverQrCode
 import com.elotmanik.driverbreak.testing.waitForNode
 import com.elotmanik.driverbreak.testing.waitForTag
 import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
@@ -58,10 +58,10 @@ class SessionSwitchFlowTest {
         EmulatorTestSupport.createProfile(firstUid, UserRole.DRIVER)
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
             signOutAndSignInAs(secondEmail)
 
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
             EmulatorTestSupport.waitFor("a token for the second driver") {
                 EmulatorTestSupport.profileField(secondUid, UserFields.QR_TOKEN) != null
             }

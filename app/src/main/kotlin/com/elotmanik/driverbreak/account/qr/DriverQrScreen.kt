@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.ui.BackButton
 import com.elotmanik.driverbreak.core.ui.ErrorText
 import com.elotmanik.driverbreak.core.ui.LoadingScreen
 import com.elotmanik.driverbreak.core.ui.MessageScreen
@@ -57,6 +58,7 @@ object DriverQrTestTags {
 
 @Composable
 fun DriverQrScreen(
+    onBack: () -> Unit,
     onSignOut: () -> Unit,
     viewModel: DriverQrViewModel = viewModel(factory = DriverQrViewModel.Factory),
 ) {
@@ -65,6 +67,7 @@ fun DriverQrScreen(
         state = state,
         onRegenerate = viewModel::onRegenerate,
         onRetry = viewModel::onRetry,
+        onBack = onBack,
         onSignOut = onSignOut,
     )
 }
@@ -74,6 +77,7 @@ fun DriverQrContent(
     state: DriverQrUiState,
     onRegenerate: () -> Unit,
     onRetry: () -> Unit,
+    onBack: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,6 +87,7 @@ fun DriverQrContent(
             title = stringResource(R.string.qr_title),
             message = stringResource(state.errorRes),
             onRetry = onRetry,
+            onBack = onBack,
             onSignOut = onSignOut,
             modifier = modifier,
         )
@@ -118,6 +123,7 @@ fun DriverQrContent(
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
+            BackButton(onBack = onBack)
             SignOutButton(onSignOut = onSignOut)
         }
     }
@@ -164,6 +170,7 @@ private fun DriverQrContentPreview() {
             state = DriverQrUiState.Ready(qrToken = "preview-token-preview-token-preview-token-x"),
             onRegenerate = {},
             onRetry = {},
+            onBack = {},
             onSignOut = {},
         )
     }

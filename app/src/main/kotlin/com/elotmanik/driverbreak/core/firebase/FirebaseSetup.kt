@@ -31,6 +31,9 @@ object FirebaseSetup {
     const val FIRESTORE_EMULATOR_PORT = 8080
     const val FUNCTIONS_EMULATOR_PORT = 5001
 
+    /** Region of the Cloud Functions. Matches FUNCTIONS_REGION in functions/src/options.ts. */
+    const val FUNCTIONS_REGION = "europe-west1"
+
     /** Placeholders accepted by the emulators. Not credentials. */
     private const val DEMO_APPLICATION_ID = "1:000000000000:android:0000000000000000"
     private const val DEMO_API_KEY = "demo-api-key"
@@ -58,7 +61,7 @@ object FirebaseSetup {
             }
             firestore.useEmulator(config.emulatorHost, FIRESTORE_EMULATOR_PORT)
             FirebaseAuth.getInstance().useEmulator(config.emulatorHost, AUTH_EMULATOR_PORT)
-            FirebaseFunctions.getInstance().useEmulator(config.emulatorHost, FUNCTIONS_EMULATOR_PORT)
+            FirebaseFunctions.getInstance(FUNCTIONS_REGION).useEmulator(config.emulatorHost, FUNCTIONS_EMULATOR_PORT)
         }
         initialized = true
     }

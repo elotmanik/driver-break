@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +40,14 @@ import com.elotmanik.driverbreak.core.ui.LoadingScreen
 import com.elotmanik.driverbreak.core.ui.MessageScreen
 import com.elotmanik.driverbreak.core.ui.SignOutButton
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+
+/**
+ * The text encoded in the QR code, so tests can compare the displayed code
+ * with the stored token. Custom semantics keys are not read out by
+ * accessibility services and never appear on screen.
+ */
+val QrCodeContent = SemanticsPropertyKey<String>("QrCodeContent")
+var SemanticsPropertyReceiver.qrCodeContent by QrCodeContent
 
 object DriverQrTestTags {
     const val SCREEN = "driverQrScreen"
@@ -124,7 +134,10 @@ private fun QrCode(content: String) {
             .fillMaxWidth()
             .aspectRatio(1f)
             .background(Color.White)
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                qrCodeContent = content
+            }
             .testTag(DriverQrTestTags.QR_CODE),
     ) {
         val module = size.width / matrix.size

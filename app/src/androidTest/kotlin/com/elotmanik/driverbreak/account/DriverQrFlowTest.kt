@@ -1,6 +1,7 @@
 package com.elotmanik.driverbreak.account
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -8,12 +9,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.elotmanik.driverbreak.MainActivity
 import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
+import com.elotmanik.driverbreak.account.qr.QrCodeContent
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.waitForTag
 import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -53,6 +56,8 @@ class DriverQrFlowTest {
 
             val token = storedToken()
             assertTrue("token format: $token", TOKEN_PATTERN.matches(token))
+            waitForDisplayedToken(token)
+            assertEquals(token, displayedToken())
             assertFalse(token.contains(uid))
             assertFalse(token.contains(email.substringBefore('@')))
         }
@@ -67,9 +72,21 @@ class DriverQrFlowTest {
             composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()
 
             EmulatorTestSupport.waitFor("a new token") { storedTokenOrNull() != firstToken }
-            assertNotEquals(firstToken, storedToken())
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            val secondToken = storedToken()
+            assertNotEquals(firstToken, secondToken)
+
+            // The code on screen must change too, not only the stored token.
+            waitForDisplayedToken(secondToken)
+            assertEquals(secondToken, displayedToken())
         }
+    }
+
+    private fun displayedToken(): String? =
+        composeRule.onAllNodesWithTag(DriverQrTestTags.QR_CODE).fetchSemanticsNodes()
+            .firstOrNull()?.config?.getOrElseNullable(QrCodeContent) { null }
+
+    private fun waitForDisplayedToken(token: String) {
+        composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) { displayedToken() == token }
     }
 
     private fun storedTokenOrNull(): String? =

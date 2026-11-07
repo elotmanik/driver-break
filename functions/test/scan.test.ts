@@ -147,6 +147,53 @@ describe('scanDriverQr', () => {
     );
   });
 
+  test('adminCannotScan', async () => {
+    await seedUser('admin-1', 'admin');
+    const qrToken = await driverToken();
+
+    await expectHttpsError(
+      call(scanDriverQr, 'admin-1', { qrToken, restaurantId: RESTAURANT_ID }),
+      'permission-denied',
+    );
+    expect(await visitCount()).toBe(0);
+  });
+
+  test('nonStringRestaurantIdIsRejected', async () => {
+    const qrToken = await driverToken();
+
+    await expectHttpsError(
+      call(scanDriverQr, MERCHANT_UID, { qrToken, restaurantId: 42 }),
+      'invalid-argument',
+    );
+    expect(await visitCount()).toBe(0);
+  });
+
+  test('tokenHeldByNonDriverIsRejected', async () => {
+    // Only Cloud Functions write qrToken, but a merchant document must never
+    // be accepted as a driver even if one held a token.
+    const qrToken = newQrToken();
+    await db.collection('users').doc(OTHER_MERCHANT_UID).update({ qrToken });
+
+    await expectHttpsError(
+      call(scanDriverQr, MERCHANT_UID, { qrToken, restaurantId: RESTAURANT_ID }),
+      'not-found',
+    );
+    expect(await visitCount()).toBe(0);
+  });
+
+  test('tokenSharedByTwoDriversIsRejected', async () => {
+    const qrToken = newQrToken();
+    await seedUser('driver-2', 'driver');
+    await db.collection('users').doc(DRIVER_UID).update({ qrToken });
+    await db.collection('users').doc('driver-2').update({ qrToken });
+
+    await expectHttpsError(
+      call(scanDriverQr, MERCHANT_UID, { qrToken, restaurantId: RESTAURANT_ID }),
+      'not-found',
+    );
+    expect(await visitCount()).toBe(0);
+  });
+
   test('signedOutCallerCannotScan', async () => {
     const qrToken = await driverToken();
     await expectHttpsError(

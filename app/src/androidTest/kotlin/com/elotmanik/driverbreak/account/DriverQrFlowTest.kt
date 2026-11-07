@@ -65,7 +65,7 @@ class DriverQrFlowTest {
     @Test
     fun openingTheScreenAgainKeepsTheIssuedToken() {
         val token = ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
             val issued = storedToken()
             waitForDisplayedToken(issued)
 
@@ -80,7 +80,7 @@ class DriverQrFlowTest {
 
         // A new activity has a new ViewModel. It must show the token already stored.
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.openDriverQrCode()
             assertEquals(token, storedToken())
             waitForDisplayedToken(token)
             assertEquals(token, displayedToken())

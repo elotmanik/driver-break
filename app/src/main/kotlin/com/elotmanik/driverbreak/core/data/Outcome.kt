@@ -41,12 +41,29 @@ suspend fun <T> firebaseCall(block: suspend () -> T): Outcome<T> =
         throw e
     } catch (e: Exception) {
         val error = e.toAppError()
-        // Only the exception type and the mapped error: messages can hold user data.
-        Log.w(TAG, "Firebase call failed: ${e.javaClass.simpleName} -> $error (cause: ${e.cause?.javaClass?.simpleName})")
+        Log.w(TAG, "Firebase call failed: ${e.describe()} -> $error")
         Outcome.Failure(error)
     }
 
 private const val TAG = "FirebaseCall"
+
+/**
+ * The exception type, its Firebase code and its cause, for logs. Messages are
+ * left out because they can hold user data, except for network errors, whose
+ * messages only describe the connection.
+ */
+private fun Exception.describe(): String {
+    val code = when (this) {
+        is FirebaseFunctionsException -> " code=$code"
+        is FirebaseFirestoreException -> " code=$code"
+        else -> ""
+    }
+    val cause = cause?.let { c ->
+        val detail = if (c is java.io.IOException) ": ${c.message}" else ""
+        " cause=${c.javaClass.simpleName}$detail"
+    }.orEmpty()
+    return "${javaClass.simpleName}$code$cause"
+}
 
 fun Exception.toAppError(): AppError = when (this) {
     is FirebaseAuthWeakPasswordException -> AppError.WEAK_PASSWORD

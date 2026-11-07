@@ -126,7 +126,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb logcat -c; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; exit $status
+          script: adb logcat -c; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime" logcat.txt | tail -50; exit $status
       - name: Upload test reports and logcat
         if: failure()
         uses: actions/upload-artifact@v4

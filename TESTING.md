@@ -41,6 +41,19 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
 - [ ] The app staying alive on manufacturers that kill background apps
 
+## Running the tests
+
+The Firebase emulators need Node.js 22 and Java 21.
+
+| Tests | Command |
+| --- | --- |
+| Security rules | `cd firestore-tests && npm ci && npm test` |
+| Cloud Functions | `cd functions && npm ci && npm test`. Runs Jest directly until a test needs the emulators |
+| Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
+| Android instrumented tests | With an Android emulator running: `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
+
+`npm test` starts the emulators, runs Jest and stops them. Instrumented tests skip themselves unless the app is built in emulator mode.
+
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The CI workflow is created in #2 along with the project.
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests on an Android emulator against the Firebase emulators.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The proof of concept is in French (fr-FR). See CODING_RULES.md. -->
+<resources>
+    <string name="app_name">Driver Break</string>
+    <string name="home_tagline">Une pause repas près de vous, facile à garer.</string>
+    <string name="home_coming_soon">La connexion arrive bientôt.</string>
+</resources>

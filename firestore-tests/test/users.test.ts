@@ -1,0 +1,133 @@
+import { assertFails, assertSucceeds, RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  DRIVER_UID,
+  MERCHANT_UID,
+  OTHER_DRIVER_UID,
+  createTestEnvironment,
+  firestoreAs,
+  firestoreSignedOut,
+  newUserProfile,
+  seedUsers,
+} from './helpers';
+
+const NEW_UID = 'new-user';
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+  env = await createTestEnvironment();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seedUsers(env);
+});
+
+afterAll(async () => {
+  await env.cleanup();
+});
+
+describe('users: a user can only read their own profile', () => {
+  test('userCanReadOwnProfile', async () => {
+    await assertSucceeds(getDoc(doc(firestoreAs(env, DRIVER_UID), 'users', DRIVER_UID)));
+  });
+
+  test('userCannotReadAnotherProfile', async () => {
+    await assertFails(getDoc(doc(firestoreAs(env, DRIVER_UID), 'users', OTHER_DRIVER_UID)));
+  });
+
+  test('merchantCannotReadDriverProfile', async () => {
+    await assertFails(getDoc(doc(firestoreAs(env, MERCHANT_UID), 'users', DRIVER_UID)));
+  });
+
+  test('signedOutVisitorCannotReadProfile', async () => {
+    await assertFails(getDoc(doc(firestoreSignedOut(env), 'users', DRIVER_UID)));
+  });
+});
+
+describe('users: a user creates their own profile as driver or merchant', () => {
+  test('userCanCreateOwnDriverProfile', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertSucceeds(setDoc(doc(db, 'users', NEW_UID), newUserProfile(NEW_UID, 'driver')));
+  });
+
+  test('userCanCreateOwnMerchantProfile', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertSucceeds(setDoc(doc(db, 'users', NEW_UID), newUserProfile(NEW_UID, 'merchant')));
+  });
+
+  test('userCannotCreateAdminProfile', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), newUserProfile(NEW_UID, 'admin')));
+  });
+
+  test('userCannotCreateProfileWithUnknownRole', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), newUserProfile(NEW_UID, 'superuser')));
+  });
+
+  test('userCannotCreateAnotherUsersProfile', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', 'someone-else'), newUserProfile('someone-else', 'driver')));
+  });
+
+  test('userCannotCreateProfileWithMismatchedUid', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), newUserProfile('someone-else', 'driver')));
+  });
+
+  test('userCannotCreateProfileWithQrToken', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(
+      setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), qrToken: 'chosen-token' }),
+    );
+  });
+
+  test('userCannotCreateProfileWithClientCreatedAt', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(
+      setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), createdAt: new Date(2020, 0, 1) }),
+    );
+  });
+
+  test('signedOutVisitorCannotCreateProfile', async () => {
+    await assertFails(setDoc(doc(firestoreSignedOut(env), 'users', NEW_UID), newUserProfile(NEW_UID, 'driver')));
+  });
+});
+
+describe('users: a user can only edit their own name and email', () => {
+  test('userCanEditOwnName', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertSucceeds(updateDoc(doc(db, 'users', DRIVER_UID), { name: 'Karim' }));
+  });
+
+  test('userCannotEditAnotherProfile', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', OTHER_DRIVER_UID), { name: 'Karim' }));
+  });
+
+  test('userCannotChangeOwnRole', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { role: 'merchant' }));
+  });
+
+  test('userCannotPromoteThemselvesToAdmin', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'users', MERCHANT_UID), { role: 'admin' }));
+  });
+
+  test('userCannotWriteQrToken', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { qrToken: 'chosen-token' }));
+  });
+
+  test('userCannotChangeCreatedAt', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { createdAt: serverTimestamp() }));
+  });
+
+  test('userCannotDeleteOwnProfile', async () => {
+    await assertFails(deleteDoc(doc(firestoreAs(env, DRIVER_UID), 'users', DRIVER_UID)));
+  });
+});

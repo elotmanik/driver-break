@@ -60,6 +60,16 @@ object EmulatorTestSupport {
         )
     }
 
+    /** Changes the signed-in user's name. Rules allow this and nothing else. */
+    fun updateOwnName(uid: String, name: String) {
+        Tasks.await(
+            firestore.collection(FirestoreCollections.USERS).document(uid)
+                .update(UserFields.NAME, name),
+            TIMEOUT_MILLIS,
+            TimeUnit.MILLISECONDS,
+        )
+    }
+
     fun signOut() {
         auth.signOut()
     }

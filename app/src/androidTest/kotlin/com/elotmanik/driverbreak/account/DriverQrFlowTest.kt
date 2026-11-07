@@ -63,6 +63,31 @@ class DriverQrFlowTest {
     }
 
     @Test
+    fun openingTheScreenAgainKeepsTheIssuedToken() {
+        val token = ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            val issued = storedToken()
+            waitForDisplayedToken(issued)
+
+            // A newer profile snapshot, while this screen is open, must not mint a replacement.
+            EmulatorTestSupport.updateOwnName(uid, "Renamed driver")
+            EmulatorTestSupport.waitFor("the renamed profile") {
+                EmulatorTestSupport.profileField(uid, UserFields.NAME) == "Renamed driver" &&
+                    storedTokenOrNull() == issued
+            }
+            issued
+        }
+
+        // A new activity has a new ViewModel. It must show the token already stored.
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            assertEquals(token, storedToken())
+            waitForDisplayedToken(token)
+            assertEquals(token, displayedToken())
+        }
+    }
+
+    @Test
     fun regeneratingReplacesTheToken() {
         ActivityScenario.launch(MainActivity::class.java).use {
             composeRule.openDriverQrCode()

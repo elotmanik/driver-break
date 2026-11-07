@@ -51,7 +51,8 @@ class FusedLocationTrackerTest {
     @Test
     fun turningLocationOffAfterAFixReportsUnavailableAndEndsTheFlow() = runBlocking {
         val updates = CopyOnWriteArrayList<LocationUpdate>()
-        val collection = launch(Dispatchers.Default) { tracker.updates().collect { updates += it } }
+        // Collected on the main thread, like the ViewModel does.
+        val collection = launch(Dispatchers.Main) { tracker.updates().collect { updates += it } }
         EmulatorTestSupport.waitFor("a position") {
             mockLocation.send()
             updates.isNotEmpty()

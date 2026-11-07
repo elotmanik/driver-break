@@ -52,7 +52,13 @@ class MockLocation {
             }
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, PROBE_INTERVAL_MILLIS).build()
-        await(client.requestLocationUpdates(request, callback, Looper.getMainLooper()))
+        // Registered on the main thread, as the app does: on CI (Play services 23.18)
+        // requests registered from a background thread never received mock positions.
+        lateinit var registration: Task<Void>
+        instrumentation.runOnMainSync {
+            registration = client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+        }
+        await(registration)
         try {
             repeat(PROBE_SENDS) {
                 send()

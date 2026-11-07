@@ -57,14 +57,20 @@ The Firebase emulators need Node.js 22 and Java 21.
 
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests on an Android emulator against the Firebase emulators.
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37.
+
+## Android versions
+
+CI runs the instrumented tests on two emulators, Google APIs images with Play services: API 30, close to `minSdk` 26, and API 37, the newest Android. Run them locally on an emulator at either level.
+
+Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which crashes every test on API 37 because `InputManager.getInstance` was removed, so `gradle/libs.versions.toml` declares a newer version.
 
 ## Diagnosing instrumented test failures in CI
 
-When the `android-instrumented` job fails:
+When an `android-instrumented` job fails:
 
 1. Open the **Run instrumented tests** step. After the Gradle run it prints the last 120 logcat lines tagged `FirebaseCall`, `FirebaseFunctions` or `AndroidRuntime`. That is usually enough for a Firebase or crash failure.
-2. Download the `instrumented-test-results` artifact from the failed run. It contains:
+2. Download the `instrumented-test-results-api<level>` artifact for the failed API level. It contains:
    - `logcat.txt` — the full logcat captured after the tests
    - `app/build/reports/androidTests/` — HTML reports
    - `app/build/outputs/androidTest-results/` — raw results

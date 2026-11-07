@@ -42,10 +42,15 @@ suspend fun <T> firebaseCall(block: suspend () -> T): Outcome<T> =
     } catch (e: Exception) {
         val error = e.toAppError()
         Log.w(TAG, "Firebase call failed: ${e.describe()} -> $error")
+        if (error == AppError.UNKNOWN) {
+            // Stack frames, without the message, to find unexpected failures.
+            Log.w(TAG, e.stackTrace.take(STACK_FRAMES_LOGGED).joinToString("\n  at ", prefix = "  at "))
+        }
         Outcome.Failure(error)
     }
 
 private const val TAG = "FirebaseCall"
+private const val STACK_FRAMES_LOGGED = 20
 
 /**
  * The exception type, its Firebase code and its cause, for logs. Messages are

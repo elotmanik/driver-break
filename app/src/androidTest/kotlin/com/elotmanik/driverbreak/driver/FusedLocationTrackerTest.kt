@@ -1,5 +1,7 @@
 package com.elotmanik.driverbreak.driver
 
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
@@ -23,24 +25,26 @@ import org.junit.runner.RunWith
  * The real tracker, with no ViewModel to cancel it: a terminal update must end
  * the flow by itself, or the location request would leak.
  *
- * One test on purpose. Turning location back on reaches the fused provider
- * asynchronously, and on CI (API 34, Play services 23.18) a request made right
- * after that got no positions. Here location is turned off only once, after
- * the fix, and turned back on only in tearDown.
+ * An activity stays open during the test. The app only holds "while in use"
+ * location, and on API 34 the fused provider gives no positions to an app
+ * with nothing on screen.
  */
 @RunWith(AndroidJUnit4::class)
 class FusedLocationTrackerTest {
 
     private val mockLocation = MockLocation()
     private val tracker = FusedLocationTracker(InstrumentationRegistry.getInstrumentation().targetContext)
+    private lateinit var foreground: ActivityScenario<ComponentActivity>
 
     @Before
     fun setUp() {
         mockLocation.start()
+        foreground = ActivityScenario.launch(ComponentActivity::class.java)
     }
 
     @After
     fun tearDown() {
+        foreground.close()
         mockLocation.stop()
     }
 

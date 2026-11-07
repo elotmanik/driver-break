@@ -39,10 +39,6 @@ service cloud.firestore {
       return hasRole('merchant');
     }
 
-    function unchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
-
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
@@ -119,12 +115,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && validRestaurantFields(request.resource.data);
 
-      // A merchant edits only their own restaurant and cannot change validated.
+      // A merchant edits only the listed fields of their own restaurant, so
+      // they can never change validated, ownership or add unknown fields.
       // Only the admin can validate a restaurant, and changes nothing else.
       allow update: if (
           isMerchant()
           && resource.data.ownerUid == request.auth.uid
-          && unchanged(['id', 'ownerUid', 'validated', 'createdAt'])
+          && onlyChanges(['name', 'address', 'location', 'parkingInfo', 'offerText', 'offerActive'])
           && validRestaurantFields(request.resource.data)
         ) || (
           isAdmin()

@@ -6,6 +6,7 @@ import {
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -183,6 +184,21 @@ describe('restaurants: a merchant edits only their own restaurant and cannot cha
   test('merchantCannotTransferOwnership', async () => {
     const db = firestoreAs(env, MERCHANT_UID);
     await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { ownerUid: OTHER_MERCHANT_UID }));
+  });
+
+  test('merchantCannotAddUnknownField', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { featured: true }));
+  });
+
+  test('merchantCannotChangeCreatedAt', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { createdAt: serverTimestamp() }));
+  });
+
+  test('merchantCannotChangeId', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { id: 'other-id' }));
   });
 
   test('merchantCannotDeleteRestaurant', async () => {

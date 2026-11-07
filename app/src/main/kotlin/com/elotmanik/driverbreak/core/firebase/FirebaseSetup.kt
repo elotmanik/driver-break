@@ -1,11 +1,12 @@
 package com.elotmanik.driverbreak.core.firebase
 
 import android.content.Context
-import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.firestoreSettings
+import com.google.firebase.firestore.memoryCacheSettings
 import com.google.firebase.functions.FirebaseFunctions
 
 /** How the app connects to Firebase. */
@@ -17,9 +18,9 @@ data class FirebaseConfig(
 /**
  * Initializes Firebase once, at application start.
  *
- * With a real project, Firebase is configured from google-services.json.
- * In emulator mode, the app connects to the local emulators, using a demo
- * project when google-services.json is absent.
+ * With a real project, Firebase is configured from google-services.json, and
+ * the app fails to start without it. In emulator mode, the app connects to the
+ * local emulators, using a demo project when google-services.json is absent.
  */
 object FirebaseSetup {
 
@@ -34,8 +35,6 @@ object FirebaseSetup {
     private const val DEMO_APPLICATION_ID = "1:000000000000:android:0000000000000000"
     private const val DEMO_API_KEY = "demo-api-key"
 
-    private const val TAG = "FirebaseSetup"
-
     private var initialized = false
 
     @Synchronized
@@ -44,16 +43,21 @@ object FirebaseSetup {
 
         val hasDefaultApp = FirebaseApp.getApps(context).isNotEmpty()
         if (!hasDefaultApp) {
-            if (!config.useEmulator) {
-                Log.e(TAG, "Missing google-services.json and emulator mode is off")
-                return
+            check(config.useEmulator) {
+                "No Firebase app: add app/google-services.json or build in emulator mode"
             }
             FirebaseApp.initializeApp(context, demoOptions())
         }
 
         if (config.useEmulator) {
+            val firestore = FirebaseFirestore.getInstance()
+            // Keep emulator data out of the on-device cache, so it never mixes
+            // with a real project and every run starts from the emulator state.
+            firestore.firestoreSettings = firestoreSettings {
+                setLocalCacheSettings(memoryCacheSettings {})
+            }
+            firestore.useEmulator(config.emulatorHost, FIRESTORE_EMULATOR_PORT)
             FirebaseAuth.getInstance().useEmulator(config.emulatorHost, AUTH_EMULATOR_PORT)
-            FirebaseFirestore.getInstance().useEmulator(config.emulatorHost, FIRESTORE_EMULATOR_PORT)
             FirebaseFunctions.getInstance().useEmulator(config.emulatorHost, FUNCTIONS_EMULATOR_PORT)
         }
         initialized = true

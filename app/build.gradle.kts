@@ -4,10 +4,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// google-services.json stays out of git (see SECURITY.md). Without it, the app
-// can still run against the local Firebase emulators.
-if (file("google-services.json").exists()) {
+// google-services.json stays out of git (see SECURITY.md). Without it, debug
+// builds can still run against the local Firebase emulators, but release
+// builds are refused.
+val hasGoogleServicesJson = file("google-services.json").exists()
+if (hasGoogleServicesJson) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
+val requestsReleaseBuild = gradle.startParameter.taskNames.any { taskName ->
+    val name = taskName.substringAfterLast(':')
+    name.contains("Release") || name in setOf("assemble", "build", "bundle")
+}
+if (requestsReleaseBuild && !hasGoogleServicesJson) {
+    throw GradleException("Release builds need app/google-services.json from the real Firebase project.")
 }
 
 val useFirebaseEmulator = providers.gradleProperty("driverbreak.useFirebaseEmulator")
@@ -15,6 +25,15 @@ val useFirebaseEmulator = providers.gradleProperty("driverbreak.useFirebaseEmula
     .getOrElse(false)
 val firebaseEmulatorHost = providers.gradleProperty("driverbreak.firebaseEmulatorHost")
     .getOrElse("10.0.2.2")
+
+// Must match the cleartext allowlist in src/debug/res/xml/network_security_config.xml.
+val allowedFirebaseEmulatorHosts = setOf("10.0.2.2", "localhost", "127.0.0.1")
+if (firebaseEmulatorHost !in allowedFirebaseEmulatorHosts) {
+    throw GradleException(
+        "driverbreak.firebaseEmulatorHost must be one of $allowedFirebaseEmulatorHosts, " +
+            "the hosts the debug network security config allows.",
+    )
+}
 
 android {
     namespace = "com.elotmanik.driverbreak"
@@ -68,6 +87,19 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
+}
+
+// Backstop for release builds started without a task name check, such as from the IDE.
+val verifyGoogleServicesJson by tasks.registering {
+    val present = hasGoogleServicesJson
+    doLast {
+        if (!present) {
+            throw GradleException("Release builds need app/google-services.json from the real Firebase project.")
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyGoogleServicesJson)
 }
 
 dependencies {

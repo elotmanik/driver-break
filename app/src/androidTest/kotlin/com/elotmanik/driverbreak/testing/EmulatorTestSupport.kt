@@ -92,3 +92,19 @@ fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) {
         onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
     }
 }
+
+/**
+ * Waits for [tag], failing early with the on-screen error message when an
+ * error appears instead.
+ */
+fun ComposeTestRule.waitForTagOrFailOnError(tag: String) {
+    val errorTag = com.elotmanik.driverbreak.core.ui.CommonTestTags.ERROR_MESSAGE
+    waitForNode(hasTestTag(tag) or hasTestTag(errorTag))
+    val errors = onAllNodes(hasTestTag(errorTag)).fetchSemanticsNodes()
+    if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() && errors.isNotEmpty()) {
+        val text = errors.first().config
+            .getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }
+            ?.joinToString { it.text }
+        throw AssertionError("Expected $tag but the screen shows the error: $text")
+    }
+}

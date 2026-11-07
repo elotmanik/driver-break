@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.core.data
 
+import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -39,8 +40,13 @@ suspend fun <T> firebaseCall(block: suspend () -> T): Outcome<T> =
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Outcome.Failure(e.toAppError())
+        val error = e.toAppError()
+        // Only the exception type and the mapped error: messages can hold user data.
+        Log.w(TAG, "Firebase call failed: ${e.javaClass.simpleName} -> $error (cause: ${e.cause?.javaClass?.simpleName})")
+        Outcome.Failure(error)
     }
+
+private const val TAG = "FirebaseCall"
 
 fun Exception.toAppError(): AppError = when (this) {
     is FirebaseAuthWeakPasswordException -> AppError.WEAK_PASSWORD

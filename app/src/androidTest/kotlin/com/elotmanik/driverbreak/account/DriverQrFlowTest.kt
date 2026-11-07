@@ -12,6 +12,7 @@ import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.waitForTag
+import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -48,7 +49,7 @@ class DriverQrFlowTest {
     @Test
     fun driverSeesQrCodeHoldingRandomToken() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
 
             val token = storedToken()
             assertTrue("token format: $token", TOKEN_PATTERN.matches(token))
@@ -60,14 +61,14 @@ class DriverQrFlowTest {
     @Test
     fun regeneratingReplacesTheToken() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
             val firstToken = storedToken()
 
             composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()
 
             EmulatorTestSupport.waitFor("a new token") { storedTokenOrNull() != firstToken }
             assertNotEquals(firstToken, storedToken())
-            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
         }
     }
 

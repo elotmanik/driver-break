@@ -14,6 +14,7 @@ import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.merchant.MerchantHomeTestTags
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.waitForTag
+import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -48,7 +49,7 @@ class RoleSelectionFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             chooseRole(UserRole.DRIVER)
 
-            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
             assertEquals("driver", EmulatorTestSupport.profileField(uid, UserFields.ROLE))
         }
     }

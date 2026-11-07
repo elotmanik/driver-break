@@ -9,18 +9,24 @@ import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.core.data.ProfileState
 import com.elotmanik.driverbreak.core.model.UserProfile
 import com.elotmanik.driverbreak.core.model.UserRole
+import com.elotmanik.driverbreak.account.qr.DriverQrViewModel.Companion.SERVER_CONFIRMATION_TIMEOUT_MILLIS
 import com.elotmanik.driverbreak.testing.FakeAuthRepository
 import com.elotmanik.driverbreak.testing.FakeQrTokenRepository
 import com.elotmanik.driverbreak.testing.FakeUserProfileRepository
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DriverQrViewModelTest {
 
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @get:Rule
-    val mainDispatcherRule = MainDispatcherRule()
+    val mainDispatcherRule = MainDispatcherRule(dispatcher)
 
     private val auth = FakeAuthRepository(AuthUser("d1", "driver@example.com", "Driver"))
     private val profiles = FakeUserProfileRepository()
@@ -30,6 +36,12 @@ class DriverQrViewModelTest {
         UserProfile("d1", UserRole.DRIVER, "Driver", "driver@example.com", qrToken, createdAt = null)
 
     private fun viewModel() = DriverQrViewModel(auth, profiles, tokens)
+
+    private fun emit(profile: UserProfile, fromCache: Boolean, hasPendingWrites: Boolean) {
+        profiles.profiles.value = mapOf(
+            profile.uid to ProfileState.Loaded(profile, fromCache, hasPendingWrites),
+        )
+    }
 
     @Test
     fun existingTokenIsShownWithoutIssuingANewOne() {
@@ -93,7 +105,7 @@ class DriverQrViewModelTest {
 
     @Test
     fun cachedEmptyTokenWaitsForTheServerBeforeIssuing() {
-        profiles.profiles.value = mapOf("d1" to ProfileState.Loaded(driver(null), fromCache = true))
+        emit(driver(null), fromCache = true, hasPendingWrites = false)
         val vm = viewModel()
 
         assertEquals(0, tokens.calls)
@@ -103,6 +115,69 @@ class DriverQrViewModelTest {
 
         assertEquals(1, tokens.calls)
         assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+    }
+
+    @Test
+    fun pendingWriteDoesNotIssueUntilTheServerCommits() {
+        emit(driver(null), fromCache = false, hasPendingWrites = true)
+        val vm = viewModel()
+
+        assertEquals(0, tokens.calls)
+        assertEquals(DriverQrUiState.Loading, vm.uiState.value)
+
+        profiles.setProfile(driver(null))
+
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+    }
+
+    @Test
+    fun cacheOnlyEmptyTokenShowsARetryableError() {
+        emit(driver(null), fromCache = true, hasPendingWrites = false)
+        val vm = viewModel()
+
+        dispatcher.scheduler.advanceTimeBy(SERVER_CONFIRMATION_TIMEOUT_MILLIS - 1)
+        assertEquals(0, tokens.calls)
+        assertEquals(DriverQrUiState.Loading, vm.uiState.value)
+
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, tokens.calls)
+        assertEquals(DriverQrUiState.Failed(R.string.error_network), vm.uiState.value)
+
+        vm.onRetry()
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+    }
+
+    @Test
+    fun serverConfirmationAfterTheWaitStillIssuesOnce() {
+        emit(driver(null), fromCache = true, hasPendingWrites = false)
+        val vm = viewModel()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DriverQrUiState.Failed(R.string.error_network), vm.uiState.value)
+
+        profiles.setProfile(driver(null))
+
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+    }
+
+    @Test
+    fun newDriverGetsAnAutomaticTokenAfterThePreviousDriver() {
+        profiles.setProfile(driver(null))
+        val vm = viewModel()
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+
+        auth.signIn(AuthUser("d2", "other@example.com", "Other"))
+        assertEquals(DriverQrUiState.Failed(R.string.error_invalid_profile), vm.uiState.value)
+
+        profiles.setProfile(
+            UserProfile("d2", UserRole.DRIVER, "Other", "other@example.com", qrToken = null, createdAt = null),
+        )
+
+        assertEquals(2, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-2"), vm.uiState.value)
     }
 
     @Test

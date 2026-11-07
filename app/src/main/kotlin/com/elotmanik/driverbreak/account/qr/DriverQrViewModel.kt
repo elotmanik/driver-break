@@ -11,6 +11,8 @@ import com.elotmanik.driverbreak.core.data.UserProfileRepository
 import com.elotmanik.driverbreak.core.ui.appViewModelFactory
 import com.elotmanik.driverbreak.core.ui.messageRes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -34,11 +36,11 @@ sealed interface DriverQrUiState {
 /**
  * Shows the driver's QR code. The token lives on the driver's profile and is
  * written only by the issueQrToken Cloud Function. A driver with none gets one
- * automatic request, and only once the server has confirmed the profile. A
- * cached snapshot can arrive before that write is visible, and asking then is
- * refused. A later empty snapshot does not request another token, because that
- * would replace a code the driver may already be showing. After a failed
- * automatic request, only retry or regenerate asks again.
+ * automatic request, and only once the server has committed the profile. A
+ * cached snapshot or a local write that is still pending does not count. If
+ * that confirmation never arrives, the screen shows a network error so the
+ * driver can retry. A later empty snapshot does not request another token.
+ * After a failed automatic request, only retry or regenerate asks again.
  */
 class DriverQrViewModel(
     private val authRepository: AuthRepository,
@@ -51,8 +53,13 @@ class DriverQrViewModel(
 
     private var isIssuing = false
 
-    /** Automatic issue runs at most once. Retry and regenerate do not use this flag. */
+    /** Automatic issue runs at most once for the signed-in driver. Retry and regenerate do not use this flag. */
     private var hasAttemptedAutomaticIssue = false
+
+    /** Drops the result of an issue started for a previous signed-in driver. */
+    private var sessionGeneration = 0
+
+    private var confirmationWait: Job? = null
 
     init {
         observeProfile()
@@ -66,6 +73,7 @@ class DriverQrViewModel(
     }
 
     fun onRetry() {
+        cancelConfirmationWait()
         _uiState.value = DriverQrUiState.Loading
         issueToken()
     }
@@ -74,27 +82,34 @@ class DriverQrViewModel(
     private fun observeProfile() {
         viewModelScope.launch {
             authRepository.currentUid.flatMapLatest { uid ->
+                // A new driver must not keep the previous code or the previous attempt.
+                sessionGeneration++
+                hasAttemptedAutomaticIssue = false
+                isIssuing = false
+                cancelConfirmationWait()
+                _uiState.value = DriverQrUiState.Loading
                 if (uid == null) flowOf(null) else userProfileRepository.observeProfile(uid)
             }.collect { profile ->
                 when (profile) {
-                    null -> _uiState.value = DriverQrUiState.Failed(R.string.error_permission_denied)
-                    ProfileState.Loading -> Unit
-                    ProfileState.Missing -> _uiState.value = DriverQrUiState.Failed(R.string.error_invalid_profile)
-                    is ProfileState.Failed -> _uiState.value =
-                        DriverQrUiState.Failed(profile.error.messageRes() ?: R.string.error_unknown)
+                    null -> {
+                        cancelConfirmationWait()
+                        _uiState.value = DriverQrUiState.Failed(R.string.error_permission_denied)
+                    }
+                    ProfileState.Loading -> _uiState.value = DriverQrUiState.Loading
+                    ProfileState.Missing -> {
+                        cancelConfirmationWait()
+                        _uiState.value = DriverQrUiState.Failed(R.string.error_invalid_profile)
+                    }
+                    is ProfileState.Failed -> {
+                        cancelConfirmationWait()
+                        _uiState.value = DriverQrUiState.Failed(profile.error.messageRes() ?: R.string.error_unknown)
+                    }
                     is ProfileState.Loaded -> {
                         val token = profile.profile.qrToken
                         if (token.isNullOrEmpty()) {
-                            // Cache can show the new profile before the server has it.
-                            // issueQrToken would be refused, so that snapshot does not
-                            // count as the one automatic request.
-                            val serverConfirmed = !profile.fromCache
-                            val alreadyShowingCode = _uiState.value is DriverQrUiState.Ready
-                            if (serverConfirmed && !hasAttemptedAutomaticIssue && !alreadyShowingCode) {
-                                hasAttemptedAutomaticIssue = true
-                                issueToken()
-                            }
+                            onEmptyToken(profile)
                         } else {
+                            cancelConfirmationWait()
                             _uiState.update { current ->
                                 // Keep a pending regeneration spinner until the call returns.
                                 val regenerating = (current as? DriverQrUiState.Ready)?.isRegenerating == true && isIssuing
@@ -107,11 +122,49 @@ class DriverQrViewModel(
         }
     }
 
-    private fun issueToken() {
-        if (isIssuing) return
+    private fun onEmptyToken(profile: ProfileState.Loaded) {
+        val alreadyShowingCode = _uiState.value is DriverQrUiState.Ready
+        if (alreadyShowingCode) {
+            cancelConfirmationWait()
+            return
+        }
+        if (!profile.confirmedByServer) {
+            // Offline, or the write is still queued: asking now is refused.
+            awaitServerConfirmation()
+            return
+        }
+        cancelConfirmationWait()
+        // A failed automatic attempt is not repeated for a later empty snapshot.
+        if (!hasAttemptedAutomaticIssue && issueToken()) {
+            hasAttemptedAutomaticIssue = true
+        }
+    }
+
+    /** Shows a retryable error when the server never confirms the profile. */
+    private fun awaitServerConfirmation() {
+        if (confirmationWait?.isActive == true) return
+        confirmationWait = viewModelScope.launch {
+            delay(SERVER_CONFIRMATION_TIMEOUT_MILLIS)
+            if (!hasAttemptedAutomaticIssue && _uiState.value !is DriverQrUiState.Ready) {
+                _uiState.value = DriverQrUiState.Failed(R.string.error_network)
+            }
+        }
+    }
+
+    private fun cancelConfirmationWait() {
+        confirmationWait?.cancel()
+        confirmationWait = null
+    }
+
+    /** Returns false when a request is already in flight, without counting a new attempt. */
+    private fun issueToken(): Boolean {
+        if (isIssuing) return false
         isIssuing = true
+        cancelConfirmationWait()
+        val generation = sessionGeneration
         viewModelScope.launch {
             val result = qrTokenRepository.issueQrToken()
+            if (generation != sessionGeneration) return@launch
             isIssuing = false
             _uiState.update { current ->
                 when (result) {
@@ -127,9 +180,13 @@ class DriverQrViewModel(
                 }
             }
         }
+        return true
     }
 
     companion object {
+        /** Same wait as creating the profile: the write is queued while offline. */
+        internal const val SERVER_CONFIRMATION_TIMEOUT_MILLIS = 15_000L
+
         val Factory = appViewModelFactory {
             DriverQrViewModel(it.authRepository, it.userProfileRepository, it.qrTokenRepository)
         }

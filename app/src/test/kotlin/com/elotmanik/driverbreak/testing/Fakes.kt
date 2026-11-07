@@ -65,8 +65,15 @@ class FakeUserProfileRepository : UserProfileRepository {
         return createResult
     }
 
+    /** Stores a profile the server has committed. */
     fun setProfile(profile: UserProfile) {
-        profiles.value = profiles.value + (profile.uid to ProfileState.Loaded(profile))
+        profiles.value = profiles.value + (
+            profile.uid to ProfileState.Loaded(
+                profile,
+                fromCache = false,
+                hasPendingWrites = false,
+            )
+        )
     }
 }
 

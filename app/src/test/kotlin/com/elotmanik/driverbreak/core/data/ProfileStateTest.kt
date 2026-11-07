@@ -27,8 +27,9 @@ class ProfileStateTest {
 
     @Test
     fun cachedProfileIsUsed() {
-        val state = profileStateOf(exists = true, fromCache = true, data = driverData)
-        assertEquals(UserRole.DRIVER, (state as ProfileState.Loaded).profile.role)
+        val state = profileStateOf(exists = true, fromCache = true, data = driverData) as ProfileState.Loaded
+        assertEquals(UserRole.DRIVER, state.profile.role)
+        assertEquals(true, state.fromCache)
     }
 
     @Test

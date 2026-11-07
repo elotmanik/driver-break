@@ -6,6 +6,7 @@ import com.elotmanik.driverbreak.account.qr.DriverQrViewModel
 import com.elotmanik.driverbreak.core.data.AppError
 import com.elotmanik.driverbreak.core.data.AuthUser
 import com.elotmanik.driverbreak.core.data.Outcome
+import com.elotmanik.driverbreak.core.data.ProfileState
 import com.elotmanik.driverbreak.core.model.UserProfile
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.testing.FakeAuthRepository
@@ -88,6 +89,20 @@ class DriverQrViewModelTest {
         auth.signOut()
 
         assertEquals(DriverQrUiState.Failed(R.string.error_permission_denied), vm.uiState.value)
+    }
+
+    @Test
+    fun cachedEmptyTokenWaitsForTheServerBeforeIssuing() {
+        profiles.profiles.value = mapOf("d1" to ProfileState.Loaded(driver(null), fromCache = true))
+        val vm = viewModel()
+
+        assertEquals(0, tokens.calls)
+        assertEquals(DriverQrUiState.Loading, vm.uiState.value)
+
+        profiles.setProfile(driver(null))
+
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
     }
 
     @Test

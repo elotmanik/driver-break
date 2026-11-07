@@ -34,9 +34,11 @@ sealed interface DriverQrUiState {
 /**
  * Shows the driver's QR code. The token lives on the driver's profile and is
  * written only by the issueQrToken Cloud Function. A driver with none gets one
- * automatic request. A later snapshot that is still empty does not request
- * another, because that would replace a code the driver may already be showing.
- * After a failed automatic request, only retry or regenerate asks again.
+ * automatic request, and only once the server has confirmed the profile. A
+ * cached snapshot can arrive before that write is visible, and asking then is
+ * refused. A later empty snapshot does not request another token, because that
+ * would replace a code the driver may already be showing. After a failed
+ * automatic request, only retry or regenerate asks again.
  */
 class DriverQrViewModel(
     private val authRepository: AuthRepository,
@@ -83,11 +85,12 @@ class DriverQrViewModel(
                     is ProfileState.Loaded -> {
                         val token = profile.profile.qrToken
                         if (token.isNullOrEmpty()) {
-                            // A cached snapshot can arrive after the call, still empty.
-                            // Issuing again would invalidate a code already on screen,
-                            // and a failed automatic issue must wait for retry.
+                            // Cache can show the new profile before the server has it.
+                            // issueQrToken would be refused, so that snapshot does not
+                            // count as the one automatic request.
+                            val serverConfirmed = !profile.fromCache
                             val alreadyShowingCode = _uiState.value is DriverQrUiState.Ready
-                            if (!hasAttemptedAutomaticIssue && !alreadyShowingCode) {
+                            if (serverConfirmed && !hasAttemptedAutomaticIssue && !alreadyShowingCode) {
                                 hasAttemptedAutomaticIssue = true
                                 issueToken()
                             }

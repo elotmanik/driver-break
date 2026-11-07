@@ -20,7 +20,7 @@ sealed interface ProfileState {
     /** Signed in, but no profile yet: the user still has to pick a role. */
     data object Missing : ProfileState
 
-    data class Loaded(val profile: UserProfile) : ProfileState
+    data class Loaded(val profile: UserProfile, val fromCache: Boolean = false) : ProfileState
 
     data class Failed(val error: AppError) : ProfileState
 }
@@ -97,6 +97,6 @@ internal fun profileStateOf(exists: Boolean, fromCache: Boolean, data: Map<Strin
     !exists && fromCache -> ProfileState.Loading
     !exists -> ProfileState.Missing
     else -> data?.let(UserProfile::fromFirestore)
-        ?.let { ProfileState.Loaded(it) }
+        ?.let { ProfileState.Loaded(it, fromCache = fromCache) }
         ?: ProfileState.Failed(AppError.INVALID_PROFILE)
 }

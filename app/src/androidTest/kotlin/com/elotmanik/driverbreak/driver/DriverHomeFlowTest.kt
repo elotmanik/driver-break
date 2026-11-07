@@ -1,0 +1,101 @@
+package com.elotmanik.driverbreak.driver
+
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.elotmanik.driverbreak.BuildConfig
+import com.elotmanik.driverbreak.MainActivity
+import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
+import com.elotmanik.driverbreak.core.model.UserRole
+import com.elotmanik.driverbreak.core.ui.CommonTestTags
+import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
+import com.elotmanik.driverbreak.testing.EmulatorTestSupport
+import com.elotmanik.driverbreak.testing.MockLocation
+import com.elotmanik.driverbreak.testing.openDriverQrCode
+import com.elotmanik.driverbreak.testing.waitForTag
+import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The driver home in the real app, with the real location provider in mock mode. */
+@RunWith(AndroidJUnit4::class)
+class DriverHomeFlowTest {
+
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    private val mockLocation by lazy { MockLocation() }
+
+    @Before
+    fun setUp() {
+        EmulatorTestSupport.assumeEmulator()
+        EmulatorTestSupport.signOut()
+        val uid = EmulatorTestSupport.createSignedInUser()
+        EmulatorTestSupport.createProfile(uid, UserRole.DRIVER)
+        mockLocation.start()
+    }
+
+    @After
+    fun tearDown() {
+        // Also runs when setUp skipped the test, before mock mode was turned on.
+        if (BuildConfig.USE_FIREBASE_EMULATOR) {
+            mockLocation.stop()
+        }
+        EmulatorTestSupport.signOut()
+    }
+
+    @Test
+    fun driverActivatesTheSearchGetsAPositionAndStops() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            startSearchAndWaitForPosition()
+
+            composeRule.onNodeWithTag(DriverHomeTestTags.STOP_SEARCH).performClick()
+            composeRule.waitForTag(DriverHomeTestTags.LOOKING_FOR_FOOD)
+        }
+    }
+
+    @Test
+    fun turningLocationOffEndsTheSearchAndTheDriverCanRetry() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            startSearchAndWaitForPosition()
+
+            mockLocation.setLocationEnabled(false)
+            composeRule.waitForTag(CommonTestTags.ERROR_MESSAGE)
+            composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertExists()
+
+            mockLocation.setLocationEnabled(true)
+            composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+            composeRule.waitForTag(DriverHomeTestTags.STOP_SEARCH)
+        }
+    }
+
+    @Test
+    fun driverOpensTheQrCodeAndComesBack() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.openDriverQrCode()
+
+            composeRule.onNodeWithTag(CommonTestTags.BACK).performScrollTo().performClick()
+
+            composeRule.waitForTag(DriverHomeTestTags.LOOKING_FOR_FOOD)
+            composeRule.onNodeWithTag(DriverQrTestTags.QR_CODE).assertDoesNotExist()
+        }
+    }
+
+    private fun startSearchAndWaitForPosition() {
+        composeRule.waitForTagOrFailOnError(DriverHomeTestTags.LOOKING_FOR_FOOD)
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+        composeRule.waitForTag(DriverHomeTestTags.STOP_SEARCH)
+        composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
+            mockLocation.send()
+            composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.POSITION_FOUND))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+}

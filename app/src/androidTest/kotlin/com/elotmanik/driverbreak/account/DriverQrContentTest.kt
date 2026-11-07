@@ -28,7 +28,7 @@ class DriverQrContentTest {
         var state by mutableStateOf<DriverQrUiState>(DriverQrUiState.Ready(FIRST_TOKEN))
         composeRule.setContent {
             DriverBreakTheme {
-                DriverQrContent(state = state, onRegenerate = {}, onRetry = {}, onSignOut = {})
+                DriverQrContent(state = state, onRegenerate = {}, onRetry = {}, onBack = {}, onSignOut = {})
             }
         }
 

@@ -4,6 +4,11 @@
     <!-- Firebase Authentication, Firestore and Cloud Functions. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Finding a partner nearby, only after the driver activates the search. Android
+         requires both to be requested. No background location. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:name=".DriverBreakApplication"
         android:allowBackup="false"

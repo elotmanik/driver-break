@@ -7,10 +7,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.elotmanik.driverbreak.MainActivity
-import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
 import com.elotmanik.driverbreak.account.role.RoleSelectionTestTags
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
+import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
 import com.elotmanik.driverbreak.merchant.MerchantHomeTestTags
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.waitForTag
@@ -45,11 +45,11 @@ class RoleSelectionFlowTest {
     }
 
     @Test
-    fun choosingDriverCreatesDriverProfileAndShowsQrCode() {
+    fun choosingDriverCreatesDriverProfileAndShowsDriverHome() {
         ActivityScenario.launch(MainActivity::class.java).use {
             chooseRole(UserRole.DRIVER)
 
-            composeRule.waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
+            composeRule.waitForTagOrFailOnError(DriverHomeTestTags.SCREEN)
             assertEquals("driver", EmulatorTestSupport.profileField(uid, UserFields.ROLE))
         }
     }

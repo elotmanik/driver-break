@@ -4,10 +4,15 @@ import android.os.SystemClock
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.elotmanik.driverbreak.BuildConfig
+import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
 import com.elotmanik.driverbreak.core.firebase.FirestoreCollections
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
+import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -90,6 +95,13 @@ object EmulatorTestSupport {
     }
 
     private const val POLL_INTERVAL_MILLIS = 200L
+}
+
+/** From app launch or sign-in, goes from the driver home to the QR code screen. */
+fun ComposeTestRule.openDriverQrCode() {
+    waitForTagOrFailOnError(DriverHomeTestTags.SHOW_QR)
+    onNodeWithTag(DriverHomeTestTags.SHOW_QR).performScrollTo().performClick()
+    waitForTagOrFailOnError(DriverQrTestTags.QR_CODE)
 }
 
 /** Waits until a node with [tag] is in the tree. */

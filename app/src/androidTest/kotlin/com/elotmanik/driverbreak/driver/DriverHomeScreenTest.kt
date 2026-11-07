@@ -1,0 +1,143 @@
+package com.elotmanik.driverbreak.driver
+
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.ui.CommonTestTags
+import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+import com.elotmanik.driverbreak.driver.home.DriverHomeContent
+import com.elotmanik.driverbreak.driver.home.DriverHomeScreen
+import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
+import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
+import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
+import com.elotmanik.driverbreak.driver.location.LocationTracker
+import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
+
+/** The real screen and ViewModel with a fake location source. No Firebase needed. */
+@RunWith(AndroidJUnit4::class)
+class DriverHomeScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val tracker = RecordingLocationTracker()
+
+    private fun showScreen() {
+        val viewModel = DriverHomeViewModel(tracker)
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeScreen(onShowQr = {}, onSignOut = {}, viewModel = viewModel)
+            }
+        }
+    }
+
+    @Test
+    fun locationStartsOnlyAfterTheDriverTapsTheButton() {
+        showScreen()
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertExists()
+        composeRule.waitForIdle()
+        assertEquals(0, tracker.starts.get())
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.SEARCHING).assertExists()
+        assertEquals(1, tracker.starts.get())
+        assertEquals(1, tracker.active.get())
+    }
+
+    @Test
+    fun aPositionUpdatesTheScreen() {
+        showScreen()
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+        composeRule.waitForIdle()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithTag(DriverHomeTestTags.POSITION_FOUND).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun stoppingTheSearchStopsLocationAndShowsTheButtonAgain() {
+        showScreen()
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+        composeRule.onNodeWithTag(DriverHomeTestTags.STOP_SEARCH).performClick()
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertExists()
+        assertEquals(0, tracker.active.get())
+    }
+
+    @Test
+    fun deniedPermissionShowsTheReasonAndTheSettingsButton() {
+        var openedSettings = false
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeContent(
+                    state = DriverHomeUiState.Idle(errorRes = R.string.error_location_permission, canOpenSettings = true),
+                    onLookingForFood = {},
+                    onStopSearch = {},
+                    onOpenSettings = { openedSettings = true },
+                    onShowQr = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(CommonTestTags.ERROR_MESSAGE).assertExists()
+        composeRule.onNodeWithTag(DriverHomeTestTags.OPEN_SETTINGS).performScrollTo().performClick()
+        assertTrue(openedSettings)
+    }
+
+    @Test
+    fun buttonIsDisabledWhileThePermissionDialogIsOpen() {
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeContent(
+                    state = DriverHomeUiState.AskingPermission(requestShown = true),
+                    onLookingForFood = {},
+                    onStopSearch = {},
+                    onOpenSettings = {},
+                    onShowQr = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertIsNotEnabled()
+    }
+
+    private class RecordingLocationTracker : LocationTracker {
+        private val updates = MutableSharedFlow<LocationUpdate>(extraBufferCapacity = 8)
+        val starts = AtomicInteger()
+        val active = AtomicInteger()
+
+        override fun hasPermission(): Boolean = true
+
+        override fun updates(): Flow<LocationUpdate> = updates
+            .onStart {
+                starts.incrementAndGet()
+                active.incrementAndGet()
+            }
+            .onCompletion { active.decrementAndGet() }
+
+        fun send(update: LocationUpdate) {
+            updates.tryEmit(update)
+        }
+    }
+}

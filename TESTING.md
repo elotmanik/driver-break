@@ -58,3 +58,15 @@ The Firebase emulators need Node.js 22 and Java 21.
 ## Automatic runs
 
 All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests on an Android emulator against the Firebase emulators.
+
+## Diagnosing instrumented test failures in CI
+
+When the `android-instrumented` job fails:
+
+1. Open the **Run instrumented tests** step. After the Gradle run it prints the last 120 logcat lines tagged `FirebaseCall`, `FirebaseFunctions` or `AndroidRuntime`. That is usually enough for a Firebase or crash failure.
+2. Download the `instrumented-test-results` artifact from the failed run. It contains:
+   - `logcat.txt` — the full logcat captured after the tests
+   - `app/build/reports/androidTests/` — HTML reports
+   - `app/build/outputs/androidTest-results/` — raw results
+
+The workflow always uploads that artifact on failure. Failed Firebase calls in debug builds, including the CI instrumented tests, log under the `FirebaseCall` tag: exception type and code, never message text, plus stack frames when the error is unexpected. That logging does not run in release builds.

@@ -18,6 +18,17 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+/**
+ * What the root shows. [sessionKey] identifies the session (the signed-in uid,
+ * or [SIGNED_OUT_SESSION]); screens get a fresh ViewModel store when it changes.
+ */
+data class RootState(
+    val sessionKey: String,
+    val screen: RootUiState,
+)
+
+const val SIGNED_OUT_SESSION = "signed-out"
+
 /** Which part of the app to show, from the sign-in state and the profile's role. */
 sealed interface RootUiState {
     data object Loading : RootUiState
@@ -35,15 +46,19 @@ class RootViewModel(
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<RootUiState> = authRepository.currentUid
+    val uiState: StateFlow<RootState> = authRepository.currentUid
         .flatMapLatest { uid ->
             if (uid == null) {
-                flowOf(RootUiState.SignedOut)
+                flowOf(RootState(SIGNED_OUT_SESSION, RootUiState.SignedOut))
             } else {
-                userProfileRepository.observeProfile(uid).map(::toRootState)
+                userProfileRepository.observeProfile(uid).map { RootState(uid, toRootState(it)) }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), RootUiState.Loading)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            RootState(SIGNED_OUT_SESSION, RootUiState.Loading),
+        )
 
     fun onSignOut() {
         authRepository.signOut()

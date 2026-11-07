@@ -24,21 +24,28 @@ fun AppRoot(viewModel: RootViewModel = viewModel(factory = RootViewModel.Factory
     val onSignOut = viewModel::onSignOut
     Scaffold { innerPadding ->
         val modifier = Modifier.padding(innerPadding)
-        when (val current = state) {
-            RootUiState.Loading -> LoadingScreen(modifier)
-            RootUiState.SignedOut -> SignInScreenHost(modifier)
-            RootUiState.ChoosingRole -> RoleSelectionScreenHost(onSignOut, modifier)
-            // The driver home with the "I'm looking for food" button replaces this in #4.
-            RootUiState.Driver -> DriverQrScreenHost(onSignOut, modifier)
-            RootUiState.Merchant -> MerchantHomeScreen(onSignOut = onSignOut, modifier = modifier)
-            RootUiState.Admin -> AdminAccountScreen(onSignOut = onSignOut, modifier = modifier)
-            is RootUiState.Failed -> MessageScreen(
-                title = null,
-                message = stringResource(current.errorRes),
-                onSignOut = onSignOut,
-                modifier = modifier,
-            )
+        SessionScope(sessionKey = state.sessionKey) {
+            RootScreen(state.screen, onSignOut, modifier)
         }
+    }
+}
+
+@Composable
+private fun RootScreen(screen: RootUiState, onSignOut: () -> Unit, modifier: Modifier) {
+    when (val current = screen) {
+        RootUiState.Loading -> LoadingScreen(modifier)
+        RootUiState.SignedOut -> SignInScreenHost(modifier)
+        RootUiState.ChoosingRole -> RoleSelectionScreenHost(onSignOut, modifier)
+        // The driver home with the "I'm looking for food" button replaces this in #4.
+        RootUiState.Driver -> DriverQrScreenHost(onSignOut, modifier)
+        RootUiState.Merchant -> MerchantHomeScreen(onSignOut = onSignOut, modifier = modifier)
+        RootUiState.Admin -> AdminAccountScreen(onSignOut = onSignOut, modifier = modifier)
+        is RootUiState.Failed -> MessageScreen(
+            title = null,
+            message = stringResource(current.errorRes),
+            onSignOut = onSignOut,
+            modifier = modifier,
+        )
     }
 }
 

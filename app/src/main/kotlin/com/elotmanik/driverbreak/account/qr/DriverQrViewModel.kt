@@ -10,7 +10,10 @@ import com.elotmanik.driverbreak.core.data.ProfileState
 import com.elotmanik.driverbreak.core.data.UserProfileRepository
 import com.elotmanik.driverbreak.core.ui.appViewModelFactory
 import com.elotmanik.driverbreak.core.ui.messageRes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -60,15 +63,14 @@ class DriverQrViewModel(
         issueToken()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeProfile() {
-        val uid = authRepository.currentUser()?.uid
-        if (uid == null) {
-            _uiState.value = DriverQrUiState.Failed(R.string.error_permission_denied)
-            return
-        }
         viewModelScope.launch {
-            userProfileRepository.observeProfile(uid).collect { profile ->
+            authRepository.currentUid.flatMapLatest { uid ->
+                if (uid == null) flowOf(null) else userProfileRepository.observeProfile(uid)
+            }.collect { profile ->
                 when (profile) {
+                    null -> _uiState.value = DriverQrUiState.Failed(R.string.error_permission_denied)
                     ProfileState.Loading -> Unit
                     ProfileState.Missing -> _uiState.value = DriverQrUiState.Failed(R.string.error_invalid_profile)
                     is ProfileState.Failed -> _uiState.value =

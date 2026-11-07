@@ -69,6 +69,28 @@ class DriverQrViewModelTest {
     }
 
     @Test
+    fun followsTheSignedInDriver() {
+        profiles.setProfile(driver("token-a"))
+        profiles.setProfile(
+            UserProfile("d2", UserRole.DRIVER, "Other", "other@example.com", "token-b", createdAt = null),
+        )
+        val vm = viewModel()
+        assertEquals(DriverQrUiState.Ready("token-a"), vm.uiState.value)
+
+        auth.signIn(AuthUser("d2", "other@example.com", "Other"))
+        assertEquals(DriverQrUiState.Ready("token-b"), vm.uiState.value)
+    }
+
+    @Test
+    fun signedOutDriverSeesNoCode() {
+        profiles.setProfile(driver("token-a"))
+        val vm = viewModel()
+        auth.signOut()
+
+        assertEquals(DriverQrUiState.Failed(R.string.error_permission_denied), vm.uiState.value)
+    }
+
+    @Test
     fun failedFirstIssueShowsRetryableError() {
         profiles.setProfile(driver(null))
         tokens.failWith = Outcome.Failure(AppError.NETWORK)

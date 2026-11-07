@@ -2,6 +2,55 @@
 <!-- The proof of concept is in French (fr-FR). See CODING_RULES.md. -->
 <resources>
     <string name="app_name">Driver Break</string>
-    <string name="home_tagline">Une pause repas près de vous, facile à garer.</string>
-    <string name="home_coming_soon">La connexion arrive bientôt.</string>
+
+    <string name="loading">Chargement…</string>
+    <string name="retry">Réessayer</string>
+    <string name="sign_out">Se déconnecter</string>
+
+    <!-- Sign-in -->
+    <string name="sign_in_title">Connexion</string>
+    <string name="create_account_title">Créer un compte</string>
+    <string name="email_label">Adresse e-mail</string>
+    <string name="password_label">Mot de passe</string>
+    <string name="sign_in_button">Se connecter</string>
+    <string name="create_account_button">Créer mon compte</string>
+    <string name="switch_to_create_account">Pas encore de compte ? Créer un compte</string>
+    <string name="switch_to_sign_in">Déjà un compte ? Se connecter</string>
+    <string name="google_sign_in_button">Continuer avec Google</string>
+
+    <!-- Role selection -->
+    <string name="role_title">Vous êtes…</string>
+    <string name="name_label">Votre nom</string>
+    <string name="role_driver">Chauffeur</string>
+    <string name="role_driver_description">Je cherche une pause repas près de moi</string>
+    <string name="role_merchant">Commerçant</string>
+    <string name="role_merchant_description">J\'accueille des chauffeurs dans mon restaurant</string>
+    <string name="role_continue">Continuer</string>
+
+    <!-- Driver QR code -->
+    <string name="qr_title">Mon code QR</string>
+    <string name="qr_hint">Montrez ce code au commerçant pour profiter de l\'offre.</string>
+    <string name="qr_content_description">Votre code QR Driver Break</string>
+    <string name="qr_regenerate">Générer un nouveau code</string>
+    <string name="qr_regenerate_hint">Si quelqu\'un a copié votre code, générez-en un nouveau : l\'ancien ne fonctionnera plus.</string>
+
+    <!-- Merchant and admin -->
+    <string name="merchant_home_title">Espace commerçant</string>
+    <string name="merchant_home_body">La création de votre restaurant arrive bientôt.</string>
+    <string name="admin_title">Compte administrateur</string>
+    <string name="admin_body">Les comptes administrateur se gèrent depuis la console Firebase, pas depuis l\'application.</string>
+
+    <!-- Errors: say what the user can do next, never technical details. -->
+    <string name="error_missing_credentials">Renseignez votre adresse e-mail et votre mot de passe.</string>
+    <string name="error_missing_name">Indiquez votre nom.</string>
+    <string name="error_missing_role">Choisissez chauffeur ou commerçant.</string>
+    <string name="error_invalid_credentials">Adresse e-mail ou mot de passe incorrect. Vérifiez-les et réessayez.</string>
+    <string name="error_email_already_used">Un compte existe déjà avec cette adresse. Connectez-vous plutôt.</string>
+    <string name="error_weak_password">Choisissez un mot de passe d\'au moins 6 caractères.</string>
+    <string name="error_invalid_email">Cette adresse e-mail n\'est pas valide. Vérifiez-la et réessayez.</string>
+    <string name="error_google_unavailable">La connexion Google n\'est pas disponible. Utilisez votre adresse e-mail.</string>
+    <string name="error_network">Pas de connexion. Vérifiez votre réseau et réessayez.</string>
+    <string name="error_permission_denied">Cette action n\'est pas autorisée pour votre compte.</string>
+    <string name="error_invalid_profile">Votre profil est incomplet. Déconnectez-vous, puis contactez l\'équipe Driver Break.</string>
+    <string name="error_unknown">Une erreur est survenue. Réessayez dans un instant.</string>
 </resources>

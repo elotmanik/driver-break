@@ -36,6 +36,27 @@ In `core/`:
 - `core/firebase/FirestoreNames.kt` holds every collection and field name. `functions/src/firestoreNames.ts` mirrors it for Cloud Functions.
 - `core/firebase/FirebaseSetup.kt` initializes Firebase and, in emulator mode, connects to the local emulators.
 - `core/model/` holds the Firestore models (`UserProfile`, `Restaurant`, `Visit`, `UserRole`).
+- `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing.
+- `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home. `SessionScope` gives each session (a signed-in uid, or signed out) its own ViewModel store, so no screen keeps the previous user's state.
+- A missing profile only sends the user to role selection once the server confirms it. A cache-only answer, such as offline on a new phone, keeps the app loading.
+- `core/AppContainer.kt` creates the repositories once. ViewModels get them through `appViewModelFactory`.
+
+In `account/`:
+
+- `signin/`: email and password sign-in or account creation, and Google sign-in through Credential Manager. The Google button only appears when the build has a Google client ID, which comes from `google-services.json`.
+- `role/`: first-launch choice between driver and merchant, which creates the `users` profile.
+- `qr/`: the driver's QR code, drawn from the `qrToken` on their profile, and the button that regenerates it.
+
+## Cloud Functions
+
+Callable functions in `europe-west1`, in `functions/src/`. The app calls them through `FirebaseSetup.FUNCTIONS_REGION`.
+
+| Function | Caller | Does |
+| --- | --- | --- |
+| `issueQrToken` | Driver | Writes a new random `qrToken` (32 bytes, base64url) to the caller's profile and returns it. The previous token stops working. |
+| `scanDriverQr` | Merchant | Takes `{ qrToken, restaurantId }`. Checks the caller owns the restaurant and that it is validated, finds the driver holding the token, then creates the visit. Returns `{ visitId }`. |
+
+Both check the caller's role from their `users` profile. `scanDriverQr` rejects an unknown or regenerated token with `not-found`.
 
 ### Firebase emulator mode
 
@@ -98,7 +119,8 @@ Read access, decided in #2:
 ## Key flows
 
 - **Search:** the driver activates the search, the app gets the location, then queries validated restaurants with an active offer using the geohash, 200 to 500 meters away.
-- **Scan:** the merchant scans the driver's QR code, the app sends the token to the scan Cloud Function, and the function verifies it and creates the visit.
+- **Scan:** the merchant scans the driver's QR code, the app sends the token to `scanDriverQr`, and the function verifies it and creates the visit. The scan screen comes in #11.
+- **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
 
 ## Security rule details
 

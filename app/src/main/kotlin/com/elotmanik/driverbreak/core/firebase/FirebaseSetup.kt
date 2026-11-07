@@ -31,9 +31,18 @@ object FirebaseSetup {
     const val FIRESTORE_EMULATOR_PORT = 8080
     const val FUNCTIONS_EMULATOR_PORT = 5001
 
+    /** Region of the Cloud Functions. Matches FUNCTIONS_REGION in functions/src/options.ts. */
+    const val FUNCTIONS_REGION = "europe-west1"
+
     /** Placeholders accepted by the emulators. Not credentials. */
-    private const val DEMO_APPLICATION_ID = "1:000000000000:android:0000000000000000"
-    private const val DEMO_API_KEY = "demo-api-key"
+    internal const val DEMO_APPLICATION_ID = "1:000000000000:android:0000000000000000"
+
+    /**
+     * Not a credential. It must still look like an API key, an "A" and 38 letters,
+     * digits, '_' or '-': the Instance ID library used by Cloud Functions calls
+     * rejects any other format before the request is sent.
+     */
+    internal const val DEMO_API_KEY = "Ademo-driver-break-emulator-only-key000"
 
     private var initialized = false
 
@@ -58,7 +67,7 @@ object FirebaseSetup {
             }
             firestore.useEmulator(config.emulatorHost, FIRESTORE_EMULATOR_PORT)
             FirebaseAuth.getInstance().useEmulator(config.emulatorHost, AUTH_EMULATOR_PORT)
-            FirebaseFunctions.getInstance().useEmulator(config.emulatorHost, FUNCTIONS_EMULATOR_PORT)
+            FirebaseFunctions.getInstance(FUNCTIONS_REGION).useEmulator(config.emulatorHost, FUNCTIONS_EMULATOR_PORT)
         }
         initialized = true
     }

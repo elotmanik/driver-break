@@ -82,6 +82,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Free disk space for the emulator
+        # The emulator needs about 7.4 GB for its userdata partition, more than
+        # the runner has left by default. These toolchains are not used here.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -91,7 +98,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: firestore-tests/package-lock.json
+          cache-dependency-path: |
+            firestore-tests/package-lock.json
+            functions/package-lock.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -104,6 +113,9 @@ jobs:
       - name: Install Firebase CLI
         run: npm ci
         working-directory: firestore-tests
+      - name: Build Cloud Functions for the emulator
+        run: npm ci && npm run build
+        working-directory: functions
       - name: Build test APKs
         run: ./gradlew assembleDebug assembleDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true
       - name: Run instrumented tests
@@ -114,4 +126,13 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"
+          script: adb logcat -c; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime" logcat.txt | tail -120; exit $status
+      - name: Upload test reports and logcat
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-results
+          path: |
+            logcat.txt
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/

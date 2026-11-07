@@ -16,15 +16,14 @@ data class UserProfile(
     companion object {
         /** Returns null when the document does not match the expected structure. */
         fun fromFirestore(data: Map<String, Any?>): UserProfile? {
-            val uid = data[UserFields.UID] as? String ?: return null
-            val role = UserRole.fromFirestoreValue(data[UserFields.ROLE] as? String) ?: return null
+            val reader = FirestoreMapReader(data)
             return UserProfile(
-                uid = uid,
-                role = role,
-                name = data[UserFields.NAME] as? String ?: "",
-                email = data[UserFields.EMAIL] as? String ?: "",
-                qrToken = data[UserFields.QR_TOKEN] as? String,
-                createdAt = data[UserFields.CREATED_AT] as? Timestamp,
+                uid = reader.requiredString(UserFields.UID) ?: return null,
+                role = UserRole.fromFirestoreValue(reader.requiredString(UserFields.ROLE)) ?: return null,
+                name = reader.requiredString(UserFields.NAME) ?: return null,
+                email = reader.requiredString(UserFields.EMAIL) ?: return null,
+                qrToken = reader.optionalString(UserFields.QR_TOKEN),
+                createdAt = reader.optionalTimestamp(UserFields.CREATED_AT),
             )
         }
     }

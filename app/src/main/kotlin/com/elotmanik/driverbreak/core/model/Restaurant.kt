@@ -27,22 +27,22 @@ data class Restaurant(
     companion object {
         /** Returns null when the document does not match the expected structure. */
         fun fromFirestore(data: Map<String, Any?>): Restaurant? {
-            val id = data[RestaurantFields.ID] as? String ?: return null
-            val ownerUid = data[RestaurantFields.OWNER_UID] as? String ?: return null
-            val locationData = data[RestaurantFields.LOCATION] as? Map<*, *> ?: return null
-            val geopoint = locationData[RestaurantFields.LOCATION_GEOPOINT] as? GeoPoint ?: return null
-            val geohash = locationData[RestaurantFields.LOCATION_GEOHASH] as? String ?: return null
+            val reader = FirestoreMapReader(data)
+            val location = reader.requiredMap(RestaurantFields.LOCATION) ?: return null
             return Restaurant(
-                id = id,
-                ownerUid = ownerUid,
-                name = data[RestaurantFields.NAME] as? String ?: "",
-                address = data[RestaurantFields.ADDRESS] as? String ?: "",
-                location = RestaurantLocation(geopoint = geopoint, geohash = geohash),
-                parkingInfo = data[RestaurantFields.PARKING_INFO] as? String ?: "",
-                offerText = data[RestaurantFields.OFFER_TEXT] as? String ?: "",
-                offerActive = data[RestaurantFields.OFFER_ACTIVE] as? Boolean ?: false,
-                validated = data[RestaurantFields.VALIDATED] as? Boolean ?: false,
-                createdAt = data[RestaurantFields.CREATED_AT] as? Timestamp,
+                id = reader.requiredString(RestaurantFields.ID) ?: return null,
+                ownerUid = reader.requiredString(RestaurantFields.OWNER_UID) ?: return null,
+                name = reader.requiredString(RestaurantFields.NAME) ?: return null,
+                address = reader.requiredString(RestaurantFields.ADDRESS) ?: return null,
+                location = RestaurantLocation(
+                    geopoint = location.requiredGeoPoint(RestaurantFields.LOCATION_GEOPOINT) ?: return null,
+                    geohash = location.requiredString(RestaurantFields.LOCATION_GEOHASH) ?: return null,
+                ),
+                parkingInfo = reader.requiredString(RestaurantFields.PARKING_INFO) ?: return null,
+                offerText = reader.requiredString(RestaurantFields.OFFER_TEXT) ?: return null,
+                offerActive = reader.requiredBoolean(RestaurantFields.OFFER_ACTIVE) ?: return null,
+                validated = reader.requiredBoolean(RestaurantFields.VALIDATED) ?: return null,
+                createdAt = reader.optionalTimestamp(RestaurantFields.CREATED_AT),
             )
         }
     }

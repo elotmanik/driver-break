@@ -14,12 +14,13 @@ data class Visit(
     companion object {
         /** Returns null when the document does not match the expected structure. */
         fun fromFirestore(data: Map<String, Any?>): Visit? {
+            val reader = FirestoreMapReader(data)
             return Visit(
-                id = data[VisitFields.ID] as? String ?: return null,
-                driverUid = data[VisitFields.DRIVER_UID] as? String ?: return null,
-                restaurantId = data[VisitFields.RESTAURANT_ID] as? String ?: return null,
-                scannedAt = data[VisitFields.SCANNED_AT] as? Timestamp,
-                scannedByUid = data[VisitFields.SCANNED_BY_UID] as? String ?: return null,
+                id = reader.requiredString(VisitFields.ID) ?: return null,
+                driverUid = reader.requiredString(VisitFields.DRIVER_UID) ?: return null,
+                restaurantId = reader.requiredString(VisitFields.RESTAURANT_ID) ?: return null,
+                scannedAt = reader.optionalTimestamp(VisitFields.SCANNED_AT),
+                scannedByUid = reader.requiredString(VisitFields.SCANNED_BY_UID) ?: return null,
             )
         }
     }

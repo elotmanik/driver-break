@@ -8,8 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "firebase emulators:exec --only firestore,auth --project demo-driver-break \"jest --runInBand\"",
-    "test:jest": "jest --runInBand"
+    "test": "jest --runInBand"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

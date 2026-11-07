@@ -48,9 +48,10 @@ The Firebase emulators need Node.js 22 and Java 21.
 | Tests | Command |
 | --- | --- |
 | Security rules | `cd firestore-tests && npm ci && npm test` |
-| Cloud Functions | `cd functions && npm ci && npm test`. Runs Jest directly until a test needs the emulators |
+| Cloud Functions | `cd functions && npm ci && npm test`. Starts the Firestore emulator and runs Jest |
 | Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
-| Android instrumented tests | With an Android emulator running: `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
+| Android instrumented tests | With an Android emulator running and the functions built (`cd functions && npm run build`): `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
+| Android ViewModel unit tests | `./gradlew testDebugUnitTest`. ViewModels run against fakes in `app/src/test/.../testing/` |
 
 `npm test` starts the emulators, runs Jest and stops them. Instrumented tests skip themselves unless the app is built in emulator mode.
 

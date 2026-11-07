@@ -22,6 +22,11 @@ import org.junit.runner.RunWith
 /**
  * The real tracker, with no ViewModel to cancel it: a terminal update must end
  * the flow by itself, or the location request would leak.
+ *
+ * One test on purpose. Turning location back on reaches the fused provider
+ * asynchronously, and on CI (API 34, Play services 23.18) a request made right
+ * after that got no positions. Here location is turned off only once, after
+ * the fix, and turned back on only in tearDown.
  */
 @RunWith(AndroidJUnit4::class)
 class FusedLocationTrackerTest {
@@ -40,18 +45,9 @@ class FusedLocationTrackerTest {
     }
 
     @Test
-    fun locationAlreadyOffReportsUnavailableAndEndsTheFlow() = runBlocking {
-        mockLocation.setLocationEnabled(false)
-
-        val updates = withTimeout(EmulatorTestSupport.TIMEOUT_MILLIS) { tracker.updates().toList() }
-
-        assertEquals(listOf<LocationUpdate>(LocationUpdate.Unavailable), updates)
-    }
-
-    @Test
-    fun turningLocationOffAfterAFixReportsUnavailableAndEndsTheFlow() = runBlocking {
-        val updates = CopyOnWriteArrayList<LocationUpdate>()
+    fun turningLocationOffReportsUnavailableAndEndsTheFlowBeforeAndAfterRequesting() = runBlocking {
         // Collected on the main thread, like the ViewModel does.
+        val updates = CopyOnWriteArrayList<LocationUpdate>()
         val collection = launch(Dispatchers.Main) { tracker.updates().collect { updates += it } }
         EmulatorTestSupport.waitFor("a position") {
             mockLocation.send()
@@ -63,5 +59,9 @@ class FusedLocationTrackerTest {
         withTimeout(EmulatorTestSupport.TIMEOUT_MILLIS) { collection.join() }
         assertTrue("first update: ${updates.first()::class.simpleName}", updates.first() is LocationUpdate.Position)
         assertEquals(LocationUpdate.Unavailable, updates.last())
+
+        // Location is still off: a new collection ends at once, without requesting.
+        val whileOff = withTimeout(EmulatorTestSupport.TIMEOUT_MILLIS) { tracker.updates().toList() }
+        assertEquals(listOf<LocationUpdate>(LocationUpdate.Unavailable), whileOff)
     }
 }

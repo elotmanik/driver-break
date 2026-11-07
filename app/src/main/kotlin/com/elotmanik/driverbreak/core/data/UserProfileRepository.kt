@@ -6,10 +6,12 @@ import com.elotmanik.driverbreak.core.model.UserProfile
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The state of a user's `users` profile. */
 sealed interface ProfileState {
@@ -36,14 +38,18 @@ class FirestoreUserProfileRepository(
 
     override fun observeProfile(uid: String): Flow<ProfileState> = callbackFlow {
         trySend(ProfileState.Loading)
+        // MetadataChanges.INCLUDE delivers the server's answer even when it only
+        // confirms what the cache said, such as a document that does not exist.
         val registration = firestore.collection(FirestoreCollections.USERS).document(uid)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 val state = when {
                     error != null -> ProfileState.Failed(error.toAppError())
-                    snapshot == null || !snapshot.exists() -> ProfileState.Missing
-                    else -> snapshot.data?.let(UserProfile::fromFirestore)
-                        ?.let { ProfileState.Loaded(it) }
-                        ?: ProfileState.Failed(AppError.INVALID_PROFILE)
+                    snapshot == null -> ProfileState.Loading
+                    else -> profileStateOf(
+                        exists = snapshot.exists(),
+                        fromCache = snapshot.metadata.isFromCache,
+                        data = snapshot.data,
+                    )
                 }
                 trySend(state)
             }
@@ -57,7 +63,14 @@ class FirestoreUserProfileRepository(
         email: String,
     ): Outcome<Unit> {
         if (role !in UserRole.selectable) return Outcome.Failure(AppError.PERMISSION_DENIED)
-        return firebaseCall {
+        // Offline, the write stays queued and await() never returns. Stop waiting
+        // and let the user know; the queued write still syncs once back online.
+        return withTimeoutOrNull(CREATE_PROFILE_TIMEOUT_MILLIS) { writeProfile(uid, role, name, email) }
+            ?: Outcome.Failure(AppError.NETWORK)
+    }
+
+    private suspend fun writeProfile(uid: String, role: UserRole, name: String, email: String): Outcome<Unit> =
+        firebaseCall {
             firestore.collection(FirestoreCollections.USERS).document(uid).set(
                 mapOf(
                     UserFields.UID to uid,
@@ -69,5 +82,21 @@ class FirestoreUserProfileRepository(
             ).await()
             Unit
         }
+
+    private companion object {
+        const val CREATE_PROFILE_TIMEOUT_MILLIS = 15_000L
     }
+}
+
+/**
+ * Maps a profile snapshot to a [ProfileState]. A missing document only means
+ * "no profile yet" once the server confirms it: from the cache alone, such as
+ * offline on a new phone, the profile may exist, so the state stays [ProfileState.Loading].
+ */
+internal fun profileStateOf(exists: Boolean, fromCache: Boolean, data: Map<String, Any?>?): ProfileState = when {
+    !exists && fromCache -> ProfileState.Loading
+    !exists -> ProfileState.Missing
+    else -> data?.let(UserProfile::fromFirestore)
+        ?.let { ProfileState.Loaded(it) }
+        ?: ProfileState.Failed(AppError.INVALID_PROFILE)
 }

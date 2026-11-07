@@ -37,7 +37,8 @@ In `core/`:
 - `core/firebase/FirebaseSetup.kt` initializes Firebase and, in emulator mode, connects to the local emulators.
 - `core/model/` holds the Firestore models (`UserProfile`, `Restaurant`, `Visit`, `UserRole`).
 - `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing.
-- `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home.
+- `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home. `SessionScope` gives each session (a signed-in uid, or signed out) its own ViewModel store, so no screen keeps the previous user's state.
+- A missing profile only sends the user to role selection once the server confirms it. A cache-only answer, such as offline on a new phone, keeps the app loading.
 - `core/AppContainer.kt` creates the repositories once. ViewModels get them through `appViewModelFactory`.
 
 In `account/`:

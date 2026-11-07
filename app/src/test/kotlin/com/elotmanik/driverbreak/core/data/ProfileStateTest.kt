@@ -17,23 +17,63 @@ class ProfileStateTest {
     @Test
     fun missingDocumentFromCacheKeepsLoading() {
         // Offline on a new phone: the profile may exist on the server.
-        assertEquals(ProfileState.Loading, profileStateOf(exists = false, fromCache = true, data = null))
+        assertEquals(
+            ProfileState.Loading,
+            profileStateOf(exists = false, fromCache = true, hasPendingWrites = false, data = null),
+        )
     }
 
     @Test
     fun missingDocumentConfirmedByServerMeansNoProfile() {
-        assertEquals(ProfileState.Missing, profileStateOf(exists = false, fromCache = false, data = null))
+        assertEquals(
+            ProfileState.Missing,
+            profileStateOf(exists = false, fromCache = false, hasPendingWrites = false, data = null),
+        )
     }
 
     @Test
     fun cachedProfileIsUsed() {
-        val state = profileStateOf(exists = true, fromCache = true, data = driverData)
-        assertEquals(UserRole.DRIVER, (state as ProfileState.Loaded).profile.role)
+        val state = profileStateOf(
+            exists = true,
+            fromCache = true,
+            hasPendingWrites = false,
+            data = driverData,
+        ) as ProfileState.Loaded
+        assertEquals(UserRole.DRIVER, state.profile.role)
+        assertEquals(true, state.fromCache)
+        assertEquals(false, state.confirmedByServer)
+    }
+
+    @Test
+    fun pendingWriteIsNotServerConfirmed() {
+        val state = profileStateOf(
+            exists = true,
+            fromCache = false,
+            hasPendingWrites = true,
+            data = driverData,
+        ) as ProfileState.Loaded
+        assertEquals(false, state.confirmedByServer)
+    }
+
+    @Test
+    fun committedProfileIsServerConfirmed() {
+        val state = profileStateOf(
+            exists = true,
+            fromCache = false,
+            hasPendingWrites = false,
+            data = driverData,
+        ) as ProfileState.Loaded
+        assertEquals(true, state.confirmedByServer)
     }
 
     @Test
     fun malformedProfileIsReportedAsInvalid() {
-        val state = profileStateOf(exists = true, fromCache = false, data = mapOf("uid" to "u1"))
+        val state = profileStateOf(
+            exists = true,
+            fromCache = false,
+            hasPendingWrites = false,
+            data = mapOf("uid" to "u1"),
+        )
         assertTrue(state is ProfileState.Failed)
         assertEquals(AppError.INVALID_PROFILE, (state as ProfileState.Failed).error)
     }

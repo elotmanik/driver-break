@@ -20,7 +20,19 @@ sealed interface ProfileState {
     /** Signed in, but no profile yet: the user still has to pick a role. */
     data object Missing : ProfileState
 
-    data class Loaded(val profile: UserProfile) : ProfileState
+    /**
+     * [fromCache] and [hasPendingWrites] are both required. A default of false
+     * would claim the server has committed the document.
+     * [confirmedByServer] is false for a cache hit and for a local write that
+     * has not been acknowledged yet: that write can have [fromCache] false.
+     */
+    data class Loaded(
+        val profile: UserProfile,
+        val fromCache: Boolean,
+        val hasPendingWrites: Boolean,
+    ) : ProfileState {
+        val confirmedByServer: Boolean get() = !fromCache && !hasPendingWrites
+    }
 
     data class Failed(val error: AppError) : ProfileState
 }
@@ -48,6 +60,7 @@ class FirestoreUserProfileRepository(
                     else -> profileStateOf(
                         exists = snapshot.exists(),
                         fromCache = snapshot.metadata.isFromCache,
+                        hasPendingWrites = snapshot.metadata.hasPendingWrites(),
                         data = snapshot.data,
                     )
                 }
@@ -92,11 +105,24 @@ class FirestoreUserProfileRepository(
  * Maps a profile snapshot to a [ProfileState]. A missing document only means
  * "no profile yet" once the server confirms it: from the cache alone, such as
  * offline on a new phone, the profile may exist, so the state stays [ProfileState.Loading].
+ * A document that exists is server-confirmed only when it is neither cached nor
+ * still waiting on a local write.
  */
-internal fun profileStateOf(exists: Boolean, fromCache: Boolean, data: Map<String, Any?>?): ProfileState = when {
+internal fun profileStateOf(
+    exists: Boolean,
+    fromCache: Boolean,
+    hasPendingWrites: Boolean,
+    data: Map<String, Any?>?,
+): ProfileState = when {
     !exists && fromCache -> ProfileState.Loading
     !exists -> ProfileState.Missing
     else -> data?.let(UserProfile::fromFirestore)
-        ?.let { ProfileState.Loaded(it) }
+        ?.let {
+            ProfileState.Loaded(
+                profile = it,
+                fromCache = fromCache,
+                hasPendingWrites = hasPendingWrites,
+            )
+        }
         ?: ProfileState.Failed(AppError.INVALID_PROFILE)
 }

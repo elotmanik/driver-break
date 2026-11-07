@@ -50,7 +50,7 @@ In `account/`:
 In `driver/`:
 
 - `home/`: the driver's landing screen, with the "I'm looking for food" button that starts the search.
-- `location/`: `LocationTracker` and its Play services implementation, `FusedLocationTracker`. `updates()` is a cold flow: the device is asked for its location only while it is collected. `DriverHomeViewModel` collects it only during an activated search and while the screen is in the foreground, so the request stops when the search stops, the app leaves the foreground or the session ends. The bubble (#7) decides how the search continues over navigation apps.
+- `location/`: `LocationTracker` and its Play services implementation, `FusedLocationTracker`. `updates()` is a cold flow: the device is asked for its location only while it is collected. `DriverHomeViewModel` collects it only during an activated search and while the screen is in the foreground, so the request stops when the search stops, the app leaves the foreground or the session ends. Turning location off or a failed request ends the flow with a terminal update, which ends the search. Losing the signal does not, because updates resume when it returns: `LocationAvailability` is a best guess, so it is not used to end a search. The bubble (#7) decides how the search continues over navigation apps.
 
 ## Cloud Functions
 

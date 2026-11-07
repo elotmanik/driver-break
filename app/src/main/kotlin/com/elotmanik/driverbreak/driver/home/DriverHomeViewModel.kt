@@ -7,16 +7,12 @@ import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.ui.appViewModelFactory
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 sealed interface DriverHomeUiState {
     data class Idle(
@@ -39,49 +35,76 @@ sealed interface DriverHomeUiState {
  */
 class DriverHomeViewModel(private val locationTracker: LocationTracker) : ViewModel() {
 
-    private val phase = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
+    private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
+    val uiState: StateFlow<DriverHomeUiState> = _uiState.asStateFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<DriverHomeUiState> = phase
-        .flatMapLatest { current ->
-            if (current is DriverHomeUiState.Searching) tracking() else flowOf(current)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), DriverHomeUiState.Idle())
+    private var trackingJob: Job? = null
 
-    fun onLookingForFood() {
-        if (phase.value !is DriverHomeUiState.Idle) return
-        phase.value = if (locationTracker.hasPermission()) {
-            DriverHomeUiState.Searching()
-        } else {
-            DriverHomeUiState.AskingPermission()
+    init {
+        viewModelScope.launch {
+            // Only the count is collected, so this does not count as an observer of the state.
+            _uiState.subscriptionCount.collect { syncTracking() }
         }
     }
 
+    fun onLookingForFood() {
+        if (_uiState.value !is DriverHomeUiState.Idle) return
+        setState(
+            if (locationTracker.hasPermission()) {
+                DriverHomeUiState.Searching()
+            } else {
+                DriverHomeUiState.AskingPermission()
+            },
+        )
+    }
+
     fun onPermissionRequestShown() {
-        if (phase.value is DriverHomeUiState.AskingPermission) {
-            phase.value = DriverHomeUiState.AskingPermission(requestShown = true)
+        if (_uiState.value is DriverHomeUiState.AskingPermission) {
+            setState(DriverHomeUiState.AskingPermission(requestShown = true))
         }
     }
 
     fun onPermissionResult(granted: Boolean) {
-        if (phase.value !is DriverHomeUiState.AskingPermission) return
-        phase.value = if (granted) DriverHomeUiState.Searching() else permissionDenied()
+        if (_uiState.value !is DriverHomeUiState.AskingPermission) return
+        setState(if (granted) DriverHomeUiState.Searching() else permissionDenied())
     }
 
     fun onStopSearch() {
-        phase.value = DriverHomeUiState.Idle()
+        setState(DriverHomeUiState.Idle())
     }
 
-    private fun tracking(): Flow<DriverHomeUiState> = locationTracker.updates()
-        .transform { update ->
+    private fun onLocation(update: LocationUpdate) {
+        setState(
             when (update) {
-                is LocationUpdate.Position -> emit(DriverHomeUiState.Searching(hasPosition = true))
-                LocationUpdate.Unavailable ->
-                    phase.value = DriverHomeUiState.Idle(errorRes = R.string.error_location_unavailable)
-                LocationUpdate.PermissionMissing -> phase.value = permissionDenied()
+                is LocationUpdate.Position -> DriverHomeUiState.Searching(hasPosition = true)
+                LocationUpdate.Unavailable -> DriverHomeUiState.Idle(errorRes = R.string.error_location_unavailable)
+                LocationUpdate.PermissionMissing -> permissionDenied()
+            },
+        )
+    }
+
+    private fun setState(state: DriverHomeUiState) {
+        _uiState.value = state
+        syncTracking()
+    }
+
+    /** Runs one location request exactly while a search is on and the screen observes it. */
+    private fun syncTracking() {
+        val shouldTrack = _uiState.value is DriverHomeUiState.Searching && _uiState.subscriptionCount.value > 0
+        if (!shouldTrack) {
+            trackingJob?.cancel()
+            trackingJob = null
+        } else if (trackingJob?.isActive != true) {
+            // A position from before the request started may be stale: the car has moved.
+            _uiState.value = DriverHomeUiState.Searching()
+            // Lazy, so an update delivered right at the start can already cancel this job.
+            val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+                locationTracker.updates().collect(::onLocation)
             }
+            trackingJob = job
+            job.start()
         }
-        .onStart { emit(DriverHomeUiState.Searching()) }
+    }
 
     private fun permissionDenied() = DriverHomeUiState.Idle(
         errorRes = R.string.error_location_permission,

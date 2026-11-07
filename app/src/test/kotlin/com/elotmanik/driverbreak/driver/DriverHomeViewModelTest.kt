@@ -172,6 +172,55 @@ class DriverHomeViewModelTest {
     }
 
     @Test
+    fun repeatedPositionsDoNotRestartTheLocationRequest() = runTest {
+        observe()
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        tracker.send(LocationUpdate.Position(48.86, 2.36))
+
+        assertEquals(DriverHomeUiState.Searching(hasPosition = true), vm.uiState.value)
+        assertEquals(1, tracker.startCount)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun aPositionFromBeforeLeavingTheScreenIsForgottenOnReturn() = runTest {
+        val screen = observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        screen.cancel()
+
+        observe()
+
+        assertEquals(DriverHomeUiState.Searching(hasPosition = false), vm.uiState.value)
+        assertEquals(2, tracker.startCount)
+    }
+
+    @Test
+    fun activationWithoutAnObserverWaitsForTheScreen() = runTest {
+        vm.onLookingForFood()
+        assertEquals(0, tracker.startCount)
+
+        observe()
+
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun driverCanRetryAfterLocationBecameUnavailable() = runTest {
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Unavailable)
+
+        vm.onLookingForFood()
+
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
+        assertEquals(2, tracker.startCount)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
     fun unavailableLocationEndsTheSearchWithAMessage() = runTest {
         observe()
         vm.onLookingForFood()

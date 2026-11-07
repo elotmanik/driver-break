@@ -1,0 +1,94 @@
+package com.elotmanik.driverbreak.testing
+
+import android.os.SystemClock
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import com.elotmanik.driverbreak.BuildConfig
+import com.elotmanik.driverbreak.core.firebase.FirestoreCollections
+import com.elotmanik.driverbreak.core.firebase.UserFields
+import com.elotmanik.driverbreak.core.model.UserRole
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import org.junit.Assume.assumeTrue
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/** Helpers for instrumented tests that run against the Firebase emulators. */
+object EmulatorTestSupport {
+
+    const val TIMEOUT_MILLIS = 20_000L
+    const val PASSWORD = "password-123"
+
+    private val auth get() = FirebaseAuth.getInstance()
+    private val firestore get() = FirebaseFirestore.getInstance()
+
+    fun assumeEmulator() {
+        assumeTrue("Requires the Firebase emulators", BuildConfig.USE_FIREBASE_EMULATOR)
+    }
+
+    fun uniqueEmail(): String = "test-${UUID.randomUUID()}@example.com"
+
+    /** Creates an email account and leaves it signed in. Returns its uid. */
+    fun createSignedInUser(email: String = uniqueEmail()): String {
+        val result = Tasks.await(auth.createUserWithEmailAndPassword(email, PASSWORD), TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+        return requireNotNull(result.user).uid
+    }
+
+    /** Writes the signed-in user's own profile, as role selection does. */
+    fun createProfile(uid: String, role: UserRole) {
+        val email = auth.currentUser?.email.orEmpty()
+        Tasks.await(
+            firestore.collection(FirestoreCollections.USERS).document(uid).set(
+                mapOf(
+                    UserFields.UID to uid,
+                    UserFields.ROLE to role.firestoreValue,
+                    UserFields.NAME to "Test user",
+                    UserFields.EMAIL to email,
+                    UserFields.CREATED_AT to FieldValue.serverTimestamp(),
+                ),
+            ),
+            TIMEOUT_MILLIS,
+            TimeUnit.MILLISECONDS,
+        )
+    }
+
+    fun signOut() {
+        auth.signOut()
+    }
+
+    /** Reads the user's own profile field from the server. */
+    fun profileField(uid: String, field: String): Any? {
+        val snapshot = Tasks.await(
+            firestore.collection(FirestoreCollections.USERS).document(uid)
+                .get(com.google.firebase.firestore.Source.SERVER),
+            TIMEOUT_MILLIS,
+            TimeUnit.MILLISECONDS,
+        )
+        return snapshot.get(field)
+    }
+
+    /** Polls [condition] until it holds or the timeout passes. */
+    fun waitFor(description: String, condition: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        while (!condition()) {
+            check(SystemClock.uptimeMillis() < deadline) { "Timed out waiting for $description" }
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+        }
+    }
+
+    private const val POLL_INTERVAL_MILLIS = 200L
+}
+
+/** Waits until a node with [tag] is in the tree. */
+fun ComposeTestRule.waitForTag(tag: String) {
+    waitForNode(hasTestTag(tag))
+}
+
+fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) {
+    waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
+        onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+}

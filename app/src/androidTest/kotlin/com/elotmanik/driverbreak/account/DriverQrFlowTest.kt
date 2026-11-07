@@ -1,0 +1,86 @@
+package com.elotmanik.driverbreak.account
+
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.elotmanik.driverbreak.MainActivity
+import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
+import com.elotmanik.driverbreak.core.firebase.UserFields
+import com.elotmanik.driverbreak.core.model.UserRole
+import com.elotmanik.driverbreak.testing.EmulatorTestSupport
+import com.elotmanik.driverbreak.testing.waitForTag
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The driver's QR code, with tokens issued by the issueQrToken function in the emulator. */
+@RunWith(AndroidJUnit4::class)
+class DriverQrFlowTest {
+
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    private lateinit var uid: String
+    private lateinit var email: String
+
+    @Before
+    fun setUp() {
+        EmulatorTestSupport.assumeEmulator()
+        EmulatorTestSupport.signOut()
+        email = EmulatorTestSupport.uniqueEmail()
+        uid = EmulatorTestSupport.createSignedInUser(email)
+        EmulatorTestSupport.createProfile(uid, UserRole.DRIVER)
+    }
+
+    @After
+    fun tearDown() {
+        EmulatorTestSupport.signOut()
+    }
+
+    @Test
+    fun driverSeesQrCodeHoldingRandomToken() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+
+            val token = storedToken()
+            assertTrue("token format: $token", TOKEN_PATTERN.matches(token))
+            assertFalse(token.contains(uid))
+            assertFalse(token.contains(email.substringBefore('@')))
+        }
+    }
+
+    @Test
+    fun regeneratingReplacesTheToken() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+            val firstToken = storedToken()
+
+            composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()
+
+            EmulatorTestSupport.waitFor("a new token") { storedTokenOrNull() != firstToken }
+            assertNotEquals(firstToken, storedToken())
+            composeRule.waitForTag(DriverQrTestTags.QR_CODE)
+        }
+    }
+
+    private fun storedTokenOrNull(): String? =
+        EmulatorTestSupport.profileField(uid, UserFields.QR_TOKEN) as? String
+
+    private fun storedToken(): String {
+        EmulatorTestSupport.waitFor("a stored token") { storedTokenOrNull() != null }
+        return requireNotNull(storedTokenOrNull())
+    }
+
+    private companion object {
+        /** 32 random bytes in base64url, as issued by the Cloud Function. */
+        val TOKEN_PATTERN = Regex("^[A-Za-z0-9_-]{43}$")
+    }
+}

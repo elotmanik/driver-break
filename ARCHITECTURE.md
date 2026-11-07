@@ -39,7 +39,7 @@ In `core/`:
 
 ### Firebase emulator mode
 
-The debug build connects to the local emulators when built with `-Pdriverbreak.useFirebaseEmulator=true`. The emulator host defaults to `10.0.2.2`, the host machine seen from the Android emulator, and can be changed with `-Pdriverbreak.firebaseEmulatorHost=<host>`. Without `google-services.json`, emulator mode uses the `demo-driver-break` project. Release builds never use the emulators.
+The debug build connects to the local emulators when built with `-Pdriverbreak.useFirebaseEmulator=true`. The emulator host defaults to `10.0.2.2`, the host machine seen from the Android emulator, and can be changed with `-Pdriverbreak.firebaseEmulatorHost=<host>` to `localhost` or `127.0.0.1`, the only other hosts the debug network security config allows. Without `google-services.json`, emulator mode uses the `demo-driver-break` project, and Firestore keeps its cache in memory only. Release builds never use the emulators and fail without `google-services.json`. Outside emulator mode, the app refuses to start without a Firebase app.
 
 ## Firestore structure
 
@@ -106,7 +106,7 @@ On top of the rules in [SECURITY.md](SECURITY.md), `firestore.rules` enforces:
 
 - Roles are read from the caller's `users` document. A signed-in user without a profile has no role and cannot read restaurants.
 - `users`: the client writes only `uid`, `role`, `name`, `email` and `createdAt` on create, then only `name` and `email`. `createdAt` must be the server timestamp.
-- `restaurants`: a merchant creates a restaurant with every field listed above, `id` equal to the document ID, `ownerUid` equal to their uid and `validated` false. They can then change everything except `id`, `ownerUid`, `validated` and `createdAt`. The admin can change only `validated`.
+- `restaurants`: a merchant creates a restaurant with every field listed above, `id` equal to the document ID, `ownerUid` equal to their uid and `validated` false. They can then change only `name`, `address`, `location`, `parkingInfo`, `offerText` and `offerActive`, so they can never add other fields. The admin can change only `validated`.
 - A merchant sees all their own restaurants, validated or not. The admin sees every restaurant.
 - Driver queries must filter on `validated == true` and `offerActive == true`, or Firestore rejects them.
 - No client can delete users, restaurants or visits.

@@ -91,7 +91,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: firestore-tests/package-lock.json
+          cache-dependency-path: |
+            firestore-tests/package-lock.json
+            functions/package-lock.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -104,6 +106,9 @@ jobs:
       - name: Install Firebase CLI
         run: npm ci
         working-directory: firestore-tests
+      - name: Build Cloud Functions for the emulator
+        run: npm ci && npm run build
+        working-directory: functions
       - name: Build test APKs
         run: ./gradlew assembleDebug assembleDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true
       - name: Run instrumented tests
@@ -114,4 +119,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"
+          script: firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"

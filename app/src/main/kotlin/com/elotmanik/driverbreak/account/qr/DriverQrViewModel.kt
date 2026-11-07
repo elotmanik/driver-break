@@ -33,8 +33,10 @@ sealed interface DriverQrUiState {
 
 /**
  * Shows the driver's QR code. The token lives on the driver's profile and is
- * written only by the issueQrToken Cloud Function: the first time the driver
- * has none, the ViewModel asks for one.
+ * written only by the issueQrToken Cloud Function. A driver with none gets one
+ * automatic request. A later snapshot that is still empty does not request
+ * another, because that would replace a code the driver may already be showing.
+ * After a failed automatic request, only retry or regenerate asks again.
  */
 class DriverQrViewModel(
     private val authRepository: AuthRepository,
@@ -46,6 +48,9 @@ class DriverQrViewModel(
     val uiState: StateFlow<DriverQrUiState> = _uiState.asStateFlow()
 
     private var isIssuing = false
+
+    /** Automatic issue runs at most once. Retry and regenerate do not use this flag. */
+    private var hasAttemptedAutomaticIssue = false
 
     init {
         observeProfile()
@@ -78,7 +83,14 @@ class DriverQrViewModel(
                     is ProfileState.Loaded -> {
                         val token = profile.profile.qrToken
                         if (token.isNullOrEmpty()) {
-                            issueToken()
+                            // A cached snapshot can arrive after the call, still empty.
+                            // Issuing again would invalidate a code already on screen,
+                            // and a failed automatic issue must wait for retry.
+                            val alreadyShowingCode = _uiState.value is DriverQrUiState.Ready
+                            if (!hasAttemptedAutomaticIssue && !alreadyShowingCode) {
+                                hasAttemptedAutomaticIssue = true
+                                issueToken()
+                            }
                         } else {
                             _uiState.update { current ->
                                 // Keep a pending regeneration spinner until the call returns.

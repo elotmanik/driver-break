@@ -91,6 +91,49 @@ class DriverQrViewModelTest {
     }
 
     @Test
+    fun emptyTokenSnapshotAfterSuccessfulIssueDoesNotIssueAgain() {
+        profiles.setProfile(driver(null))
+        val vm = viewModel()
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+
+        profiles.setProfile(driver(null))
+
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-1"), vm.uiState.value)
+    }
+
+    @Test
+    fun emptyTokenSnapshotAfterFailedIssueDoesNotIssueAgain() {
+        profiles.setProfile(driver(null))
+        tokens.failWith = Outcome.Failure(AppError.NETWORK)
+        val vm = viewModel()
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Failed(R.string.error_network), vm.uiState.value)
+
+        tokens.failWith = null
+        profiles.setProfile(driver(null).copy(name = "Still hungry"))
+
+        assertEquals(1, tokens.calls)
+        assertEquals(DriverQrUiState.Failed(R.string.error_network), vm.uiState.value)
+
+        vm.onRetry()
+        assertEquals(2, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("token-2"), vm.uiState.value)
+    }
+
+    @Test
+    fun emptyTokenSnapshotDoesNotReplaceACodeAlreadyShown() {
+        profiles.setProfile(driver("existing"))
+        val vm = viewModel()
+
+        profiles.setProfile(driver(""))
+
+        assertEquals(0, tokens.calls)
+        assertEquals(DriverQrUiState.Ready("existing"), vm.uiState.value)
+    }
+
+    @Test
     fun failedFirstIssueShowsRetryableError() {
         profiles.setProfile(driver(null))
         tokens.failWith = Outcome.Failure(AppError.NETWORK)

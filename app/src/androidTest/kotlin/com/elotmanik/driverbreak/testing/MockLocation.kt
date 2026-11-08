@@ -38,7 +38,11 @@ class MockLocation {
     }
 
     /** Sends one position. The provider may not be listening yet, so callers repeat it. */
-    fun send(latitude: Double = 48.85, longitude: Double = 2.35) {
+    fun send(
+        latitude: Double = 48.85,
+        longitude: Double = 2.35,
+        speedMetersPerSecond: Float? = null,
+    ) {
         client.setMockLocation(
             Location(LocationManager.GPS_PROVIDER).apply {
                 this.latitude = latitude
@@ -46,6 +50,7 @@ class MockLocation {
                 accuracy = 5f
                 time = System.currentTimeMillis()
                 elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                if (speedMetersPerSecond != null) speed = speedMetersPerSecond
             },
         )
     }

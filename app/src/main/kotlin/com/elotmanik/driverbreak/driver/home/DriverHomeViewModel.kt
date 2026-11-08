@@ -12,6 +12,7 @@ import com.elotmanik.driverbreak.driver.bubble.BubbleModel
 import com.elotmanik.driverbreak.driver.bubble.BubbleOverlay
 import com.elotmanik.driverbreak.driver.bubble.CarMotion
 import com.elotmanik.driverbreak.driver.bubble.OfferAnswer
+import com.elotmanik.driverbreak.driver.bubble.OfferAnswerListener
 import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.toBubblePartner
 import com.elotmanik.driverbreak.driver.location.LocationTracker
@@ -97,17 +98,22 @@ class DriverHomeViewModel(
     /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
     private var microphoneAsked = false
 
+    /** One instance, so [onCleared] can tell this listener from a newer ViewModel's. */
+    private val answers = OfferAnswerListener { accepted -> onOfferAnswer(accepted) }
+
     init {
-        bubbleOverlay.setAnswerListener { accepted -> onOfferAnswer(accepted) }
+        bubbleOverlay.setAnswerListener(answers)
         viewModelScope.launch {
             // Only the count is collected, so this does not count as an observer of the state.
             _uiState.subscriptionCount.collect { syncTracking() }
         }
+        viewModelScope.launch {
+            bubbleOverlay.permissionLost.collect { refreshOverlayPermission() }
+        }
     }
 
     override fun onCleared() {
-        bubbleOverlay.setAnswerListener(null)
-        bubbleOverlay.update(BubbleModel.inactive())
+        bubbleOverlay.release(answers)
         super.onCleared()
     }
 

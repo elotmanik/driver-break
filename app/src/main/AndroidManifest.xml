@@ -27,9 +27,12 @@
          the driver grants it from the system screen when the search starts. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <!-- The bubble is a special-use foreground service so it stays up after the
-         driver opens a navigation app. It does not collect location. -->
+    <!-- The bubble stays up after the driver opens a navigation app.
+         location: the search keeps foreground fixes while that app is in front.
+         There is no ACCESS_BACKGROUND_LOCATION. specialUse: the overlay window.
+         Neither is a runtime permission. The service does not read location. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
@@ -52,7 +55,7 @@
         <service
             android:name=".driver.bubble.BubbleOverlayService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="location|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating bubble over a navigation app while the driver looks for a meal." />

@@ -1,8 +1,12 @@
 package com.elotmanik.driverbreak.driver
 
 import com.elotmanik.driverbreak.core.data.Outcome
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.elotmanik.driverbreak.driver.bubble.BubbleModel
 import com.elotmanik.driverbreak.driver.bubble.BubbleOverlay
+import com.elotmanik.driverbreak.driver.bubble.BubbleSession
 import com.elotmanik.driverbreak.driver.bubble.OfferAnswer
 import com.elotmanik.driverbreak.driver.bubble.OfferAnswerListener
 import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
@@ -17,6 +21,8 @@ import com.elotmanik.driverbreak.testing.FakeLocationTracker
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -24,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -167,6 +174,56 @@ class BubbleViewModelTest {
         assertFalse(overlay.models.last().showButtons)
     }
 
+    @Test
+    fun revokingTheOverlayWhileTheScreenIsGoneStopsTracking() = runTest {
+        var granted = true
+        val overlay = RecordingBubbleOverlay()
+        val tracker = FakeLocationTracker()
+        val vm = DriverHomeViewModel(
+            tracker,
+            FakePartnerSearch(),
+            FakeVoiceInput(microphoneGranted = true),
+            OverlayPermission { granted },
+            overlay,
+        )
+        val screen = observe(vm)
+        vm.onLookingForFood()
+        assertEquals(1, tracker.activeCount)
+
+        screen.cancel()
+        assertEquals(1, tracker.activeCount)
+
+        granted = false
+        overlay.revoke()
+
+        assertEquals(0, tracker.activeCount)
+        assertFalse(overlay.models.last().active)
+    }
+
+    @Test
+    fun aClearedViewModelDoesNotWipeTheReplacement() = runTest {
+        val session = BubbleSession()
+        val overlay = SessionOverlay(session)
+        val firstStore = ViewModelStore()
+        val secondStore = ViewModelStore()
+        newViewModel(firstStore, overlay).onLookingForFood()
+        val second = newViewModel(secondStore, overlay)
+        observe(second)
+        second.onLookingForFood()
+        val listener = session.answerListener()
+        assertTrue(session.model.value.active)
+
+        firstStore.clear()
+
+        assertSame(listener, session.answerListener())
+        assertTrue(session.model.value.active)
+
+        secondStore.clear()
+
+        assertNull(session.answerListener())
+        assertFalse(session.model.value.active)
+    }
+
     private fun TestScope.viewModel(granted: Boolean, overlay: RecordingBubbleOverlay): DriverHomeViewModel {
         val (vm, _, _) = watching(granted, overlay, partner = null)
         return vm
@@ -196,9 +253,28 @@ class BubbleViewModelTest {
 
     private fun searching(vm: DriverHomeViewModel) = vm.uiState.value as DriverHomeUiState.Searching
 
+    private fun TestScope.newViewModel(store: ViewModelStore, overlay: BubbleOverlay): DriverHomeViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return DriverHomeViewModel(
+                    FakeLocationTracker(),
+                    FakePartnerSearch(),
+                    FakeVoiceInput(microphoneGranted = true),
+                    OverlayPermission { true },
+                    overlay,
+                ) as T
+            }
+        }
+        return ViewModelProvider(store, factory)[DriverHomeViewModel::class.java]
+    }
+
     private class RecordingBubbleOverlay : BubbleOverlay {
         val models = mutableListOf<BubbleModel>()
         var listener: OfferAnswerListener? = null
+        private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        override val permissionLost: Flow<Unit> = lost
 
         override fun update(model: BubbleModel) {
             models += model
@@ -206,6 +282,33 @@ class BubbleViewModelTest {
 
         override fun setAnswerListener(listener: OfferAnswerListener?) {
             this.listener = listener
+        }
+
+        override fun release(owner: OfferAnswerListener) {
+            if (listener !== owner) return
+            listener = null
+            update(BubbleModel.inactive())
+        }
+
+        fun revoke() {
+            check(lost.tryEmit(Unit))
+        }
+    }
+
+    /** The same session the service and a second ViewModel share. */
+    private class SessionOverlay(private val session: BubbleSession) : BubbleOverlay {
+        override val permissionLost: Flow<Unit> = session.permissionLost
+
+        override fun update(model: BubbleModel) {
+            session.model.value = model
+        }
+
+        override fun setAnswerListener(listener: OfferAnswerListener?) {
+            session.setAnswerListener(listener)
+        }
+
+        override fun release(owner: OfferAnswerListener) {
+            if (session.release(owner)) update(BubbleModel.inactive())
         }
     }
 

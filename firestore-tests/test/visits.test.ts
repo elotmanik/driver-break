@@ -95,6 +95,15 @@ describe('visits: created only by the scan Cloud Function', () => {
     await assertFails(updateDoc(doc(db, 'visits', VISIT_ID), { scannedAt: serverTimestamp() }));
   });
 
+  test('adminCannotEditVisit', async () => {
+    const db = firestoreAs(env, ADMIN_UID);
+    await assertFails(updateDoc(doc(db, 'visits', VISIT_ID), { driverUid: OTHER_DRIVER_UID }));
+  });
+
+  test('adminCannotDeleteVisit', async () => {
+    await assertFails(deleteDoc(doc(firestoreAs(env, ADMIN_UID), 'visits', VISIT_ID)));
+  });
+
   test('merchantCannotDeleteVisit', async () => {
     await assertFails(deleteDoc(doc(firestoreAs(env, MERCHANT_UID), 'visits', VISIT_ID)));
   });
@@ -127,6 +136,25 @@ describe('visits: read by the driver, the restaurant owner and the admin', () =>
 
   test('merchantCannotQueryAllVisits', async () => {
     await assertFails(getDocs(collection(firestoreAs(env, MERCHANT_UID), 'visits')));
+  });
+
+  test('driverCanQueryOwnVisits', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    const snapshot = await assertSucceeds(
+      getDocs(query(collection(db, 'visits'), where('driverUid', '==', DRIVER_UID))),
+    );
+    expect(snapshot.size).toBe(1);
+  });
+
+  test('driverCannotQueryAllVisits', async () => {
+    await assertFails(getDocs(collection(firestoreAs(env, DRIVER_UID), 'visits')));
+  });
+
+  test('merchantCannotCountVisitsToAnotherRestaurant', async () => {
+    const db = firestoreAs(env, OTHER_MERCHANT_UID);
+    await assertFails(
+      getCountFromServer(query(collection(db, 'visits'), where('restaurantId', '==', RESTAURANT_ID))),
+    );
   });
 
   test('adminCanReadVisit', async () => {

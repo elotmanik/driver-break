@@ -1,6 +1,7 @@
 import { assertFails, assertSucceeds, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
+  ADMIN_UID,
   DRIVER_UID,
   MERCHANT_UID,
   OTHER_DRIVER_UID,
@@ -39,6 +40,10 @@ describe('users: a user can only read their own profile', () => {
 
   test('merchantCannotReadDriverProfile', async () => {
     await assertFails(getDoc(doc(firestoreAs(env, MERCHANT_UID), 'users', DRIVER_UID)));
+  });
+
+  test('adminCannotReadAnotherProfile', async () => {
+    await assertFails(getDoc(doc(firestoreAs(env, ADMIN_UID), 'users', DRIVER_UID)));
   });
 
   test('signedOutVisitorCannotReadProfile', async () => {
@@ -91,6 +96,29 @@ describe('users: a user creates their own profile as driver or merchant', () => 
     );
   });
 
+  test('userCannotCreateProfileWithoutEmail', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    const { email: _email, ...withoutEmail } = newUserProfile(NEW_UID, 'driver');
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), withoutEmail));
+  });
+
+  test('userCannotCreateProfileWithEmptyName', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), name: '' }));
+  });
+
+  test('userCannotCreateProfileWithTooLongName', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(
+      setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), name: 'a'.repeat(101) }),
+    );
+  });
+
+  test('userCannotCreateProfileWithUnknownField', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), phone: '0600000000' }));
+  });
+
   test('signedOutVisitorCannotCreateProfile', async () => {
     await assertFails(setDoc(doc(firestoreSignedOut(env), 'users', NEW_UID), newUserProfile(NEW_UID, 'driver')));
   });
@@ -100,6 +128,31 @@ describe('users: a user can only edit their own name and email', () => {
   test('userCanEditOwnName', async () => {
     const db = firestoreAs(env, DRIVER_UID);
     await assertSucceeds(updateDoc(doc(db, 'users', DRIVER_UID), { name: 'Karim' }));
+  });
+
+  test('userCanEditOwnEmail', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertSucceeds(updateDoc(doc(db, 'users', DRIVER_UID), { email: 'karim@example.com' }));
+  });
+
+  test('userCannotClearOwnName', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { name: '' }));
+  });
+
+  test('userCannotAddUnknownField', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { phone: '0600000000' }));
+  });
+
+  test('userCannotChangeOwnUid', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { uid: OTHER_DRIVER_UID }));
+  });
+
+  test('adminCannotEditAnotherProfile', async () => {
+    const db = firestoreAs(env, ADMIN_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { name: 'Karim' }));
   });
 
   test('userCannotEditAnotherProfile', async () => {

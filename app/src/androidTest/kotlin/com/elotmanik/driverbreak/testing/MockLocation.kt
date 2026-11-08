@@ -21,8 +21,8 @@ class MockLocation {
     private var started = false
 
     fun start() {
-        grant(Manifest.permission.ACCESS_FINE_LOCATION)
-        grant(Manifest.permission.ACCESS_COARSE_LOCATION)
+        grantRuntimePermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        grantRuntimePermission(Manifest.permission.ACCESS_COARSE_LOCATION)
         setLocationEnabled(true)
         shell("appops set ${context.packageName} android:mock_location allow")
         await(client.setMockMode(true))
@@ -68,15 +68,6 @@ class MockLocation {
         shell("settings put secure location_providers_allowed ${if (enabled) "+gps" else "-gps"}")
         if (!enabled) {
             shell("settings put secure location_providers_allowed -network")
-        }
-    }
-
-    private fun grant(permission: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, permission)
-        } else {
-            // UiAutomation.grantRuntimePermission(String, String) was added in API 28.
-            shell("pm grant ${context.packageName} $permission")
         }
     }
 

@@ -14,6 +14,7 @@ import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
+import com.elotmanik.driverbreak.driver.voice.VoiceInput
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,8 +28,16 @@ sealed interface DriverHomeUiState {
         val canOpenSettings: Boolean = false,
     ) : DriverHomeUiState
 
-    /** The permission is needed. [requestShown] is true once the system dialog was launched. */
-    data class AskingPermission(val requestShown: Boolean = false) : DriverHomeUiState
+    /**
+     * Permissions are needed. [requestShown] is true once the system dialog was launched.
+     * [location] gates the search. [microphone] only lets the driver answer an offer
+     * by voice: refusing it still starts the search, with the buttons as the answer.
+     */
+    data class AskingPermission(
+        val requestShown: Boolean = false,
+        val location: Boolean = true,
+        val microphone: Boolean = false,
+    ) : DriverHomeUiState
 
     data class Searching(val phase: SearchPhase = SearchPhase.FindingPosition) : DriverHomeUiState
 }
@@ -58,6 +67,7 @@ sealed interface SearchPhase {
 class DriverHomeViewModel(
     private val locationTracker: LocationTracker,
     private val partnerSearchRepository: PartnerSearchRepository,
+    private val voiceInput: VoiceInput,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -69,6 +79,9 @@ class DriverHomeViewModel(
     private var lastQueriedLatitude: Double? = null
     private var lastQueriedLongitude: Double? = null
 
+    /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
+    private var microphoneAsked = false
+
     init {
         viewModelScope.launch {
             // Only the count is collected, so this does not count as an observer of the state.
@@ -78,24 +91,28 @@ class DriverHomeViewModel(
 
     fun onLookingForFood() {
         if (_uiState.value !is DriverHomeUiState.Idle) return
+        val needsLocation = !locationTracker.hasPermission()
+        val needsMicrophone = !microphoneAsked && voiceInput.shouldRequestMicrophone()
         setState(
-            if (locationTracker.hasPermission()) {
-                DriverHomeUiState.Searching()
+            if (needsLocation || needsMicrophone) {
+                DriverHomeUiState.AskingPermission(location = needsLocation, microphone = needsMicrophone)
             } else {
-                DriverHomeUiState.AskingPermission()
+                DriverHomeUiState.Searching()
             },
         )
     }
 
     fun onPermissionRequestShown() {
-        if (_uiState.value is DriverHomeUiState.AskingPermission) {
-            setState(DriverHomeUiState.AskingPermission(requestShown = true))
-        }
+        val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
+        if (state.microphone) microphoneAsked = true
+        setState(state.copy(requestShown = true))
     }
 
+    /** [granted] is the precise location result. The microphone result never gates the search. */
     fun onPermissionResult(granted: Boolean) {
-        if (_uiState.value !is DriverHomeUiState.AskingPermission) return
-        setState(if (granted) DriverHomeUiState.Searching() else permissionDenied())
+        val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
+        val canSearch = !state.location || granted
+        setState(if (canSearch) DriverHomeUiState.Searching() else permissionDenied())
     }
 
     fun onStopSearch() {
@@ -192,7 +209,7 @@ class DriverHomeViewModel(
 
     companion object {
         val Factory = appViewModelFactory {
-            DriverHomeViewModel(it.locationTracker, it.partnerSearchRepository)
+            DriverHomeViewModel(it.locationTracker, it.partnerSearchRepository, it.voiceInput)
         }
     }
 }

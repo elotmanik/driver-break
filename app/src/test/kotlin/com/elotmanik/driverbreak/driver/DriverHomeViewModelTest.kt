@@ -11,6 +11,7 @@ import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeLocationTracker
+import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +33,8 @@ class DriverHomeViewModelTest {
     private val tracker = FakeLocationTracker()
     private val partners = FakePartnerSearchRepository()
     /** Lazy: viewModelScope needs the main dispatcher that the rule sets before each test. */
-    private val vm by lazy { DriverHomeViewModel(tracker, partners) }
+    private val voiceInput = FakeVoiceInput()
+    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput) }
 
     /** Observes the state as the screen does. */
     private fun TestScope.observe(): Job =
@@ -365,6 +367,85 @@ class DriverHomeViewModelTest {
         offerText = "sandwich",
         parkingInfo = "stationnement souvent disponible",
     )
+
+    @Test
+    fun withLocationGrantedAMissingMicrophoneIsAskedAndTheSearchStillStarts() = runTest {
+        observe()
+        voiceInput.microphoneGranted = false
+
+        vm.onLookingForFood()
+        assertEquals(
+            DriverHomeUiState.AskingPermission(location = false, microphone = true),
+            vm.uiState.value,
+        )
+        vm.onPermissionRequestShown()
+        // The dialog asked for the microphone only, so there is no location result.
+        vm.onPermissionResult(granted = false)
+
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun aRefusedMicrophoneIsNotAskedAgainOnTheNextSearch() = runTest {
+        observe()
+        voiceInput.microphoneGranted = false
+        vm.onLookingForFood()
+        vm.onPermissionRequestShown()
+        vm.onPermissionResult(granted = false)
+        vm.onStopSearch()
+
+        vm.onLookingForFood()
+
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
+    }
+
+    @Test
+    fun withoutLocationTheMicrophoneIsAskedInTheSameDialog() = runTest {
+        observe()
+        tracker.permissionGranted = false
+        voiceInput.microphoneGranted = false
+
+        vm.onLookingForFood()
+        assertEquals(
+            DriverHomeUiState.AskingPermission(location = true, microphone = true),
+            vm.uiState.value,
+        )
+        vm.onPermissionRequestShown()
+        vm.onPermissionResult(granted = true)
+
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
+    }
+
+    @Test
+    fun aRefusedMicrophoneWithLocationGrantedIsNotALocationError() = runTest {
+        observe()
+        tracker.permissionGranted = false
+        voiceInput.microphoneGranted = false
+        vm.onLookingForFood()
+        vm.onPermissionRequestShown()
+
+        // Location allowed, microphone refused.
+        vm.onPermissionResult(granted = true)
+
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
+    }
+
+    @Test
+    fun refusingLocationStillEndsTheSearchWhenTheMicrophoneWasAskedToo() = runTest {
+        observe()
+        tracker.permissionGranted = false
+        voiceInput.microphoneGranted = false
+        vm.onLookingForFood()
+        vm.onPermissionRequestShown()
+
+        vm.onPermissionResult(granted = false)
+
+        assertEquals(
+            DriverHomeUiState.Idle(errorRes = R.string.error_location_permission, canOpenSettings = true),
+            vm.uiState.value,
+        )
+    }
 
     private class FakePartnerSearchRepository : PartnerSearchRepository {
         val requests = mutableListOf<Pair<Double, Double>>()

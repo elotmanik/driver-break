@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.driver
 
+import android.Manifest
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,6 +16,7 @@ import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.MockLocation
+import com.elotmanik.driverbreak.testing.grantRuntimePermission
 import com.elotmanik.driverbreak.testing.openDriverQrCode
 import com.elotmanik.driverbreak.testing.waitForTag
 import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
@@ -40,6 +42,8 @@ class DriverHomeFlowTest {
         val uid = EmulatorTestSupport.createSignedInUser()
         EmulatorTestSupport.createProfile(uid, UserRole.DRIVER)
         mockLocation.start()
+        // The search asks for the microphone too. Granted, so no dialog covers the app.
+        grantRuntimePermission(Manifest.permission.RECORD_AUDIO)
     }
 
     @After

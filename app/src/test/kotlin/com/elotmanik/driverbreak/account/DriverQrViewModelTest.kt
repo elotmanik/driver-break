@@ -82,6 +82,31 @@ class DriverQrViewModelTest {
     }
 
     @Test
+    fun regenerateErrorSurvivesASnapshotWithTheSameToken() {
+        profiles.setProfile(driver("existing"))
+        tokens.failWith = Outcome.Failure(AppError.NETWORK)
+        val vm = viewModel()
+        vm.onRegenerate()
+        assertEquals(DriverQrUiState.Ready("existing", errorRes = R.string.error_network), vm.uiState.value)
+
+        profiles.setProfile(driver("existing").copy(name = "Renamed"))
+
+        assertEquals(DriverQrUiState.Ready("existing", errorRes = R.string.error_network), vm.uiState.value)
+    }
+
+    @Test
+    fun regenerateErrorClearsWhenTheTokenChanges() {
+        profiles.setProfile(driver("existing"))
+        tokens.failWith = Outcome.Failure(AppError.NETWORK)
+        val vm = viewModel()
+        vm.onRegenerate()
+
+        profiles.setProfile(driver("rotated"))
+
+        assertEquals(DriverQrUiState.Ready("rotated"), vm.uiState.value)
+    }
+
+    @Test
     fun followsTheSignedInDriver() {
         profiles.setProfile(driver("token-a"))
         profiles.setProfile(

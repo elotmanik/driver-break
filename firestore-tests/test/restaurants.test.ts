@@ -1,5 +1,6 @@
 import { assertFails, assertSucceeds, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
+  GeoPoint,
   collection,
   deleteDoc,
   doc,
@@ -92,6 +93,11 @@ describe('restaurants: drivers only see validated restaurants with an active off
     await assertFails(getDocs(query(collection(db, 'restaurants'), where('validated', '==', true))));
   });
 
+  test('driverCannotQueryActiveOffersWithoutValidatedFilter', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(getDocs(query(collection(db, 'restaurants'), where('offerActive', '==', true))));
+  });
+
   test('signedOutVisitorCannotReadRestaurant', async () => {
     await assertFails(getDoc(doc(firestoreSignedOut(env), 'restaurants', LIVE)));
   });
@@ -152,6 +158,38 @@ describe('restaurants: a merchant creates their own restaurant, always unvalidat
     await assertFails(setDoc(doc(db, 'restaurants', 'new'), withoutLocation));
   });
 
+  test('merchantCannotCreateRestaurantWithClientCreatedAt', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(
+      setDoc(doc(db, 'restaurants', 'new'), { ...newRestaurant('new', MERCHANT_UID), createdAt: new Date(2020, 0, 1) }),
+    );
+  });
+
+  test('merchantCannotCreateRestaurantWithUnknownField', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(setDoc(doc(db, 'restaurants', 'new'), { ...newRestaurant('new', MERCHANT_UID), featured: true }));
+  });
+
+  test('merchantCannotCreateRestaurantWithoutGeohash', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(
+      setDoc(doc(db, 'restaurants', 'new'), {
+        ...newRestaurant('new', MERCHANT_UID),
+        location: { geopoint: new GeoPoint(48.8686, 2.3314) },
+      }),
+    );
+  });
+
+  test('merchantCannotCreateRestaurantWithNonBooleanOfferActive', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(setDoc(doc(db, 'restaurants', 'new'), { ...newRestaurant('new', MERCHANT_UID), offerActive: 'yes' }));
+  });
+
+  test('adminCannotCreateRestaurant', async () => {
+    const db = firestoreAs(env, ADMIN_UID);
+    await assertFails(setDoc(doc(db, 'restaurants', 'new'), newRestaurant('new', ADMIN_UID)));
+  });
+
   test('driverCannotCreateRestaurant', async () => {
     const db = firestoreAs(env, DRIVER_UID);
     await assertFails(setDoc(doc(db, 'restaurants', 'new'), newRestaurant('new', DRIVER_UID)));
@@ -164,6 +202,31 @@ describe('restaurants: a merchant edits only their own restaurant and cannot cha
     await assertSucceeds(
       updateDoc(doc(db, 'restaurants', LIVE), { offerText: 'café offert', offerActive: false }),
     );
+  });
+
+  test('merchantCanMoveOwnRestaurant', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertSucceeds(
+      updateDoc(doc(db, 'restaurants', PENDING), {
+        address: '2 rue de Rivoli, Paris',
+        location: { geopoint: new GeoPoint(48.8606, 2.3376), geohash: 'u09tvqx3' },
+      }),
+    );
+  });
+
+  test('merchantCannotSetInvalidLocation', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { location: { geohash: 'u09tvw0f' } }));
+  });
+
+  test('merchantCannotSetNonBooleanOfferActive', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { offerActive: 'yes' }));
+  });
+
+  test('merchantCannotClearRestaurantName', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', LIVE), { name: '' }));
   });
 
   test('merchantCannotEditAnotherMerchantsRestaurant', async () => {
@@ -225,6 +288,23 @@ describe('restaurants: only the admin can validate a restaurant', () => {
   test('adminCannotEditOtherRestaurantFields', async () => {
     const db = firestoreAs(env, ADMIN_UID);
     await assertFails(updateDoc(doc(db, 'restaurants', PENDING), { validated: true, offerText: 'changed' }));
+  });
+
+  test('adminCannotSetNonBooleanValidated', async () => {
+    const db = firestoreAs(env, ADMIN_UID);
+    await assertFails(updateDoc(doc(db, 'restaurants', PENDING), { validated: 'yes' }));
+  });
+
+  test('adminCannotDeleteRestaurant', async () => {
+    await assertFails(deleteDoc(doc(firestoreAs(env, ADMIN_UID), 'restaurants', PENDING)));
+  });
+
+  test('signedOutVisitorCannotValidateRestaurant', async () => {
+    await assertFails(updateDoc(doc(firestoreSignedOut(env), 'restaurants', PENDING), { validated: true }));
+  });
+
+  test('userWithoutProfileCannotValidateRestaurant', async () => {
+    await assertFails(updateDoc(doc(firestoreAs(env, 'no-profile'), 'restaurants', PENDING), { validated: true }));
   });
 
   test('driverCannotValidateRestaurant', async () => {

@@ -78,8 +78,15 @@ jobs:
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest
 
   android-instrumented:
-    name: Android instrumented tests on the Firebase emulator
+    name: Android instrumented tests on API ${{ matrix.api-level }}
     runs-on: ubuntu-latest
+    strategy:
+      # Report every API level, even when one fails.
+      fail-fast: false
+      matrix:
+        # An older level near minSdk 26, and the newest Android. The newest is
+        # published as 37.0, for both the platform and the system image.
+        api-level: ['30', '37.0']
     steps:
       - uses: actions/checkout@v5
       - name: Free disk space for the emulator
@@ -121,7 +128,7 @@ jobs:
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           disable-animations: true
@@ -131,7 +138,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: instrumented-test-results
+          name: instrumented-test-results-api${{ matrix.api-level }}
           path: |
             logcat.txt
             app/build/reports/androidTests/

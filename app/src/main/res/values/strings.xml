@@ -41,6 +41,11 @@
     <string name="driver_partner_parking">Stationnement : %1$s</string>
     <string name="driver_stop_search">Arrêter la recherche</string>
 
+    <!-- Navigation app, chosen on the driver home -->
+    <string name="navigation_app_title">Application de navigation</string>
+    <string name="navigation_app_choose_hint">Choisissez l\'application qui vous guidera jusqu\'au restaurant.</string>
+    <string name="navigation_app_none_installed">Installez une application de navigation, comme Waze ou Google Maps, pour être guidé jusqu\'au restaurant.</string>
+
     <!-- Voice offer: spoken in French, short. Parking wording stays honest. -->
     <string name="voice_announcement">%1$s. Voulez-vous y aller ?</string>
     <plurals name="voice_announcement_distance">
@@ -82,6 +87,7 @@
     <string name="error_invalid_profile">Votre profil est incomplet. Déconnectez-vous, puis contactez l\'équipe Driver Break.</string>
     <string name="error_location_permission">Autorisez la position exacte pour trouver un restaurant près de vous.</string>
     <string name="error_location_unavailable">Activez la localisation de votre téléphone, puis réessayez.</string>
+    <string name="error_no_navigation_app">Aucune application de navigation n\'a pu ouvrir l\'itinéraire. Installez Waze ou Google Maps, puis réessayez.</string>
     <string name="error_qr_not_found">Ce code est inconnu ou a été régénéré. Demandez au chauffeur d\'afficher son code QR actuel.</string>
     <string name="error_qr_invalid">Ce n\'est pas un code Driver Break. Scannez le code QR affiché dans l\'application du chauffeur.</string>
     <string name="error_restaurant_not_validated">Votre restaurant n\'est pas encore validé. Réessayez une fois la validation terminée.</string>

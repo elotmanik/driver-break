@@ -11,7 +11,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,6 +64,14 @@ fun VoiceOfferPrompt(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val announcement = LocalResources.current.offerAnnouncement(offer)
     LaunchedEffect(offer, announcement) { viewModel.present(offer, announcement) }
+    // Leaving the screen silences the offer, except for a configuration change,
+    // which keeps it going without repeating it.
+    val activity = LocalActivity.current
+    DisposableEffect(offer, viewModel) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) viewModel.withdraw(offer)
+        }
+    }
 
     val accepted by rememberUpdatedState(onAccepted)
     val declined by rememberUpdatedState(onDeclined)

@@ -39,7 +39,12 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Real French voice announcement and "oui" or "non" answer, including with car noise
 - [ ] The real Google sign-in screen
 - [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
+- [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
+
+## Navigation hand-off
+
+`NavigationHandoffJourneyTest` covers the hand-off with UI Automator. The navigation app is `FakeNavigationActivity`, declared for `geo:` places in `app/src/androidTest/AndroidManifest.xml`. It lives in the test APK, so Android treats it as another app, and it is written in Java because that process does not have the app's Kotlin runtime. The CI images do not reliably ship Waze or Google Maps, so their own URIs are covered by unit tests and checked on a phone.
 
 ## Running the tests
 

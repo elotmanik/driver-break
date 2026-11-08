@@ -10,11 +10,15 @@ import com.elotmanik.driverbreak.core.ui.appViewModelFactory
 import com.elotmanik.driverbreak.core.ui.messageRes
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
+import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
+import com.elotmanik.driverbreak.driver.navigation.RouteStart
 import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.driver.voice.VoiceInput
+import com.elotmanik.driverbreak.driver.voice.VoiceOffer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,12 +56,31 @@ sealed interface SearchPhase {
     /** The query succeeded and nobody is 200 to 500 meters away. */
     data object NoPartnerInRange : SearchPhase
 
-    data class PartnerFound(val partner: PartnerMatch) : SearchPhase
+    /**
+     * [offer] is what the voice prompt announces. It stays the same while the
+     * same partner is found again a few meters on, so the announcement is not
+     * restarted. Null once the driver declined it or let it expire: the partner
+     * stays on screen but is not announced again during this search.
+     */
+    data class PartnerFound(
+        val partner: PartnerMatch,
+        val offer: VoiceOffer? = partner.toVoiceOffer(),
+    ) : SearchPhase
 }
 
+fun PartnerMatch.toVoiceOffer() = VoiceOffer(
+    restaurantId = id,
+    name = name,
+    distanceMeters = distanceMeters,
+    parkingInfo = parkingInfo,
+    offerText = offerText,
+)
+
+private fun PartnerMatch.toDestination() = NavigationDestination(name, latitude, longitude)
+
 /**
- * The driver's home: the "I'm looking for food" activation and the nearest
- * partner search.
+ * The driver's home: the "I'm looking for food" activation, the nearest
+ * partner search, and the hand-off to navigation once the driver accepts.
  *
  * Location is collected only while the state is [DriverHomeUiState.Searching]
  * and the screen is observing [uiState]. Leaving the screen, stopping the
@@ -68,6 +91,7 @@ class DriverHomeViewModel(
     private val locationTracker: LocationTracker,
     private val partnerSearchRepository: PartnerSearchRepository,
     private val voiceInput: VoiceInput,
+    private val navigationHandoff: NavigationHandoff,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -82,6 +106,10 @@ class DriverHomeViewModel(
     /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
     private var microphoneAsked = false
 
+    /** Partners the driver declined or let expire in this search, so they are not announced again. */
+    private val answeredPartnerIds = mutableSetOf<String>()
+    private var handoffJob: Job? = null
+
     init {
         viewModelScope.launch {
             // Only the count is collected, so this does not count as an observer of the state.
@@ -91,6 +119,7 @@ class DriverHomeViewModel(
 
     fun onLookingForFood() {
         if (_uiState.value !is DriverHomeUiState.Idle) return
+        answeredPartnerIds.clear()
         val needsLocation = !locationTracker.hasPermission()
         val needsMicrophone = !microphoneAsked && voiceInput.shouldRequestMicrophone()
         setState(
@@ -118,6 +147,46 @@ class DriverHomeViewModel(
     fun onStopSearch() {
         setState(DriverHomeUiState.Idle())
     }
+
+    /**
+     * The driver said "oui" or tapped ✓. Ends the search, which stops the
+     * location request, and starts the route in the navigation app. The voice
+     * prompt and the floating bubble (#7) both answer through here.
+     */
+    fun onOfferAccepted(offer: VoiceOffer) {
+        val partner = partnerFor(offer) ?: return
+        if (handoffJob?.isActive == true) return
+        val searchEnded = DriverHomeUiState.Idle()
+        setState(searchEnded)
+        handoffJob = viewModelScope.launch {
+            val result = navigationHandoff.startRoute(partner.toDestination())
+            // Only if the driver has not started something else meanwhile.
+            if (result == RouteStart.NO_NAVIGATION_APP && _uiState.value === searchEnded) {
+                setState(DriverHomeUiState.Idle(errorRes = R.string.error_no_navigation_app))
+            }
+        }
+    }
+
+    /** The driver said "non" or tapped ✗. The partner stays on screen, silent. */
+    fun onOfferDeclined(offer: VoiceOffer) = silence(offer)
+
+    /** Nobody answered in time. The partner stays on screen, silent. */
+    fun onOfferDismissed(offer: VoiceOffer) = silence(offer)
+
+    private fun silence(offer: VoiceOffer) {
+        answeredPartnerIds += offer.restaurantId
+        val found = foundPhase() ?: return
+        if (found.partner.id == offer.restaurantId) {
+            setState(DriverHomeUiState.Searching(found.copy(offer = null)))
+        }
+    }
+
+    private fun foundPhase(): SearchPhase.PartnerFound? =
+        (_uiState.value as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound
+
+    /** The partner on screen, if it is still the one [offer] announced. */
+    private fun partnerFor(offer: VoiceOffer): PartnerMatch? =
+        foundPhase()?.partner?.takeIf { it.id == offer.restaurantId }
 
     private fun onLocation(update: LocationUpdate) {
         when (update) {
@@ -150,7 +219,8 @@ class DriverHomeViewModel(
         if (_uiState.value !is DriverHomeUiState.Searching) return
         when (outcome) {
             is Outcome.Success -> {
-                val phase = outcome.value?.let(SearchPhase::PartnerFound) ?: SearchPhase.NoPartnerInRange
+                val phase = outcome.value?.let { SearchPhase.PartnerFound(it, offerFor(it)) }
+                    ?: SearchPhase.NoPartnerInRange
                 setState(DriverHomeUiState.Searching(phase))
             }
             is Outcome.Failure -> {
@@ -159,6 +229,12 @@ class DriverHomeViewModel(
                 setState(DriverHomeUiState.Idle(errorRes = message))
             }
         }
+    }
+
+    private fun offerFor(partner: PartnerMatch): VoiceOffer? {
+        if (partner.id in answeredPartnerIds) return null
+        val announced = foundPhase()?.offer
+        return if (announced?.restaurantId == partner.id) announced else partner.toVoiceOffer()
     }
 
     private fun movedEnough(latitude: Double, longitude: Double): Boolean {
@@ -209,7 +285,7 @@ class DriverHomeViewModel(
 
     companion object {
         val Factory = appViewModelFactory {
-            DriverHomeViewModel(it.locationTracker, it.partnerSearchRepository, it.voiceInput)
+            DriverHomeViewModel(it.locationTracker, it.partnerSearchRepository, it.voiceInput, it.navigationHandoff)
         }
     }
 }

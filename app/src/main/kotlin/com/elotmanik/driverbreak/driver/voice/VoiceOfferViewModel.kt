@@ -77,6 +77,18 @@ class VoiceOfferViewModel(
 
     fun onDecline() = answer(OfferAnswer.DECLINE, AnswerSource.BUTTON)
 
+    /**
+     * The host no longer shows [offer], for example the driver stopped the search.
+     * Stops the voice, the microphone and the timeout without an answer, so the
+     * next [present] announces again. Does nothing once another offer is shown.
+     */
+    fun withdraw(offer: VoiceOffer) {
+        if (currentOffer() != offer) return
+        offerJob?.cancel()
+        offerJob = null
+        _uiState.value = VoiceOfferUiState.Hidden
+    }
+
     /** The host has acted on the answer or the expiry, so the next [present] announces again. */
     fun onResultDelivered() {
         if (_uiState.value is VoiceOfferUiState.Answered || _uiState.value is VoiceOfferUiState.Expired) {

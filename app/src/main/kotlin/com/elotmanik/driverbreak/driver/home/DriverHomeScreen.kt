@@ -37,7 +37,11 @@ import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.ui.ErrorText
 import com.elotmanik.driverbreak.core.ui.SignOutButton
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+import com.elotmanik.driverbreak.driver.navigation.NavigationAppPicker
+import com.elotmanik.driverbreak.driver.navigation.NavigationAppViewModel
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
+import com.elotmanik.driverbreak.driver.voice.VoiceOffer
+import com.elotmanik.driverbreak.driver.voice.VoiceOfferPrompt
 
 object DriverHomeTestTags {
     const val SCREEN = "driverHomeScreen"
@@ -71,6 +75,7 @@ fun DriverHomeScreen(
     onShowQr: () -> Unit,
     onSignOut: () -> Unit,
     viewModel: DriverHomeViewModel = viewModel(factory = DriverHomeViewModel.Factory),
+    navigationAppViewModel: NavigationAppViewModel = viewModel(factory = NavigationAppViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -104,9 +109,22 @@ fun DriverHomeScreen(
         },
         onShowQr = onShowQr,
         onSignOut = onSignOut,
+        navigationAppPicker = { NavigationAppPicker(viewModel = navigationAppViewModel) },
+        offerPrompt = { offer ->
+            VoiceOfferPrompt(
+                offer = offer,
+                onAccepted = viewModel::onOfferAccepted,
+                onDeclined = viewModel::onOfferDeclined,
+                onDismissed = viewModel::onOfferDismissed,
+            )
+        },
     )
 }
 
+/**
+ * [navigationAppPicker] is shown while the search is off, when the car can be
+ * stopped. [offerPrompt] announces the partner found and takes the driver's answer.
+ */
 @Composable
 fun DriverHomeContent(
     state: DriverHomeUiState,
@@ -116,6 +134,8 @@ fun DriverHomeContent(
     onShowQr: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    navigationAppPicker: @Composable () -> Unit = {},
+    offerPrompt: @Composable (VoiceOffer) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -127,7 +147,7 @@ fun DriverHomeContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (state) {
-            is DriverHomeUiState.Searching -> SearchingContent(state, onStopSearch)
+            is DriverHomeUiState.Searching -> SearchingContent(state, onStopSearch, offerPrompt)
             is DriverHomeUiState.Idle -> ActivationContent(
                 isEnabled = true,
                 errorRes = state.errorRes,
@@ -136,6 +156,7 @@ fun DriverHomeContent(
                 onOpenSettings = onOpenSettings,
                 onShowQr = onShowQr,
                 onSignOut = onSignOut,
+                navigationAppPicker = navigationAppPicker,
             )
             is DriverHomeUiState.AskingPermission -> ActivationContent(
                 isEnabled = false,
@@ -145,6 +166,7 @@ fun DriverHomeContent(
                 onOpenSettings = onOpenSettings,
                 onShowQr = onShowQr,
                 onSignOut = onSignOut,
+                navigationAppPicker = navigationAppPicker,
             )
         }
     }
@@ -159,6 +181,7 @@ private fun ActivationContent(
     onOpenSettings: () -> Unit,
     onShowQr: () -> Unit,
     onSignOut: () -> Unit,
+    navigationAppPicker: @Composable () -> Unit,
 ) {
     Button(
         onClick = onLookingForFood,
@@ -193,6 +216,7 @@ private fun ActivationContent(
             Text(stringResource(R.string.driver_open_settings))
         }
     }
+    navigationAppPicker()
     OutlinedButton(onClick = onShowQr, modifier = Modifier.testTag(DriverHomeTestTags.SHOW_QR)) {
         Text(stringResource(R.string.qr_title))
     }
@@ -200,7 +224,11 @@ private fun ActivationContent(
 }
 
 @Composable
-private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: () -> Unit) {
+private fun SearchingContent(
+    state: DriverHomeUiState.Searching,
+    onStopSearch: () -> Unit,
+    offerPrompt: @Composable (VoiceOffer) -> Unit,
+) {
     when (val phase = state.phase) {
         SearchPhase.FindingPosition -> {
             CircularProgressIndicator()
@@ -228,7 +256,10 @@ private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: (
                 modifier = Modifier.testTag(DriverHomeTestTags.NO_PARTNER),
             )
         }
-        is SearchPhase.PartnerFound -> PartnerFoundContent(phase.partner)
+        is SearchPhase.PartnerFound -> {
+            PartnerFoundContent(phase.partner)
+            phase.offer?.let { offerPrompt(it) }
+        }
     }
     Button(
         onClick = onStopSearch,

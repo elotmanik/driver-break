@@ -2,6 +2,8 @@ package com.elotmanik.driverbreak.driver.voice
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.CompletableDeferred
@@ -19,6 +21,11 @@ class AndroidVoiceOutput(context: Context) : VoiceOutput {
     private val initLock = Mutex()
     private var engine: TextToSpeech? = null
     private val pending = mutableMapOf<String, (Boolean) -> Unit>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** The last utterance handed to the engine. */
+    @Volatile
+    private var currentUtteranceId: String? = null
 
     override suspend fun speak(text: String): Boolean {
         val tts = engine() ?: return false
@@ -29,8 +36,12 @@ class AndroidVoiceOutput(context: Context) : VoiceOutput {
             }
             continuation.invokeOnCancellation {
                 synchronized(pending) { pending.remove(utteranceId) }
-                tts.stop()
+                // Posted, so a new offer replacing this one can start its own speech
+                // first. QUEUE_FLUSH then drops this utterance, and stop() is skipped:
+                // on some engines it also drops a speak() started just before.
+                mainHandler.post { if (currentUtteranceId == utteranceId) tts.stop() }
             }
+            currentUtteranceId = utteranceId
             if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) != TextToSpeech.SUCCESS) {
                 finish(utteranceId, spoken = false)
             }

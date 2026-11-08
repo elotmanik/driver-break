@@ -17,6 +17,9 @@ interface VoiceInput {
     /** False without the microphone permission or a speech recognizer on the phone. */
     fun canListen(): Boolean
 
+    /** True when the phone can recognize speech but the microphone permission is missing. */
+    fun shouldRequestMicrophone(): Boolean
+
     /**
      * Listens for one utterance. Cancelling the call stops listening.
      * Nothing heard is kept, logged or sent anywhere by the app.

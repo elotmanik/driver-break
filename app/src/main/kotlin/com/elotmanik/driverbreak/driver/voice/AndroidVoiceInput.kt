@@ -22,10 +22,14 @@ class AndroidVoiceInput(context: Context) : VoiceInput {
 
     private val appContext = context.applicationContext
 
-    override fun canListen(): Boolean =
+    override fun canListen(): Boolean = hasMicrophonePermission() && SpeechRecognizer.isRecognitionAvailable(appContext)
+
+    override fun shouldRequestMicrophone(): Boolean =
+        !hasMicrophonePermission() && SpeechRecognizer.isRecognitionAvailable(appContext)
+
+    private fun hasMicrophonePermission(): Boolean =
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED &&
-            SpeechRecognizer.isRecognitionAvailable(appContext)
+            PackageManager.PERMISSION_GRANTED
 
     // SpeechRecognizer must be created and used on the main thread.
     override suspend fun listen(): ListenResult = withContext(Dispatchers.Main.immediate) {

@@ -24,19 +24,11 @@ sealed interface VoiceOfferUiState {
         val listening: Boolean = false,
     ) : VoiceOfferUiState
 
-    /**
-     * The driver answered. Only the first answer counts. [delivered] is true once
-     * the host has acted on it, so a recreated screen does not act twice.
-     */
-    data class Answered(
-        val offer: VoiceOffer,
-        val answer: OfferAnswer,
-        val source: AnswerSource,
-        val delivered: Boolean = false,
-    ) : VoiceOfferUiState
+    /** The driver answered. Only the first answer counts. Kept until the host acts on it. */
+    data class Answered(val offer: VoiceOffer, val answer: OfferAnswer, val source: AnswerSource) : VoiceOfferUiState
 
-    /** Nobody answered in time, so the offer dismissed itself. */
-    data class Expired(val offer: VoiceOffer, val delivered: Boolean = false) : VoiceOfferUiState
+    /** Nobody answered in time, so the offer dismissed itself. Kept until the host acts on it. */
+    data class Expired(val offer: VoiceOffer) : VoiceOfferUiState
 }
 
 /**
@@ -62,8 +54,9 @@ class VoiceOfferViewModel(
 
     /**
      * Shows [offer] and speaks [announcement]. Presenting the offer already
-     * shown, answered or expired again does nothing, so recomposition or a
-     * configuration change does not repeat it.
+     * shown, or answered or expired but not yet acted on, does nothing, so a
+     * configuration change does not repeat it. Once the host has acted on the
+     * result, the same offer can be announced again, for example by a later search.
      */
     fun present(offer: VoiceOffer, announcement: String) {
         if (currentOffer() == offer) return
@@ -84,12 +77,10 @@ class VoiceOfferViewModel(
 
     fun onDecline() = answer(OfferAnswer.DECLINE, AnswerSource.BUTTON)
 
-    /** Marks the answer or the expiry as acted on by the host. */
+    /** The host has acted on the answer or the expiry, so the next [present] announces again. */
     fun onResultDelivered() {
-        _uiState.value = when (val state = _uiState.value) {
-            is VoiceOfferUiState.Answered -> state.copy(delivered = true)
-            is VoiceOfferUiState.Expired -> state.copy(delivered = true)
-            VoiceOfferUiState.Hidden, is VoiceOfferUiState.Showing -> return
+        if (_uiState.value is VoiceOfferUiState.Answered || _uiState.value is VoiceOfferUiState.Expired) {
+            _uiState.value = VoiceOfferUiState.Hidden
         }
     }
 

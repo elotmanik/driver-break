@@ -23,6 +23,7 @@ import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
+import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onCompletion
@@ -44,7 +45,7 @@ class DriverHomeScreenTest {
     private val tracker = RecordingLocationTracker()
 
     private fun showScreen() {
-        val viewModel = DriverHomeViewModel(tracker, IdlePartnerSearch())
+        val viewModel = DriverHomeViewModel(tracker, IdlePartnerSearch(), FakeVoiceInput(microphoneGranted = true))
         composeRule.setContent {
             DriverBreakTheme {
                 DriverHomeScreen(onShowQr = {}, onSignOut = {}, viewModel = viewModel)

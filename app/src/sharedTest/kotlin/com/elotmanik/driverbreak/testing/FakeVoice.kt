@@ -51,7 +51,7 @@ class FakeVoiceOutput(
 }
 
 /** Hands the next queued result to each [listen] call, waiting until one is queued. */
-class FakeVoiceInput(private val microphoneGranted: Boolean = true) : VoiceInput {
+class FakeVoiceInput(var microphoneGranted: Boolean = true) : VoiceInput {
     private val results = Channel<ListenResult>(Channel.UNLIMITED)
     private val listens = AtomicInteger()
     private val cancels = AtomicInteger()
@@ -62,6 +62,8 @@ class FakeVoiceInput(private val microphoneGranted: Boolean = true) : VoiceInput
     val isListening: Boolean get() = listening.get()
 
     override fun canListen(): Boolean = microphoneGranted
+
+    override fun shouldRequestMicrophone(): Boolean = !microphoneGranted
 
     override suspend fun listen(): ListenResult {
         listens.incrementAndGet()

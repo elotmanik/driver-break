@@ -208,19 +208,31 @@ class VoiceOfferViewModelTest {
     }
 
     @Test
-    fun presentingTheSameOfferAgainDoesNotRepeatIt() = runTest(dispatcher) {
+    fun presentingTheSameOfferAgainBeforeTheHostActsDoesNotRepeatIt() = runTest(dispatcher) {
         present()
+        present()
+        assertEquals(1, output.spoken.size)
+
         input.hear("oui")
         runCurrent()
-        vm.onResultDelivered()
-
         present()
 
         assertEquals(1, output.spoken.size)
-        assertEquals(
-            VoiceOfferUiState.Answered(offer, OfferAnswer.ACCEPT, AnswerSource.VOICE, delivered = true),
-            vm.uiState.value,
-        )
+        assertEquals(VoiceOfferUiState.Answered(offer, OfferAnswer.ACCEPT, AnswerSource.VOICE), vm.uiState.value)
+    }
+
+    @Test
+    fun onceTheHostActedTheSameOfferCanBeAnnouncedAgain() = runTest(dispatcher) {
+        present()
+        input.hear("non")
+        runCurrent()
+        vm.onResultDelivered()
+        assertEquals(VoiceOfferUiState.Hidden, vm.uiState.value)
+
+        present()
+
+        assertEquals(listOf(ANNOUNCEMENT, ANNOUNCEMENT), output.spoken)
+        assertEquals(VoiceOfferUiState.Showing(offer, listening = true), vm.uiState.value)
     }
 
     @Test

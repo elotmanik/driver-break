@@ -18,7 +18,8 @@ class ToneAnswerSound : AnswerSound {
             OfferAnswer.DECLINE -> ToneGenerator.TONE_PROP_NACK
         }
         val generator = try {
-            ToneGenerator(AudioManager.STREAM_NOTIFICATION, VOLUME)
+            // The media stream, like the announcement: notification volume is often off in a car.
+            ToneGenerator(AudioManager.STREAM_MUSIC, VOLUME)
         } catch (e: RuntimeException) {
             // Some phones refuse a tone while the audio system is busy. The answer still counts.
             if (BuildConfig.DEBUG) Log.w(TAG, "No answer tone: ${e.javaClass.simpleName}")

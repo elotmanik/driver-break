@@ -51,17 +51,20 @@ object DriverHomeTestTags {
     const val STOP_SEARCH = "driverHomeStopSearch"
 }
 
-/**
- * Android asks for both location permissions, and lets the driver pick approximate
- * or precise location. The microphone is asked at the same time, so no dialog
- * opens later while an offer is announced. Only location is required: without
- * the microphone, the driver answers with the buttons.
- */
-private val SEARCH_PERMISSIONS = arrayOf(
+/** Android asks for both, and lets the driver pick approximate or precise location. */
+private val LOCATION_PERMISSIONS = listOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
     Manifest.permission.ACCESS_COARSE_LOCATION,
-    Manifest.permission.RECORD_AUDIO,
 )
+
+/**
+ * What the dialog asks for. The microphone is asked when the search starts, so
+ * no dialog opens later while an offer is announced.
+ */
+private fun DriverHomeUiState.AskingPermission.permissions(): Array<String> =
+    (if (location) LOCATION_PERMISSIONS else emptyList())
+        .plus(if (microphone) listOf(Manifest.permission.RECORD_AUDIO) else emptyList())
+        .toTypedArray()
 
 @Composable
 fun DriverHomeScreen(
@@ -75,15 +78,16 @@ fun DriverHomeScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { results ->
         // A partner 200 to 500 meters away cannot be found with an approximate location.
+        // Only location gates the search: without the microphone, the driver answers with the buttons.
         viewModel.onPermissionResult(granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true)
     }
 
     // Marked as shown right away, so recreating the activity does not ask twice.
-    val needsPermissionRequest = (state as? DriverHomeUiState.AskingPermission)?.requestShown == false
-    LaunchedEffect(needsPermissionRequest) {
-        if (needsPermissionRequest) {
+    val pendingRequest = (state as? DriverHomeUiState.AskingPermission)?.takeIf { !it.requestShown }
+    LaunchedEffect(pendingRequest) {
+        if (pendingRequest != null) {
             viewModel.onPermissionRequestShown()
-            permissionLauncher.launch(SEARCH_PERMISSIONS)
+            permissionLauncher.launch(pendingRequest.permissions())
         }
     }
 

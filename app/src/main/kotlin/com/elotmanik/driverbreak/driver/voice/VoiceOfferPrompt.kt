@@ -67,15 +67,16 @@ fun VoiceOfferPrompt(
     val declined by rememberUpdatedState(onDeclined)
     val dismissed by rememberUpdatedState(onDismissed)
     LaunchedEffect(state) {
+        // Hidden once delivered, so a recreated screen does not act twice.
         when (val current = state) {
-            is VoiceOfferUiState.Answered -> if (!current.delivered) {
+            is VoiceOfferUiState.Answered -> {
                 viewModel.onResultDelivered()
                 when (current.answer) {
                     OfferAnswer.ACCEPT -> accepted(current.offer)
                     OfferAnswer.DECLINE -> declined(current.offer)
                 }
             }
-            is VoiceOfferUiState.Expired -> if (!current.delivered) {
+            is VoiceOfferUiState.Expired -> {
                 viewModel.onResultDelivered()
                 dismissed(current.offer)
             }

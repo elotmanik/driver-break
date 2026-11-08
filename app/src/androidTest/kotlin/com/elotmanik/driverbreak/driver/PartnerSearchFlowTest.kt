@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.driver
 
+import android.Manifest
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -17,6 +18,7 @@ import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.testing.EmulatorFirestoreAdmin
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.MockLocation
+import com.elotmanik.driverbreak.testing.grantRuntimePermission
 import com.elotmanik.driverbreak.testing.SeedRestaurant
 import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
@@ -51,6 +53,8 @@ class PartnerSearchFlowTest {
         EmulatorTestSupport.createProfile(uid, UserRole.DRIVER)
         seedPartners()
         mockLocation.start()
+        // The search asks for the microphone too. Granted, so no dialog covers the app.
+        grantRuntimePermission(Manifest.permission.RECORD_AUDIO)
     }
 
     @After

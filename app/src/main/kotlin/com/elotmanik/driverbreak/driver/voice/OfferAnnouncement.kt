@@ -49,14 +49,22 @@ sealed interface ParkingLine {
 fun parkingLine(parkingInfo: String): ParkingLine {
     val cleaned = parkingInfo.cleanPart() ?: return ParkingLine.None
     val words = tokens(cleaned)
-    val promises = OVERPROMISING_WORD_STARTS.any { promise -> words.any { it.startsWith(promise) } }
+    val promises = words.any { it in OVERPROMISING_WORDS }
     return if (promises) ParkingLine.HonestDefault else ParkingLine.Merchant(cleaned)
 }
 
 private const val DISTANCE_STEP_METERS = 50
 
-/** Word starts, compared after [normalize], that promise a spot. */
-private val OVERPROMISING_WORD_STARTS = listOf("garanti", "assure", "toujours", "promis")
+/**
+ * Whole words, compared after [normalize], that promise a spot. Whole words, so
+ * "rassuré" or "assurance" are not taken for a promise.
+ */
+private val OVERPROMISING_WORDS = setOf(
+    "garanti", "garantie", "garantis", "garanties",
+    "assure", "assuree", "assures", "assurees",
+    "toujours",
+    "promis", "promise", "promises",
+)
 
 /** Trimmed, without the final punctuation the sentence adds itself. */
 private fun String.cleanPart(): String? = trim().trimEnd('.', '!', '?', ',', ';', ':').trim().ifEmpty { null }

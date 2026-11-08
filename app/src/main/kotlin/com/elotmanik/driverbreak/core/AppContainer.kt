@@ -12,6 +12,8 @@ import com.elotmanik.driverbreak.core.data.UserProfileRepository
 import com.elotmanik.driverbreak.core.firebase.FirebaseSetup
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationTracker
+import com.elotmanik.driverbreak.driver.search.FirestorePartnerSearchRepository
+import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
@@ -27,6 +29,9 @@ class AppContainer(context: Context) {
         FunctionsQrTokenRepository(FirebaseFunctions.getInstance(FirebaseSetup.FUNCTIONS_REGION))
 
     val locationTracker: LocationTracker = FusedLocationTracker(context)
+
+    val partnerSearchRepository: PartnerSearchRepository =
+        FirestorePartnerSearchRepository(FirebaseFirestore.getInstance())
 
     val googleCredentialProvider: GoogleCredentialProvider =
         CredentialManagerGoogleProvider(CredentialManagerGoogleProvider.webClientIdFrom(context))

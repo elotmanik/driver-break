@@ -52,9 +52,9 @@ class DriverHomeFlowTest {
     }
 
     @Test
-    fun driverActivatesTheSearchGetsAPositionAndStops() {
+    fun driverActivatesTheSearchAndStopsWhenNoPartnerIsInRange() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            startSearchAndWaitForPosition()
+            startSearchAndWaitForNoPartner()
 
             composeRule.onNodeWithTag(DriverHomeTestTags.STOP_SEARCH).performClick()
             composeRule.waitForTag(DriverHomeTestTags.LOOKING_FOR_FOOD)
@@ -64,7 +64,7 @@ class DriverHomeFlowTest {
     @Test
     fun turningLocationOffEndsTheSearchAndTheDriverCanRetry() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            startSearchAndWaitForPosition()
+            startSearchAndWaitForNoPartner()
 
             mockLocation.setLocationEnabled(false)
             composeRule.waitForTag(CommonTestTags.ERROR_MESSAGE)
@@ -88,14 +88,20 @@ class DriverHomeFlowTest {
         }
     }
 
-    private fun startSearchAndWaitForPosition() {
+    private fun startSearchAndWaitForNoPartner() {
         composeRule.waitForTagOrFailOnError(DriverHomeTestTags.LOOKING_FOR_FOOD)
         composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
         composeRule.waitForTag(DriverHomeTestTags.STOP_SEARCH)
         composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
             mockLocation.send()
-            composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.POSITION_FOUND))
-                .fetchSemanticsNodes().isNotEmpty()
+            val errors = composeRule.onAllNodes(hasTestTag(CommonTestTags.ERROR_MESSAGE)).fetchSemanticsNodes()
+            if (errors.isNotEmpty()) {
+                throw AssertionError("The partner search failed before a position result was shown")
+            }
+            if (composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.PARTNER_FOUND)).fetchSemanticsNodes().isNotEmpty()) {
+                throw AssertionError("Expected no partner around the default test position")
+            }
+            composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.NO_PARTNER)).fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

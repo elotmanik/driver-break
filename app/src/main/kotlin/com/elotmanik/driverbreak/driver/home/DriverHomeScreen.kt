@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.ui.ErrorText
+import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.core.ui.SignOutButton
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
 
@@ -44,7 +45,9 @@ object DriverHomeTestTags {
     const val OPEN_SETTINGS = "driverHomeOpenSettings"
     const val SHOW_QR = "driverHomeShowQr"
     const val SEARCHING = "driverHomeSearching"
-    const val POSITION_FOUND = "driverHomePositionFound"
+    const val SEARCHING_PARTNER = "driverHomeSearchingPartner"
+    const val NO_PARTNER = "driverHomeNoPartner"
+    const val PARTNER_FOUND = "driverHomePartnerFound"
     const val STOP_SEARCH = "driverHomeStopSearch"
 }
 
@@ -183,21 +186,34 @@ private fun ActivationContent(
 
 @Composable
 private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: () -> Unit) {
-    if (state.hasPosition) {
-        Text(
-            text = stringResource(R.string.driver_position_found),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(DriverHomeTestTags.POSITION_FOUND),
-        )
-    } else {
-        CircularProgressIndicator()
-        Text(
-            text = stringResource(R.string.driver_finding_position),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(DriverHomeTestTags.SEARCHING),
-        )
+    when (val phase = state.phase) {
+        SearchPhase.FindingPosition -> {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.driver_finding_position),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(DriverHomeTestTags.SEARCHING),
+            )
+        }
+        SearchPhase.Querying -> {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.driver_searching_partner),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(DriverHomeTestTags.SEARCHING_PARTNER),
+            )
+        }
+        SearchPhase.NoPartnerInRange -> {
+            Text(
+                text = stringResource(R.string.driver_no_partner),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag(DriverHomeTestTags.NO_PARTNER),
+            )
+        }
+        is SearchPhase.PartnerFound -> PartnerFoundContent(phase.partner)
     }
     Button(
         onClick = onStopSearch,
@@ -207,6 +223,30 @@ private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: (
             .testTag(DriverHomeTestTags.STOP_SEARCH),
     ) {
         Text(stringResource(R.string.driver_stop_search), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun PartnerFoundContent(partner: PartnerMatch) {
+    Text(
+        text = stringResource(R.string.driver_partner_name_distance, partner.name, partner.distanceMeters),
+        style = MaterialTheme.typography.titleLarge,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.testTag(DriverHomeTestTags.PARTNER_FOUND),
+    )
+    if (partner.offerText.isNotBlank()) {
+        Text(
+            text = stringResource(R.string.driver_partner_offer, partner.offerText),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
+    if (partner.parkingInfo.isNotBlank()) {
+        Text(
+            text = stringResource(R.string.driver_partner_parking, partner.parkingInfo),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

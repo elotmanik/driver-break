@@ -7,10 +7,13 @@ import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
+import com.elotmanik.driverbreak.driver.navigation.RouteStart
 import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeLocationTracker
+import com.elotmanik.driverbreak.testing.FakeNavigationHandoff
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
@@ -34,7 +37,8 @@ class DriverHomeViewModelTest {
     private val partners = FakePartnerSearchRepository()
     /** Lazy: viewModelScope needs the main dispatcher that the rule sets before each test. */
     private val voiceInput = FakeVoiceInput()
-    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput) }
+    private val handoff = FakeNavigationHandoff()
+    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = handoff) }
 
     /** Observes the state as the screen does. */
     private fun TestScope.observe(): Job =
@@ -360,12 +364,142 @@ class DriverHomeViewModelTest {
         assertEquals(0, tracker.activeCount)
     }
 
+    /** Starts a search and lets it find [found] at the first position. */
+    private fun TestScope.findPartner(found: PartnerMatch): SearchPhase.PartnerFound {
+        partners.handler = { _, _ -> Outcome.Success(found) }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        return (vm.uiState.value as DriverHomeUiState.Searching).phase as SearchPhase.PartnerFound
+    }
+
+    @Test
+    fun acceptingStartsTheRouteToTheRestaurantAndEndsTheSearch() = runTest {
+        val found = findPartner(partner("marco"))
+
+        vm.onOfferAccepted(requireNotNull(found.offer))
+
+        assertEquals(listOf(NavigationDestination("marco", 48.853, 2.35)), handoff.routes)
+        assertEquals(DriverHomeUiState.Idle(), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun acceptingWithoutANavigationAppSaysWhatToDo() = runTest {
+        handoff.result = RouteStart.NO_NAVIGATION_APP
+        val found = findPartner(partner("marco"))
+
+        vm.onOfferAccepted(requireNotNull(found.offer))
+
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_no_navigation_app), vm.uiState.value)
+    }
+
+    @Test
+    fun acceptingWithoutAChosenAppAsksToChooseOne() = runTest {
+        handoff.result = RouteStart.NO_CHOICE
+        val found = findPartner(partner("marco"))
+
+        vm.onOfferAccepted(requireNotNull(found.offer))
+
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_navigation_app_not_chosen), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun acceptingAnOfferNoLongerOnScreenDoesNothing() = runTest {
+        val found = findPartner(partner("marco"))
+        vm.onStopSearch()
+
+        vm.onOfferAccepted(requireNotNull(found.offer))
+
+        assertEquals(emptyList<NavigationDestination>(), handoff.routes)
+        assertEquals(DriverHomeUiState.Idle(), vm.uiState.value)
+    }
+
+    @Test
+    fun aSecondAcceptWhileTheRouteStartsOpensItOnce() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slowHandoff = FakeNavigationHandoff(gate = gate)
+        val viewModel = DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = slowHandoff)
+        partners.handler = { _, _ -> Outcome.Success(partner("marco")) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        val offer = requireNotNull(
+            ((viewModel.uiState.value as DriverHomeUiState.Searching).phase as SearchPhase.PartnerFound).offer,
+        )
+
+        viewModel.onOfferAccepted(offer)
+        viewModel.onOfferAccepted(offer)
+        gate.complete(Unit)
+
+        assertEquals(1, slowHandoff.routes.size)
+    }
+
+    @Test
+    fun aDeclinedPartnerStaysOnScreenAndIsNotAnnouncedAgain() = runTest {
+        val marco = partner("marco")
+        val found = findPartner(marco)
+
+        vm.onOfferDeclined(requireNotNull(found.offer))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(marco, offer = null)), vm.uiState.value)
+        assertEquals(emptyList<NavigationDestination>(), handoff.routes)
+    }
+
+    @Test
+    fun anExpiredOfferIsNotAnnouncedAgainButAnotherPartnerIs() = runTest {
+        val marco = partner("marco")
+        val leo = partner("leo")
+        val found = findPartner(marco)
+        partners.handler = { _, _ -> Outcome.Success(leo) }
+
+        vm.onOfferDismissed(requireNotNull(found.offer))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(leo)), vm.uiState.value)
+    }
+
+    @Test
+    fun theSamePartnerFoundCloserKeepsTheOfferBeingAnnounced() = runTest {
+        val marco = partner("marco")
+        val found = findPartner(marco)
+        val closer = marco.copy(distanceMeters = 250)
+        partners.handler = { _, _ -> Outcome.Success(closer) }
+
+        val moved = Geo.offset(48.85, 2.35, northMeters = 60.0, eastMeters = 0.0)
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(
+            DriverHomeUiState.Searching(SearchPhase.PartnerFound(closer, offer = found.offer)),
+            vm.uiState.value,
+        )
+    }
+
+    @Test
+    fun aNewSearchAnnouncesAPartnerDeclinedBefore() = runTest {
+        val marco = partner("marco")
+        val found = findPartner(marco)
+        vm.onOfferDeclined(requireNotNull(found.offer))
+        vm.onStopSearch()
+
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(marco)), vm.uiState.value)
+    }
+
     private fun partner(id: String) = PartnerMatch(
         id = id,
         name = id,
         distanceMeters = 300,
         offerText = "sandwich",
         parkingInfo = "stationnement souvent disponible",
+        latitude = 48.853,
+        longitude = 2.35,
     )
 
     @Test

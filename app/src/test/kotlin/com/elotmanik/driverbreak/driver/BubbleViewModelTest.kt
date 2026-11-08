@@ -14,10 +14,13 @@ import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
+import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
 import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeLocationTracker
+import com.elotmanik.driverbreak.testing.FakeNavigationHandoff
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -100,20 +103,24 @@ class BubbleViewModelTest {
     }
 
     @Test
-    fun acceptAndDeclineHideTheButtonsAndADeclineHidesTheDetails() = runTest {
-        val acceptedOverlay = RecordingBubbleOverlay()
-        val (acceptedVm, acceptedTracker, _) = watching(granted = true, overlay = acceptedOverlay, partner = marco)
-        acceptedVm.onLookingForFood()
-        acceptedTracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
+    fun acceptingOnTheBubbleStartsTheRouteAndEndsTheSearch() = runTest {
+        // Before the hand-off (#8), ✓ only hid the buttons and the search went on.
+        val overlay = RecordingBubbleOverlay()
+        val handoff = FakeNavigationHandoff()
+        val (vm, tracker, _) = watching(granted = true, overlay = overlay, partner = marco, handoff = handoff)
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
 
-        acceptedOverlay.listener?.onOfferAnswer(accepted = true)
+        overlay.listener?.onOfferAnswer(accepted = true)
 
-        val accepted = acceptedOverlay.models.last()
-        assertEquals(OfferAnswer.Accepted, accepted.answer)
-        assertFalse(accepted.showButtons)
-        assertTrue(accepted.showDetails)
-        assertEquals(SearchPhase.PartnerFound(marco), searching(acceptedVm).phase)
+        assertEquals(listOf(NavigationDestination("Chez Marco", 48.853, 2.35)), handoff.routes)
+        assertEquals(DriverHomeUiState.Idle(), vm.uiState.value)
+        assertFalse(overlay.models.last().active)
+        assertEquals(0, tracker.activeCount)
+    }
 
+    @Test
+    fun aDeclineHidesTheButtonsAndTheDetailsAndSilencesThePrompt() = runTest {
         val declinedOverlay = RecordingBubbleOverlay()
         val (declinedVm, declinedTracker, _) = watching(granted = true, overlay = declinedOverlay, partner = marco)
         declinedVm.onLookingForFood()
@@ -125,7 +132,7 @@ class BubbleViewModelTest {
         assertEquals(OfferAnswer.Declined, declined.answer)
         assertFalse(declined.showButtons)
         assertFalse(declined.showDetails)
-        assertEquals(SearchPhase.PartnerFound(marco), searching(declinedVm).phase)
+        assertEquals(SearchPhase.PartnerFound(marco, offer = null), searching(declinedVm).phase)
     }
 
     @Test
@@ -161,16 +168,31 @@ class BubbleViewModelTest {
 
     @Test
     fun theSamePartnerDoesNotAskAgainAfterAnAnswer() = runTest {
+        // A decline: since the hand-off (#8), an accept ends the search instead.
         val overlay = RecordingBubbleOverlay()
         val (vm, tracker, _) = watching(granted = true, overlay = overlay, partner = marco)
         vm.onLookingForFood()
         tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
-        vm.onOfferAnswer(accepted = true)
+        vm.onOfferAnswer(accepted = false)
         val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
 
         tracker.send(LocationUpdate.Position(moved.first, moved.second, speedMetersPerSecond = 0f))
 
-        assertEquals(OfferAnswer.Accepted, overlay.models.last().answer)
+        assertEquals(OfferAnswer.Declined, overlay.models.last().answer)
+        assertFalse(overlay.models.last().showButtons)
+    }
+
+    @Test
+    fun aDeclineOnTheVoicePromptAlsoHidesTheBubbleButtons() = runTest {
+        val overlay = RecordingBubbleOverlay()
+        val (vm, tracker, _) = watching(granted = true, overlay = overlay, partner = marco)
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
+        val offer = requireNotNull((searching(vm).phase as SearchPhase.PartnerFound).offer)
+
+        vm.onOfferDeclined(offer)
+
+        assertEquals(OfferAnswer.Declined, overlay.models.last().answer)
         assertFalse(overlay.models.last().showButtons)
     }
 
@@ -233,6 +255,7 @@ class BubbleViewModelTest {
         granted: Boolean,
         overlay: RecordingBubbleOverlay,
         partner: PartnerMatch? = null,
+        handoff: NavigationHandoff = NavigationHandoff.NONE,
     ): Triple<DriverHomeViewModel, FakeLocationTracker, kotlinx.coroutines.Job> {
         val tracker = FakeLocationTracker()
         val partners = FakePartnerSearch().apply {
@@ -244,6 +267,7 @@ class BubbleViewModelTest {
             FakeVoiceInput(microphoneGranted = true),
             OverlayPermission { granted },
             overlay,
+            navigationHandoff = handoff,
         )
         return Triple(vm, tracker, observe(vm))
     }
@@ -329,6 +353,8 @@ class BubbleViewModelTest {
             distanceMeters = 300,
             offerText = "sandwich",
             parkingInfo = "stationnement souvent disponible",
+            latitude = 48.853,
+            longitude = 2.35,
         )
     }
 }

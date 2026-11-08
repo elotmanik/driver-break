@@ -1,5 +1,11 @@
 package com.elotmanik.driverbreak.driver
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -21,8 +27,11 @@ import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.navigation.NavigationAppViewModel
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
+import com.elotmanik.driverbreak.testing.FakeNavigationAppRepository
+import com.elotmanik.driverbreak.testing.FakeNavigationHandoff
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,10 +54,21 @@ class DriverHomeScreenTest {
     private val tracker = RecordingLocationTracker()
 
     private fun showScreen() {
-        val viewModel = DriverHomeViewModel(tracker, IdlePartnerSearch(), FakeVoiceInput(microphoneGranted = true))
+        val viewModel = DriverHomeViewModel(
+            tracker,
+            IdlePartnerSearch(),
+            FakeVoiceInput(microphoneGranted = true),
+            navigationHandoff = FakeNavigationHandoff(),
+        )
+        val navigationAppViewModel = NavigationAppViewModel(FakeNavigationAppRepository())
         composeRule.setContent {
             DriverBreakTheme {
-                DriverHomeScreen(onShowQr = {}, onSignOut = {}, viewModel = viewModel)
+                DriverHomeScreen(
+                    onShowQr = {},
+                    onSignOut = {},
+                    viewModel = viewModel,
+                    navigationAppViewModel = navigationAppViewModel,
+                )
             }
         }
     }
@@ -88,6 +108,8 @@ class DriverHomeScreenTest {
             distanceMeters = 300,
             offerText = "sandwich et boisson à 7 euros",
             parkingInfo = "stationnement souvent disponible",
+            latitude = 45.75,
+            longitude = 4.85,
         )
         composeRule.setContent {
             DriverBreakTheme {
@@ -106,6 +128,36 @@ class DriverHomeScreenTest {
         composeRule.onNodeWithTag(DriverHomeTestTags.PARTNER_FOUND).assertTextContains("300", substring = true)
         composeRule.onNodeWithText("sandwich et boisson à 7 euros", substring = true).assertExists()
         composeRule.onNodeWithText("stationnement souvent disponible", substring = true).assertExists()
+    }
+
+    @Test
+    fun aFoundPartnerIsAnnouncedUntilAnswered() {
+        val partner = PartnerMatch("marco", "Chez Marco", 300, "sandwich", "stationnement souvent disponible", 45.75, 4.85)
+        var phase by mutableStateOf<SearchPhase.PartnerFound>(SearchPhase.PartnerFound(partner))
+        val announced = mutableListOf<String>()
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeContent(
+                    state = DriverHomeUiState.Searching(phase),
+                    onLookingForFood = {},
+                    onStopSearch = {},
+                    onOpenSettings = {},
+                    onShowQr = {},
+                    onSignOut = {},
+                    offerPrompt = { offer ->
+                        announced += offer.restaurantId
+                        Text("prompt", modifier = Modifier.testTag("prompt"))
+                    },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("prompt").assertExists()
+        assertEquals("marco", announced.first())
+
+        phase = phase.copy(offer = null)
+
+        composeRule.onNodeWithTag("prompt").assertDoesNotExist()
+        composeRule.onNodeWithTag(DriverHomeTestTags.PARTNER_FOUND).assertExists()
     }
 
     @Test

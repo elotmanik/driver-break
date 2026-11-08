@@ -36,6 +36,7 @@ Security rules are not the only check: Cloud Functions verify the caller's ident
 - Location is collected only after the driver activates the search, and stops when the search ends.
 - Driver location is used to find nearby restaurants and is not stored. No Firestore collection holds it.
 - Never log location or send it to analytics or third parties.
+- The hand-off to navigation passes only the restaurant's name and position to the driver's navigation app, never the driver's position. The chosen app's package name is the only thing stored, on the phone.
 - Any change to what is collected, stored or shared needs the lead developer's approval and an updated privacy policy.
 
 ## Android permissions

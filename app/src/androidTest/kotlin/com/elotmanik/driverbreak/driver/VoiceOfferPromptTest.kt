@@ -1,5 +1,8 @@
 package com.elotmanik.driverbreak.driver
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -14,6 +17,7 @@ import com.elotmanik.driverbreak.driver.voice.OfferAnswer
 import com.elotmanik.driverbreak.driver.voice.VoiceOffer
 import com.elotmanik.driverbreak.driver.voice.VoiceOfferPrompt
 import com.elotmanik.driverbreak.driver.voice.VoiceOfferTestTags
+import com.elotmanik.driverbreak.driver.voice.VoiceOfferUiState
 import com.elotmanik.driverbreak.driver.voice.VoiceOfferViewModel
 import com.elotmanik.driverbreak.testing.FakeAnswerSound
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
@@ -73,6 +77,34 @@ class VoiceOfferPromptTest {
 
     private fun waitUntilListening(input: FakeVoiceInput) {
         composeRule.waitUntil { input.isListening }
+    }
+
+    @Test
+    fun removingThePromptStopsTheVoiceWithoutAnAnswer() {
+        val output = FakeVoiceOutput(holdSpeech = true)
+        val viewModel = VoiceOfferViewModel(output, FakeVoiceInput(), sound)
+        var shown by mutableStateOf(true)
+        composeRule.setContent {
+            DriverBreakTheme {
+                if (shown) {
+                    VoiceOfferPrompt(
+                        offer = offer,
+                        onAccepted = { results += "accepted" to it },
+                        onDeclined = { results += "declined" to it },
+                        onDismissed = { results += "dismissed" to it },
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+        composeRule.waitUntil { output.isSpeaking }
+
+        shown = false
+
+        composeRule.waitUntil { !output.isSpeaking }
+        assertEquals(1, output.stopCount)
+        assertEquals(VoiceOfferUiState.Hidden, viewModel.uiState.value)
+        assertTrue(results.isEmpty())
     }
 
     @Test

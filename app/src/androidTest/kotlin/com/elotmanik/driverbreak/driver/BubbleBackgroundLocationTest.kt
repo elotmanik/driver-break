@@ -157,6 +157,8 @@ class BubbleBackgroundLocationTest {
                     distanceMeters = 300,
                     offerText = "café offert",
                     parkingInfo = "stationnement souvent disponible",
+                    latitude = latitude,
+                    longitude = longitude,
                 ),
             )
     }

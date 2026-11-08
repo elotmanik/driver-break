@@ -17,6 +17,10 @@ import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.SettingsOverlayPermission
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationTracker
+import com.elotmanik.driverbreak.driver.navigation.AndroidNavigationAppRepository
+import com.elotmanik.driverbreak.driver.navigation.IntentNavigationHandoff
+import com.elotmanik.driverbreak.driver.navigation.NavigationAppRepository
+import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
 import com.elotmanik.driverbreak.driver.search.FirestorePartnerSearchRepository
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.driver.voice.AndroidVoiceInput
@@ -56,6 +60,10 @@ class AppContainer(context: Context) {
     val voiceInput: VoiceInput = AndroidVoiceInput(context)
 
     val answerSound: AnswerSound = ToneAnswerSound()
+
+    val navigationAppRepository: NavigationAppRepository = AndroidNavigationAppRepository(context)
+
+    val navigationHandoff: NavigationHandoff = IntentNavigationHandoff(context, navigationAppRepository)
 
     val googleCredentialProvider: GoogleCredentialProvider =
         CredentialManagerGoogleProvider(CredentialManagerGoogleProvider.webClientIdFrom(context))

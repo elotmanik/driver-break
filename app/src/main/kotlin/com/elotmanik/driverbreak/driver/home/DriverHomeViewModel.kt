@@ -17,11 +17,15 @@ import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.toBubblePartner
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
+import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
+import com.elotmanik.driverbreak.driver.navigation.RouteStart
 import com.elotmanik.driverbreak.driver.search.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.driver.voice.VoiceInput
+import com.elotmanik.driverbreak.driver.voice.VoiceOffer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,12 +66,31 @@ sealed interface SearchPhase {
     /** The query succeeded and nobody is 200 to 500 meters away. */
     data object NoPartnerInRange : SearchPhase
 
-    data class PartnerFound(val partner: PartnerMatch) : SearchPhase
+    /**
+     * [offer] is what the voice prompt announces. It stays the same while the
+     * same partner is found again a few meters on, so the announcement is not
+     * restarted. Null once the driver declined it or let it expire: the partner
+     * stays on screen but is not announced again during this search.
+     */
+    data class PartnerFound(
+        val partner: PartnerMatch,
+        val offer: VoiceOffer? = partner.toVoiceOffer(),
+    ) : SearchPhase
 }
 
+fun PartnerMatch.toVoiceOffer() = VoiceOffer(
+    restaurantId = id,
+    name = name,
+    distanceMeters = distanceMeters,
+    parkingInfo = parkingInfo,
+    offerText = offerText,
+)
+
+private fun PartnerMatch.toDestination() = NavigationDestination(name, latitude, longitude)
+
 /**
- * The driver's home: the "I'm looking for food" activation and the nearest
- * partner search.
+ * The driver's home: the "I'm looking for food" activation, the nearest
+ * partner search, and the hand-off to navigation once the driver accepts.
  *
  * Location is collected only while the state is [DriverHomeUiState.Searching]
  * and either the screen is observing [uiState] or the bubble is allowed to
@@ -81,6 +104,7 @@ class DriverHomeViewModel(
     private val voiceInput: VoiceInput,
     private val overlayPermission: OverlayPermission = OverlayPermission.DENIED,
     private val bubbleOverlay: BubbleOverlay = BubbleOverlay.NONE,
+    private val navigationHandoff: NavigationHandoff = NavigationHandoff.NONE,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -97,6 +121,10 @@ class DriverHomeViewModel(
 
     /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
     private var microphoneAsked = false
+
+    /** Partners the driver declined or let expire in this search, so they are not offered again. */
+    private val answeredPartnerIds = mutableSetOf<String>()
+    private var handoffJob: Job? = null
 
     /** One instance, so [onCleared] can tell this listener from a newer ViewModel's. */
     private val answers = OfferAnswerListener { accepted -> onOfferAnswer(accepted) }
@@ -119,6 +147,7 @@ class DriverHomeViewModel(
 
     fun onLookingForFood() {
         if (_uiState.value !is DriverHomeUiState.Idle) return
+        answeredPartnerIds.clear()
         val needsLocation = !locationTracker.hasPermission()
         val needsMicrophone = !microphoneAsked && voiceInput.shouldRequestMicrophone()
         setState(
@@ -158,13 +187,57 @@ class DriverHomeViewModel(
         setState(searching.copy(overlayGranted = granted))
     }
 
-    /** ✓ accepts and ✗ declines. Voice (#6) can call this too. A route is not started here. */
+    /** ✓ or ✗ on the bubble, for the partner it shows. Same outcome as the voice prompt. */
     fun onOfferAnswer(accepted: Boolean) {
         val partner = currentPartner() ?: return
         if (answeredPartnerId == partner.id && answer != null) return
-        answeredPartnerId = partner.id
-        answer = if (accepted) OfferAnswer.Accepted else OfferAnswer.Declined
-        publishBubble()
+        if (accepted) accept(partner) else silence(partner.id)
+    }
+
+    /**
+     * The driver said "oui" or tapped ✓ on the prompt. Ends the search, which
+     * stops the location request and removes the bubble, and starts the route
+     * in the navigation app.
+     */
+    fun onOfferAccepted(offer: VoiceOffer) {
+        val partner = currentPartner()?.takeIf { it.id == offer.restaurantId } ?: return
+        accept(partner)
+    }
+
+    /** The driver said "non" or tapped ✗ on the prompt. The partner stays on screen, silent. */
+    fun onOfferDeclined(offer: VoiceOffer) = silence(offer.restaurantId)
+
+    /** Nobody answered in time. The partner stays on screen, silent. */
+    fun onOfferDismissed(offer: VoiceOffer) = silence(offer.restaurantId)
+
+    /** The voice prompt and the bubble both end up here, so a route starts once. */
+    private fun accept(partner: PartnerMatch) {
+        if (handoffJob?.isActive == true) return
+        val searchEnded = DriverHomeUiState.Idle()
+        setState(searchEnded)
+        handoffJob = viewModelScope.launch {
+            val errorRes = when (navigationHandoff.startRoute(partner.toDestination())) {
+                RouteStart.STARTED -> null
+                RouteStart.NO_NAVIGATION_APP -> R.string.error_no_navigation_app
+                // The idle home shows the picker right under this message.
+                RouteStart.NO_CHOICE -> R.string.error_navigation_app_not_chosen
+            }
+            // Only if the driver has not started something else meanwhile.
+            if (errorRes != null && _uiState.value === searchEnded) {
+                setState(DriverHomeUiState.Idle(errorRes = errorRes))
+            }
+        }
+    }
+
+    /** Declined or expired: the prompt goes quiet and the bubble hides its buttons and details. */
+    private fun silence(partnerId: String) {
+        answeredPartnerIds += partnerId
+        val searching = _uiState.value as? DriverHomeUiState.Searching ?: return
+        val found = searching.phase as? SearchPhase.PartnerFound ?: return
+        if (found.partner.id != partnerId) return
+        answeredPartnerId = partnerId
+        answer = OfferAnswer.Declined
+        setState(searching.copy(phase = found.copy(offer = null)))
     }
 
     private fun onLocation(update: LocationUpdate) {
@@ -209,7 +282,7 @@ class DriverHomeViewModel(
                     answeredPartnerId = null
                     answer = null
                 }
-                val phase = found?.let(SearchPhase::PartnerFound) ?: SearchPhase.NoPartnerInRange
+                val phase = found?.let { SearchPhase.PartnerFound(it, offerFor(it)) } ?: SearchPhase.NoPartnerInRange
                 setState(currentSearching(phase))
             }
             is Outcome.Failure -> {
@@ -218,6 +291,12 @@ class DriverHomeViewModel(
                 setState(DriverHomeUiState.Idle(errorRes = message))
             }
         }
+    }
+
+    private fun offerFor(partner: PartnerMatch): VoiceOffer? {
+        if (partner.id in answeredPartnerIds) return null
+        val announced = ((_uiState.value as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound)?.offer
+        return if (announced?.restaurantId == partner.id) announced else partner.toVoiceOffer()
     }
 
     private fun movedEnough(latitude: Double, longitude: Double): Boolean {
@@ -278,8 +357,10 @@ class DriverHomeViewModel(
             return
         }
         if (partner != null && partner.id != answeredPartnerId) {
-            answeredPartnerId = null
-            answer = null
+            // A partner declined earlier in this search comes back silent, as on the prompt.
+            val declinedBefore = partner.id in answeredPartnerIds
+            answeredPartnerId = if (declinedBefore) partner.id else null
+            answer = if (declinedBefore) OfferAnswer.Declined else null
         }
         bubbleOverlay.update(
             BubbleModel(
@@ -316,6 +397,7 @@ class DriverHomeViewModel(
                 it.voiceInput,
                 it.overlayPermission,
                 it.bubbleOverlay,
+                it.navigationHandoff,
             )
         }
     }

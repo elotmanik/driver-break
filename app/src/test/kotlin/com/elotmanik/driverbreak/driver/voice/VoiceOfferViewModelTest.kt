@@ -59,6 +59,40 @@ class VoiceOfferViewModelTest {
     }
 
     @Test
+    fun withdrawingStopsTheVoiceAndTheMicrophoneWithoutAnAnswer() = runTest(dispatcher) {
+        output = FakeVoiceOutput(holdSpeech = true)
+        present()
+
+        vm.withdraw(offer)
+        runCurrent()
+
+        assertEquals(VoiceOfferUiState.Hidden, vm.uiState.value)
+        assertEquals(1, output.stopCount)
+        assertEquals(0, input.listenCount)
+        assertEquals(emptyList<OfferAnswer>(), sound.played)
+    }
+
+    @Test
+    fun aWithdrawnOfferIsAnnouncedAgainWhenPresentedAgain() = runTest(dispatcher) {
+        present()
+        vm.withdraw(offer)
+        runCurrent()
+
+        present()
+
+        assertEquals(listOf(ANNOUNCEMENT, ANNOUNCEMENT), output.spoken)
+    }
+
+    @Test
+    fun withdrawingAnotherOfferLeavesTheCurrentOneAlone() = runTest(dispatcher) {
+        present()
+
+        vm.withdraw(offer.copy(restaurantId = "r2"))
+
+        assertEquals(VoiceOfferUiState.Showing(offer, listening = true), vm.uiState.value)
+    }
+
+    @Test
     fun saying_ouais_acceptsAndPlaysTheSound() = runTest(dispatcher) {
         present()
 

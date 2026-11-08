@@ -13,8 +13,13 @@
          buttons work without it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Android 11 and above hide the speech services unless the app declares them. -->
+    <!-- Android 11 and above hide the speech services and the navigation apps unless the
+         app declares them. A geo: place lists every navigation app the driver can choose. -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

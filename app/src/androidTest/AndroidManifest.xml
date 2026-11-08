@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- A stand-in navigation app for NavigationHandoffJourneyTest. It lives in the
+             test APK, so it is another app to Android, as Waze or Google Maps would be. -->
+        <activity
+            android:name="com.elotmanik.driverbreak.testing.FakeNavigationActivity"
+            android:exported="true"
+            android:label="Navigation de test"
+            android:taskAffinity="com.elotmanik.driverbreak.test.navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

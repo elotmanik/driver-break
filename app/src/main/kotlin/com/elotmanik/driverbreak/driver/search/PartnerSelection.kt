@@ -36,5 +36,7 @@ internal fun selectNearestPartner(
         distanceMeters = bestDistance.roundToInt(),
         offerText = chosen.offerText,
         parkingInfo = chosen.parkingInfo,
+        latitude = chosen.location.geopoint.latitude,
+        longitude = chosen.location.geopoint.longitude,
     )
 }

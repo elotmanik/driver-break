@@ -6,6 +6,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.Task
@@ -53,8 +54,6 @@ class MockLocation {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             shell("cmd location set-location-enabled $enabled")
             if (!enabled) {
-                // This returns only after Play services has had time to cover the
-                // app, so the caller does not look at Compose while that screen is up.
                 dismissLocationOffWarning()
             }
             return
@@ -82,63 +81,46 @@ class MockLocation {
     }
 
     /**
-     * Play services on API 37 starts [LOCATION_OFF_WARNING] when location is turned
-     * off while this app holds a request. That activity pauses the screen under test.
-     * Compose only sees a resumed hierarchy, so the next lookup throws
-     * "No compose hierarchies found" even though the driver screen did load.
-     * The warning is its own task. Removing that task leaves location off and
-     * brings this app back. `pm disable-user` cannot change this component.
+     * Play services on API 37 can start [LocationOffWarning.ACTIVITY] after location
+     * is turned off while this app holds a request. That activity pauses the screen
+     * under test, and Compose then finds no resumed hierarchy. The shell user cannot
+     * disable the component. Removing the warning's own task leaves location off.
+     *
+     * Returns once this app has stayed resumed with no warning task for
+     * [STABLE_RESUMED_MILLIS], or fails when [EmulatorTestSupport.TIMEOUT_MILLIS] elapses.
      */
     private fun dismissLocationOffWarning() {
-        val deadline = SystemClock.uptimeMillis() + LOCATION_OFF_WARNING_WATCH_MILLIS
-        var removedWarning = false
-        while (SystemClock.uptimeMillis() < deadline) {
-            val taskId = locationOffWarningTaskId(shellOutput("am stack list"))
-            if (taskId != null) {
-                shell("am stack remove $taskId")
-                removedWarning = true
-            }
-            SystemClock.sleep(POLL_INTERVAL_MILLIS)
-        }
-        if (removedWarning) {
-            waitUntilAppIsResumed()
-        }
-    }
-
-    private fun locationOffWarningTaskId(stackList: String): String? {
-        var rootTaskId: String? = null
-        var includesWarning = false
-        var includesApp = false
-        fun matchingRoot(): String? {
-            val taskId = if (includesWarning && !includesApp) rootTaskId else null
-            rootTaskId = null
-            includesWarning = false
-            includesApp = false
-            return taskId
-        }
-        for (line in stackList.lineSequence()) {
-            val root = ROOT_TASK_ID.find(line)
-            if (root != null) {
-                val found = matchingRoot()
-                if (found != null) return found
-                rootTaskId = root.groupValues[1]
-            } else if (rootTaskId != null) {
-                if (line.contains(LOCATION_OFF_WARNING)) includesWarning = true
-                if (line.contains(context.packageName)) includesApp = true
-            }
-        }
-        return matchingRoot()
-    }
-
-    private fun waitUntilAppIsResumed() {
         val deadline = SystemClock.uptimeMillis() + EmulatorTestSupport.TIMEOUT_MILLIS
+        var removedWarning = false
+        var resumedSince: Long? = null
+        var lastTop: String? = null
         while (SystemClock.uptimeMillis() < deadline) {
-            val top = shellOutput("dumpsys activity activities")
-                .lineSequence()
-                .firstOrNull { it.contains("topResumedActivity=") }
-            if (top != null && top.contains(context.packageName)) return
+            val stackList = LocationOffWarning.requireStackList(shellOutput("am stack list"))
+            val taskId = LocationOffWarning.warningRootTaskId(stackList, context.packageName)
+            if (taskId != null) {
+                val removed = shellOutput("am stack remove $taskId").trim()
+                Log.i(TAG, "Removed LocationOffWarning root task $taskId: $removed")
+                removedWarning = true
+                resumedSince = null
+                SystemClock.sleep(POLL_INTERVAL_MILLIS)
+                continue
+            }
+            lastTop = LocationOffWarning.resumedLine(shellOutput("dumpsys activity activities"))
+            if (LocationOffWarning.isAppResumed(lastTop, context.packageName)) {
+                val now = SystemClock.uptimeMillis()
+                val since = resumedSince ?: now.also { resumedSince = it }
+                if (now - since >= STABLE_RESUMED_MILLIS) return
+            } else {
+                resumedSince = null
+            }
             SystemClock.sleep(POLL_INTERVAL_MILLIS)
         }
+        val removed = if (removedWarning) " after removing its task" else ""
+        error(
+            "Timed out waiting for ${context.packageName} to stay resumed with no " +
+                "${LocationOffWarning.ACTIVITY}$removed; " +
+                "top=${lastTop ?: "(no resumed-activity line)"}",
+        )
     }
 
     private fun shell(command: String) {
@@ -157,11 +139,9 @@ class MockLocation {
     }
 
     private companion object {
-        const val LOCATION_OFF_WARNING =
-            "com.google.android.gms.location.settings.LocationOffWarningActivity"
-        /** Long enough for the warning started by the location-off command to show up. */
-        const val LOCATION_OFF_WARNING_WATCH_MILLIS = 2_000L
-        const val POLL_INTERVAL_MILLIS = 100L
-        val ROOT_TASK_ID = Regex("""RootTask id=(\d+)""")
+        const val TAG = "MockLocation"
+        /** Quiet period with this app resumed and no warning task, so a late warning is still caught. */
+        const val STABLE_RESUMED_MILLIS = 1_000L
+        const val POLL_INTERVAL_MILLIS = 200L
     }
 }

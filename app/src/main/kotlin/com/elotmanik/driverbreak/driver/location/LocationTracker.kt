@@ -4,8 +4,16 @@ import kotlinx.coroutines.flow.Flow
 
 /** What the location source reports while it is being collected. */
 sealed interface LocationUpdate {
-    /** A device position. Kept in memory only: never store, log or send it. */
-    data class Position(val latitude: Double, val longitude: Double) : LocationUpdate
+    /**
+     * A device position and, when the source reports it, its speed.
+     * Kept in memory only: never store, log or send it. Speed is used to tell
+     * whether the car is stopped and is then dropped.
+     */
+    data class Position(
+        val latitude: Double,
+        val longitude: Double,
+        val speedMetersPerSecond: Float? = null,
+    ) : LocationUpdate
 
     /** The location services are off, or the device cannot provide a location. */
     data object Unavailable : LocationUpdate

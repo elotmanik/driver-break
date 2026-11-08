@@ -157,6 +157,42 @@ class DriverHomeScreenTest {
         composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertIsNotEnabled()
     }
 
+    @Test
+    fun searchingWithoutOverlayPermissionOffersToAllowTheBubble() {
+        var requested = false
+        showContent(DriverHomeUiState.Searching(), onRequestOverlay = { requested = true })
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.OVERLAY_PERMISSION).performScrollTo().performClick()
+
+        assertTrue(requested)
+    }
+
+    @Test
+    fun anAllowedOverlayHidesThePermissionButton() {
+        showContent(DriverHomeUiState.Searching(overlayGranted = true))
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.OVERLAY_PERMISSION).assertDoesNotExist()
+    }
+
+    private fun showContent(
+        state: DriverHomeUiState,
+        onRequestOverlay: () -> Unit = {},
+    ) {
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeContent(
+                    state = state,
+                    onLookingForFood = {},
+                    onStopSearch = {},
+                    onOpenSettings = {},
+                    onShowQr = {},
+                    onSignOut = {},
+                    onRequestOverlay = onRequestOverlay,
+                )
+            }
+        }
+    }
+
     private class RecordingLocationTracker : LocationTracker {
         private val updates = MutableSharedFlow<LocationUpdate>(extraBufferCapacity = 8)
         val starts = AtomicInteger()

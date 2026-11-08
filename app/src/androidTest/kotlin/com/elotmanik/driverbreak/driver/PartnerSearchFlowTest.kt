@@ -18,6 +18,7 @@ import com.elotmanik.driverbreak.testing.EmulatorFirestoreAdmin
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.MockLocation
 import com.elotmanik.driverbreak.testing.SeedRestaurant
+import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -64,7 +65,7 @@ class PartnerSearchFlowTest {
     @Test
     fun driverFindsTheNearestValidatedPartnerInRange() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForIdle()
+            composeRule.waitForTagOrFailOnError(DriverHomeTestTags.LOOKING_FOR_FOOD)
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
             composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
                 mockLocation.send(ORIGIN_LATITUDE, ORIGIN_LONGITUDE)

@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -31,6 +32,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
@@ -49,6 +53,7 @@ object DriverHomeTestTags {
     const val NO_PARTNER = "driverHomeNoPartner"
     const val PARTNER_FOUND = "driverHomePartnerFound"
     const val STOP_SEARCH = "driverHomeStopSearch"
+    const val OVERLAY_PERMISSION = "driverHomeOverlayPermission"
 }
 
 /** Android asks for both, and lets the driver pick approximate or precise location. */
@@ -93,6 +98,15 @@ fun DriverHomeScreen(
 
     BackHandler(enabled = state is DriverHomeUiState.Searching, onBack = viewModel::onStopSearch)
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshOverlayPermission()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     DriverHomeContent(
         state = state,
         onLookingForFood = viewModel::onLookingForFood,
@@ -104,6 +118,14 @@ fun DriverHomeScreen(
         },
         onShowQr = onShowQr,
         onSignOut = onSignOut,
+        onRequestOverlay = {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        },
     )
 }
 
@@ -115,6 +137,7 @@ fun DriverHomeContent(
     onOpenSettings: () -> Unit,
     onShowQr: () -> Unit,
     onSignOut: () -> Unit,
+    onRequestOverlay: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -127,7 +150,7 @@ fun DriverHomeContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (state) {
-            is DriverHomeUiState.Searching -> SearchingContent(state, onStopSearch)
+            is DriverHomeUiState.Searching -> SearchingContent(state, onStopSearch, onRequestOverlay)
             is DriverHomeUiState.Idle -> ActivationContent(
                 isEnabled = true,
                 errorRes = state.errorRes,
@@ -200,7 +223,11 @@ private fun ActivationContent(
 }
 
 @Composable
-private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: () -> Unit) {
+private fun SearchingContent(
+    state: DriverHomeUiState.Searching,
+    onStopSearch: () -> Unit,
+    onRequestOverlay: () -> Unit,
+) {
     when (val phase = state.phase) {
         SearchPhase.FindingPosition -> {
             CircularProgressIndicator()
@@ -229,6 +256,24 @@ private fun SearchingContent(state: DriverHomeUiState.Searching, onStopSearch: (
             )
         }
         is SearchPhase.PartnerFound -> PartnerFoundContent(phase.partner)
+    }
+    if (!state.overlayGranted) {
+        Text(
+            text = stringResource(R.string.bubble_overlay_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(
+            onClick = onRequestOverlay,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DriverHomeTestTags.OVERLAY_PERMISSION),
+        ) {
+            Text(
+                text = stringResource(R.string.bubble_allow_overlay),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Button(
         onClick = onStopSearch,

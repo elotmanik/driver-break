@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="bubble_group" type="id" />
+    <item name="bubble_accept" type="id" />
+    <item name="bubble_decline" type="id" />
+    <item name="bubble_icon" type="id" />
+    <item name="bubble_details" type="id" />
+</resources>

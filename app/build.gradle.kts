@@ -81,6 +81,16 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    sourceSets {
+        // The stack-list parser is pure Kotlin. Unit tests and instrumented tests share it.
+        named("test") {
+            kotlin.srcDir("src/sharedTest/kotlin")
+        }
+        named("androidTest") {
+            kotlin.srcDir("src/sharedTest/kotlin")
+        }
+    }
 }
 
 kotlin {

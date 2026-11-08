@@ -43,7 +43,7 @@ Security rules are not the only check: Cloud Functions verify the caller's ident
 
 - Request only what a feature needs, when the driver uses that feature, and explain why.
 - Prefer foreground location. Do not request background location unless the lead developer has approved it.
-- The expected permissions are location, microphone, camera for merchant scanning, and display over other apps.
+- The expected permissions are location, microphone, camera for merchant scanning, and display over other apps. While the bubble is up the app also holds the normal foreground-service permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `FOREGROUND_SERVICE_SPECIAL_USE`. The location type keeps those fixes a foreground session, shown by the bubble notification. `ACCESS_BACKGROUND_LOCATION` is not requested.
 - Justify any new permission in the pull request.
 - The microphone (`RECORD_AUDIO`) is asked when the driver starts a search, in the same dialog as location when that is missing too, and at most once per session so a refusal is not asked again on every tap. It is used only while an offer waits for "oui" or "non". What the recognizer hears is matched against those answers and is not stored, logged or sent by the app. Denying it leaves the ✓ and ✗ buttons.
 

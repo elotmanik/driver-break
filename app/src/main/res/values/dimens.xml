@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Touch targets on the bubble. 48dp is the minimum. -->
+    <dimen name="bubble_button_size">48dp</dimen>
+    <dimen name="bubble_icon_size">64dp</dimen>
+    <dimen name="bubble_gap">4dp</dimen>
+    <dimen name="bubble_details_max_width">220dp</dimen>
+</resources>

@@ -47,7 +47,8 @@ class FusedLocationTracker(context: Context) : LocationTracker {
         val locationCallback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val location = result.lastLocation ?: return
-                trySend(LocationUpdate.Position(location.latitude, location.longitude))
+                val speed = if (location.hasSpeed()) location.speed else null
+                trySend(LocationUpdate.Position(location.latitude, location.longitude, speed))
             }
         }
         val modeReceiver = object : BroadcastReceiver() {

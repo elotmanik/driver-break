@@ -40,6 +40,17 @@
     <string name="driver_partner_offer">Offre : %1$s</string>
     <string name="driver_partner_parking">Stationnement : %1$s</string>
     <string name="driver_stop_search">Arrêter la recherche</string>
+    <string name="bubble_allow_overlay">Afficher par-dessus les autres applications</string>
+    <string name="bubble_overlay_hint">Pour garder la bulle au-dessus de Waze ou Google Maps, autorisez l\'affichage par-dessus les autres applications.</string>
+    <string name="bubble_accept">Accepter l\'offre</string>
+    <string name="bubble_decline">Refuser l\'offre</string>
+    <string name="bubble_accept_mark">✓</string>
+    <string name="bubble_decline_mark">✗</string>
+    <string name="bubble_icon">Bulle Driver Break</string>
+    <string name="bubble_icon_mark">D</string>
+    <string name="bubble_notification_channel">Bulle de navigation</string>
+    <string name="bubble_notification_title">Recherche d\'un restaurant</string>
+    <string name="bubble_notification_text">La bulle reste affichée par-dessus la navigation.</string>
 
     <!-- Navigation app, chosen on the driver home -->
     <string name="navigation_app_title">Application de navigation</string>

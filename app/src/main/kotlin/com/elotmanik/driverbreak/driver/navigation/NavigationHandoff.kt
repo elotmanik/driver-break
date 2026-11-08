@@ -23,6 +23,13 @@ enum class RouteStart {
  */
 interface NavigationHandoff {
     suspend fun startRoute(destination: NavigationDestination): RouteStart
+
+    companion object {
+        /** Opens nothing, for screens and tests that do not reach the hand-off. */
+        val NONE = object : NavigationHandoff {
+            override suspend fun startRoute(destination: NavigationDestination) = RouteStart.NO_NAVIGATION_APP
+        }
+    }
 }
 
 /**

@@ -8,6 +8,13 @@ import com.elotmanik.driverbreak.core.data.AppError
 import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.core.ui.appViewModelFactory
 import com.elotmanik.driverbreak.core.ui.messageRes
+import com.elotmanik.driverbreak.driver.bubble.BubbleModel
+import com.elotmanik.driverbreak.driver.bubble.BubbleOverlay
+import com.elotmanik.driverbreak.driver.bubble.CarMotion
+import com.elotmanik.driverbreak.driver.bubble.OfferAnswer
+import com.elotmanik.driverbreak.driver.bubble.OfferAnswerListener
+import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
+import com.elotmanik.driverbreak.driver.bubble.toBubblePartner
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
@@ -43,7 +50,10 @@ sealed interface DriverHomeUiState {
         val microphone: Boolean = false,
     ) : DriverHomeUiState
 
-    data class Searching(val phase: SearchPhase = SearchPhase.FindingPosition) : DriverHomeUiState
+    data class Searching(
+        val phase: SearchPhase = SearchPhase.FindingPosition,
+        val overlayGranted: Boolean = false,
+    ) : DriverHomeUiState
 }
 
 /** What the search is doing while the driver is looking for food. */
@@ -83,15 +93,18 @@ private fun PartnerMatch.toDestination() = NavigationDestination(name, latitude,
  * partner search, and the hand-off to navigation once the driver accepts.
  *
  * Location is collected only while the state is [DriverHomeUiState.Searching]
- * and the screen is observing [uiState]. Leaving the screen, stopping the
- * search or ending the session stops the location request. The position is
- * passed to the partner search and is not stored.
+ * and either the screen is observing [uiState] or the bubble is allowed to
+ * draw over other apps. Stopping the search or ending the session stops the
+ * location request. The position is passed to the partner search and is not
+ * stored. Speed is used only to decide whether the bubble shows offer details.
  */
 class DriverHomeViewModel(
     private val locationTracker: LocationTracker,
     private val partnerSearchRepository: PartnerSearchRepository,
     private val voiceInput: VoiceInput,
-    private val navigationHandoff: NavigationHandoff,
+    private val overlayPermission: OverlayPermission = OverlayPermission.DENIED,
+    private val bubbleOverlay: BubbleOverlay = BubbleOverlay.NONE,
+    private val navigationHandoff: NavigationHandoff = NavigationHandoff.NONE,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -102,19 +115,34 @@ class DriverHomeViewModel(
     private var searchGeneration = 0
     private var lastQueriedLatitude: Double? = null
     private var lastQueriedLongitude: Double? = null
+    private var carStopped = false
+    private var answer: OfferAnswer? = null
+    private var answeredPartnerId: String? = null
 
     /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
     private var microphoneAsked = false
 
-    /** Partners the driver declined or let expire in this search, so they are not announced again. */
+    /** Partners the driver declined or let expire in this search, so they are not offered again. */
     private val answeredPartnerIds = mutableSetOf<String>()
     private var handoffJob: Job? = null
 
+    /** One instance, so [onCleared] can tell this listener from a newer ViewModel's. */
+    private val answers = OfferAnswerListener { accepted -> onOfferAnswer(accepted) }
+
     init {
+        bubbleOverlay.setAnswerListener(answers)
         viewModelScope.launch {
             // Only the count is collected, so this does not count as an observer of the state.
             _uiState.subscriptionCount.collect { syncTracking() }
         }
+        viewModelScope.launch {
+            bubbleOverlay.permissionLost.collect { refreshOverlayPermission() }
+        }
+    }
+
+    override fun onCleared() {
+        bubbleOverlay.release(answers)
+        super.onCleared()
     }
 
     fun onLookingForFood() {
@@ -126,7 +154,7 @@ class DriverHomeViewModel(
             if (needsLocation || needsMicrophone) {
                 DriverHomeUiState.AskingPermission(location = needsLocation, microphone = needsMicrophone)
             } else {
-                DriverHomeUiState.Searching()
+                currentSearching(SearchPhase.FindingPosition)
             },
         )
     }
@@ -141,20 +169,49 @@ class DriverHomeViewModel(
     fun onPermissionResult(granted: Boolean) {
         val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
         val canSearch = !state.location || granted
-        setState(if (canSearch) DriverHomeUiState.Searching() else permissionDenied())
+        setState(if (canSearch) currentSearching(SearchPhase.FindingPosition) else permissionDenied())
     }
 
     fun onStopSearch() {
         setState(DriverHomeUiState.Idle())
     }
 
+    /** Called when the driver returns from the system overlay screen, and on resume. */
+    fun refreshOverlayPermission() {
+        val searching = _uiState.value as? DriverHomeUiState.Searching ?: return
+        val granted = overlayPermission.canDrawOverlays()
+        if (searching.overlayGranted == granted) {
+            publishBubble()
+            return
+        }
+        setState(searching.copy(overlayGranted = granted))
+    }
+
+    /** ✓ or ✗ on the bubble, for the partner it shows. Same outcome as the voice prompt. */
+    fun onOfferAnswer(accepted: Boolean) {
+        val partner = currentPartner() ?: return
+        if (answeredPartnerId == partner.id && answer != null) return
+        if (accepted) accept(partner) else silence(partner.id)
+    }
+
     /**
-     * The driver said "oui" or tapped ✓. Ends the search, which stops the
-     * location request, and starts the route in the navigation app. The voice
-     * prompt and the floating bubble (#7) both answer through here.
+     * The driver said "oui" or tapped ✓ on the prompt. Ends the search, which
+     * stops the location request and removes the bubble, and starts the route
+     * in the navigation app.
      */
     fun onOfferAccepted(offer: VoiceOffer) {
-        val partner = partnerFor(offer) ?: return
+        val partner = currentPartner()?.takeIf { it.id == offer.restaurantId } ?: return
+        accept(partner)
+    }
+
+    /** The driver said "non" or tapped ✗ on the prompt. The partner stays on screen, silent. */
+    fun onOfferDeclined(offer: VoiceOffer) = silence(offer.restaurantId)
+
+    /** Nobody answered in time. The partner stays on screen, silent. */
+    fun onOfferDismissed(offer: VoiceOffer) = silence(offer.restaurantId)
+
+    /** The voice prompt and the bubble both end up here, so a route starts once. */
+    private fun accept(partner: PartnerMatch) {
         if (handoffJob?.isActive == true) return
         val searchEnded = DriverHomeUiState.Idle()
         setState(searchEnded)
@@ -172,30 +229,26 @@ class DriverHomeViewModel(
         }
     }
 
-    /** The driver said "non" or tapped ✗. The partner stays on screen, silent. */
-    fun onOfferDeclined(offer: VoiceOffer) = silence(offer)
-
-    /** Nobody answered in time. The partner stays on screen, silent. */
-    fun onOfferDismissed(offer: VoiceOffer) = silence(offer)
-
-    private fun silence(offer: VoiceOffer) {
-        answeredPartnerIds += offer.restaurantId
-        val found = foundPhase() ?: return
-        if (found.partner.id == offer.restaurantId) {
-            setState(DriverHomeUiState.Searching(found.copy(offer = null)))
-        }
+    /** Declined or expired: the prompt goes quiet and the bubble hides its buttons and details. */
+    private fun silence(partnerId: String) {
+        answeredPartnerIds += partnerId
+        val searching = _uiState.value as? DriverHomeUiState.Searching ?: return
+        val found = searching.phase as? SearchPhase.PartnerFound ?: return
+        if (found.partner.id != partnerId) return
+        answeredPartnerId = partnerId
+        answer = OfferAnswer.Declined
+        setState(searching.copy(phase = found.copy(offer = null)))
     }
-
-    private fun foundPhase(): SearchPhase.PartnerFound? =
-        (_uiState.value as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound
-
-    /** The partner on screen, if it is still the one [offer] announced. */
-    private fun partnerFor(offer: VoiceOffer): PartnerMatch? =
-        foundPhase()?.partner?.takeIf { it.id == offer.restaurantId }
 
     private fun onLocation(update: LocationUpdate) {
         when (update) {
-            is LocationUpdate.Position -> searchFrom(update.latitude, update.longitude)
+            is LocationUpdate.Position -> {
+                val stopped = CarMotion.isStopped(update.speedMetersPerSecond)
+                val motionChanged = stopped != carStopped
+                carStopped = stopped
+                if (motionChanged) publishBubble()
+                searchFrom(update.latitude, update.longitude)
+            }
             LocationUpdate.Unavailable -> setState(DriverHomeUiState.Idle(errorRes = R.string.error_location_unavailable))
             LocationUpdate.PermissionMissing -> setState(permissionDenied())
         }
@@ -211,7 +264,7 @@ class DriverHomeViewModel(
         // The first fix shows the spinner. A result already on screen stays
         // there until the next query finishes, so a 50 m move does not flicker.
         if (phase is SearchPhase.FindingPosition || phase is SearchPhase.Querying) {
-            setState(DriverHomeUiState.Searching(SearchPhase.Querying))
+            setState(currentSearching(SearchPhase.Querying))
         }
         searchJob = viewModelScope.launch {
             val outcome = partnerSearchRepository.findNearestPartner(latitude, longitude)
@@ -224,9 +277,13 @@ class DriverHomeViewModel(
         if (_uiState.value !is DriverHomeUiState.Searching) return
         when (outcome) {
             is Outcome.Success -> {
-                val phase = outcome.value?.let { SearchPhase.PartnerFound(it, offerFor(it)) }
-                    ?: SearchPhase.NoPartnerInRange
-                setState(DriverHomeUiState.Searching(phase))
+                val found = outcome.value
+                if (found != null && found.id != answeredPartnerId) {
+                    answeredPartnerId = null
+                    answer = null
+                }
+                val phase = found?.let { SearchPhase.PartnerFound(it, offerFor(it)) } ?: SearchPhase.NoPartnerInRange
+                setState(currentSearching(phase))
             }
             is Outcome.Failure -> {
                 if (outcome.error == AppError.CANCELLED) return
@@ -238,7 +295,7 @@ class DriverHomeViewModel(
 
     private fun offerFor(partner: PartnerMatch): VoiceOffer? {
         if (partner.id in answeredPartnerIds) return null
-        val announced = foundPhase()?.offer
+        val announced = ((_uiState.value as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound)?.offer
         return if (announced?.restaurantId == partner.id) announced else partner.toVoiceOffer()
     }
 
@@ -254,9 +311,14 @@ class DriverHomeViewModel(
         syncTracking()
     }
 
-    /** Runs one location request exactly while a search is on and the screen observes it. */
+    /**
+     * One location request while a search is on and something still needs it:
+     * the driver home on screen, or the bubble over another app.
+     */
     private fun syncTracking() {
-        val shouldTrack = _uiState.value is DriverHomeUiState.Searching && _uiState.subscriptionCount.value > 0
+        val searching = _uiState.value is DriverHomeUiState.Searching
+        val screenWatching = _uiState.subscriptionCount.value > 0
+        val shouldTrack = searching && (screenWatching || bubbleKeepsSearchAlive())
         if (!shouldTrack) {
             trackingJob?.cancel()
             trackingJob = null
@@ -264,7 +326,7 @@ class DriverHomeViewModel(
         } else if (trackingJob?.isActive != true) {
             // A position from before the request started may be stale: the car has moved.
             abandonSearch()
-            _uiState.value = DriverHomeUiState.Searching()
+            _uiState.value = currentSearching(SearchPhase.FindingPosition)
             // Lazy, so an update delivered right at the start can already cancel this job.
             val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
                 locationTracker.updates().collect(::onLocation)
@@ -272,6 +334,42 @@ class DriverHomeViewModel(
             trackingJob = job
             job.start()
         }
+        publishBubble()
+    }
+
+    /** The bubble is what keeps the search running once the driver opens a navigation app. */
+    private fun bubbleKeepsSearchAlive(): Boolean =
+        (_uiState.value as? DriverHomeUiState.Searching)?.overlayGranted == true
+
+    private fun currentSearching(phase: SearchPhase) = DriverHomeUiState.Searching(
+        phase = phase,
+        overlayGranted = overlayPermission.canDrawOverlays(),
+    )
+
+    private fun currentPartner(): PartnerMatch? =
+        ((_uiState.value as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound)?.partner
+
+    private fun publishBubble() {
+        val searching = _uiState.value as? DriverHomeUiState.Searching
+        val partner = (searching?.phase as? SearchPhase.PartnerFound)?.partner
+        if (searching == null || !searching.overlayGranted) {
+            bubbleOverlay.update(BubbleModel.inactive())
+            return
+        }
+        if (partner != null && partner.id != answeredPartnerId) {
+            // A partner declined earlier in this search comes back silent, as on the prompt.
+            val declinedBefore = partner.id in answeredPartnerIds
+            answeredPartnerId = if (declinedBefore) partner.id else null
+            answer = if (declinedBefore) OfferAnswer.Declined else null
+        }
+        bubbleOverlay.update(
+            BubbleModel(
+                active = true,
+                partner = partner?.toBubblePartner(),
+                carStopped = carStopped,
+                answer = if (partner == null) null else answer,
+            ),
+        )
     }
 
     /** Drops an in-flight query so its result cannot replace a newer state. */
@@ -281,6 +379,9 @@ class DriverHomeViewModel(
         searchJob = null
         lastQueriedLatitude = null
         lastQueriedLongitude = null
+        carStopped = false
+        answer = null
+        answeredPartnerId = null
     }
 
     private fun permissionDenied() = DriverHomeUiState.Idle(
@@ -290,7 +391,14 @@ class DriverHomeViewModel(
 
     companion object {
         val Factory = appViewModelFactory {
-            DriverHomeViewModel(it.locationTracker, it.partnerSearchRepository, it.voiceInput, it.navigationHandoff)
+            DriverHomeViewModel(
+                it.locationTracker,
+                it.partnerSearchRepository,
+                it.voiceInput,
+                it.overlayPermission,
+                it.bubbleOverlay,
+                it.navigationHandoff,
+            )
         }
     }
 }

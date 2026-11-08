@@ -38,7 +38,7 @@ class DriverHomeViewModelTest {
     /** Lazy: viewModelScope needs the main dispatcher that the rule sets before each test. */
     private val voiceInput = FakeVoiceInput()
     private val handoff = FakeNavigationHandoff()
-    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput, handoff) }
+    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = handoff) }
 
     /** Observes the state as the screen does. */
     private fun TestScope.observe(): Job =
@@ -420,7 +420,7 @@ class DriverHomeViewModelTest {
     fun aSecondAcceptWhileTheRouteStartsOpensItOnce() = runTest {
         val gate = CompletableDeferred<Unit>()
         val slowHandoff = FakeNavigationHandoff(gate = gate)
-        val viewModel = DriverHomeViewModel(tracker, partners, voiceInput, slowHandoff)
+        val viewModel = DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = slowHandoff)
         partners.handler = { _, _ -> Outcome.Success(partner("marco")) }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         viewModel.onLookingForFood()

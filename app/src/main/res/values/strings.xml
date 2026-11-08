@@ -63,5 +63,8 @@
     <string name="error_invalid_profile">Votre profil est incomplet. Déconnectez-vous, puis contactez l\'équipe Driver Break.</string>
     <string name="error_location_permission">Autorisez la position exacte pour trouver un restaurant près de vous.</string>
     <string name="error_location_unavailable">Activez la localisation de votre téléphone, puis réessayez.</string>
+    <string name="error_qr_not_found">Ce code est inconnu ou a été régénéré. Demandez au chauffeur d\'afficher son code QR actuel.</string>
+    <string name="error_qr_invalid">Ce n\'est pas un code Driver Break. Scannez le code QR affiché dans l\'application du chauffeur.</string>
+    <string name="error_restaurant_not_validated">Votre restaurant n\'est pas encore validé. Réessayez une fois la validation terminée.</string>
     <string name="error_unknown">Une erreur est survenue. Réessayez dans un instant.</string>
 </resources>

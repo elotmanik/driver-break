@@ -42,8 +42,15 @@ class FunctionsErrorMappingTest {
         assertEquals(R.string.error_unknown, AppError.UNKNOWN.messageRes())
     }
 
+    @Test
+    fun unavailableStillMapsToNetwork() {
+        assertEquals(AppError.NETWORK, functionsError(FirebaseFunctionsException.Code.UNAVAILABLE).toAppError())
+    }
+
     private fun functionsError(code: FirebaseFunctionsException.Code): FirebaseFunctionsException {
-        // The SDK constructor is internal. The JVM constructor is still public.
+        // Kotlin marks this constructor internal, so app code cannot call it.
+        // Reflection uses the JVM constructor. An SDK upgrade that changes that
+        // signature will break this helper.
         val constructor: Constructor<*> = FirebaseFunctionsException::class.java.getDeclaredConstructor(
             String::class.java,
             FirebaseFunctionsException.Code::class.java,

@@ -63,7 +63,11 @@ All tests run automatically on every pull request, and a pull request cannot be 
 
 CI runs the instrumented tests on two emulators, Google APIs images with Play services: API 30, close to `minSdk` 26, and API 37, the newest Android. Run them locally on an emulator at either level.
 
-`FusedLocationTrackerTest` and `DriverHomeFlowTest.turningLocationOffEndsTheSearchAndTheDriverCanRetry` were run on Google APIs emulators at API 26 and API 30. Both passed. The tracker still registers its receiver for `LocationManager.MODE_CHANGED_ACTION` with `ContextCompat.RECEIVER_NOT_EXPORTED`. On API 26 that flag is an app signature permission, and the system broadcast still arrived. Below API 29 the tests turn location on and off with `settings`, because `cmd location` is not implemented there. Below API 28 they grant the location permission with `pm grant`, because `UiAutomation.grantRuntimePermission` was added in API 28. The tests enable GPS only on those versions: turning on the network provider makes Play services on API 26 cover the app with a consent dialog.
+`FusedLocationTrackerTest` and `DriverHomeFlowTest.turningLocationOffEndsTheSearchAndTheDriverCanRetry` were run on Google APIs emulators at API 26 and API 30 only. Both passed. API 27, 28, 29 and 31–36 were not run. CI runs the full instrumented suite on API 30 and API 37, and does not run it on API 26, so a break in the API 26 harness is not caught there.
+
+The tracker still registers its receiver for `LocationManager.MODE_CHANGED_ACTION` with `ContextCompat.RECEIVER_NOT_EXPORTED`. On the API 26 run that flag is an app signature permission, and the system broadcast still arrived.
+
+Below API 29 the harness turns location on and off with `settings`, because `cmd location` is not implemented before API 29. That path was run on API 26 only. It was not run on API 27 or 28. Below API 28 the harness grants the location permission with `pm grant`, because `UiAutomation.grantRuntimePermission` was added in API 28. GPS only is deliberate on that path: turning on the network provider makes Play services on the API 26 image cover the app with a consent dialog. API 29 and above keep `cmd location set-location-enabled`, which was run on API 30.
 
 Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which crashes every test on API 37 because `InputManager.getInstance` was removed, so `gradle/libs.versions.toml` declares a newer version.
 

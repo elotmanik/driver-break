@@ -15,7 +15,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.elotmanik.driverbreak.BuildConfig
 import com.elotmanik.driverbreak.MainActivity
-import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
@@ -43,7 +42,7 @@ import java.util.UUID
 /**
  * The full journey across apps, with UI Automator: the driver picks a
  * navigation app, finds a partner against the Firestore emulator, taps ✓, and
- * the route to that restaurant opens in the chosen app.
+ * UI Automator checks that the route to that restaurant opened in the chosen app.
  *
  * The navigation app is [FakeNavigationActivity], which the test APK declares
  * for `geo:` places. To Android it is another app, like Waze or Google Maps.
@@ -105,10 +104,11 @@ class NavigationHandoffJourneyTest {
                 composeRule.onAllNodes(hasTestTag(VoiceOfferTestTags.ACCEPT)).fetchSemanticsNodes().isNotEmpty()
             }
 
-            // The driver taps ✓, as they would on the bubble over a navigation app.
-            val accept = device.wait(Until.findObject(By.desc(acceptDescription())), EmulatorTestSupport.TIMEOUT_MILLIS)
-            assertNotNull("The ✓ button is not on screen", accept)
-            accept.click()
+            // The driver taps ✓. Compose clicks the button itself: UI Automator only
+            // sees its description node, which is not the clickable one (CI run 42526657680).
+            composeRule.onNodeWithTag(VoiceOfferTestTags.ACCEPT).performScrollTo().performClick()
+
+            // From here the journey leaves the app, so UI Automator follows it.
 
             val route = device.wait(
                 Until.findObject(By.pkg(navigationPackage).desc(FakeNavigationActivity.ROUTE_DESCRIPTION)),
@@ -119,9 +119,6 @@ class NavigationHandoffJourneyTest {
             assertEquals("geo:$point?q=$point(Chez%20Marco)", route.text)
         }
     }
-
-    private fun acceptDescription(): String =
-        instrumentation.targetContext.getString(R.string.voice_offer_accept)
 
     /** Returns to the app, so the next test does not start under the fake navigation app. */
     private fun leaveFakeNavigationApp() {

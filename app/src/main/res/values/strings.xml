@@ -31,6 +31,7 @@
     <!-- Driver home -->
     <string name="driver_looking_for_food">Je cherche à manger</string>
     <string name="driver_location_hint">Votre position n\'est utilisée qu\'après avoir appuyé sur ce bouton, pour trouver un restaurant proche. Elle n\'est pas enregistrée.</string>
+    <string name="driver_microphone_hint">Le micro sert seulement à entendre « oui » ou « non » quand une offre est annoncée. Sans lui, répondez avec les boutons.</string>
     <string name="driver_open_settings">Ouvrir les réglages</string>
     <string name="driver_finding_position">Recherche de votre position…</string>
     <string name="driver_searching_partner">Recherche d\'un restaurant partenaire…</string>
@@ -39,6 +40,20 @@
     <string name="driver_partner_offer">Offre : %1$s</string>
     <string name="driver_partner_parking">Stationnement : %1$s</string>
     <string name="driver_stop_search">Arrêter la recherche</string>
+
+    <!-- Voice offer: spoken in French, short. Parking wording stays honest. -->
+    <string name="voice_announcement">%1$s. Voulez-vous y aller ?</string>
+    <plurals name="voice_announcement_distance">
+        <item quantity="one">à %1$d mètre</item>
+        <item quantity="many">à %1$d mètres</item>
+        <item quantity="other">à %1$d mètres</item>
+    </plurals>
+    <string name="voice_parking_honest_default">stationnement souvent disponible</string>
+    <string name="voice_offer_accept">Oui, y aller</string>
+    <string name="voice_offer_decline">Non merci</string>
+    <string name="voice_offer_accept_symbol" translatable="false">✓</string>
+    <string name="voice_offer_decline_symbol" translatable="false">✗</string>
+    <string name="voice_offer_listening">Dites « oui » ou « non »</string>
 
     <!-- Driver QR code -->
     <string name="qr_title">Mon code QR</string>

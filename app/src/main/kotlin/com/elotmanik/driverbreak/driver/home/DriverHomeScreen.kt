@@ -51,10 +51,16 @@ object DriverHomeTestTags {
     const val STOP_SEARCH = "driverHomeStopSearch"
 }
 
-/** Android asks for both, and lets the driver pick approximate or precise location. */
-private val LOCATION_PERMISSIONS = arrayOf(
+/**
+ * Android asks for both location permissions, and lets the driver pick approximate
+ * or precise location. The microphone is asked at the same time, so no dialog
+ * opens later while an offer is announced. Only location is required: without
+ * the microphone, the driver answers with the buttons.
+ */
+private val SEARCH_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
     Manifest.permission.ACCESS_COARSE_LOCATION,
+    Manifest.permission.RECORD_AUDIO,
 )
 
 @Composable
@@ -77,7 +83,7 @@ fun DriverHomeScreen(
     LaunchedEffect(needsPermissionRequest) {
         if (needsPermissionRequest) {
             viewModel.onPermissionRequestShown()
-            permissionLauncher.launch(LOCATION_PERMISSIONS)
+            permissionLauncher.launch(SEARCH_PERMISSIONS)
         }
     }
 
@@ -166,6 +172,11 @@ private fun ActivationContent(
     }
     Text(
         text = stringResource(R.string.driver_location_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        text = stringResource(R.string.driver_microphone_hint),
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )

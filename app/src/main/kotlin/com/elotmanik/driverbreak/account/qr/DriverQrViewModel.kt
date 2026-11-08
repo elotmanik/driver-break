@@ -111,9 +111,12 @@ class DriverQrViewModel(
                         } else {
                             cancelConfirmationWait()
                             _uiState.update { current ->
+                                val ready = current as? DriverQrUiState.Ready
                                 // Keep a pending regeneration spinner until the call returns.
-                                val regenerating = (current as? DriverQrUiState.Ready)?.isRegenerating == true && isIssuing
-                                DriverQrUiState.Ready(qrToken = token, isRegenerating = regenerating)
+                                val regenerating = ready?.isRegenerating == true && isIssuing
+                                // Keep a regenerate error while the same code is still shown.
+                                val errorRes = ready?.errorRes?.takeIf { ready.qrToken == token }
+                                DriverQrUiState.Ready(qrToken = token, isRegenerating = regenerating, errorRes = errorRes)
                             }
                         }
                     }

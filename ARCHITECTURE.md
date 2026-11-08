@@ -49,7 +49,8 @@ In `account/`:
 
 In `driver/`:
 
-- `home/`: the driver's landing screen, with the "I'm looking for food" button that starts the search.
+- `home/`: the driver's landing screen, with the "I'm looking for food" button that starts the search. Once a position arrives, the screen shows the nearest partner, or that none is in the 200 to 500 meter band.
+- `search/`: finds that partner. The Firestore query filters `validated == true`, `offerActive == true` and a `location.geohash` range (the composite index). The ranges cover the 500 meter radius; the 200 meter minimum and the exact distance are applied to those documents. The driver's position is not stored or logged. A fix that has not moved 50 meters does not start another query. Voice (#6) announces the result. The bubble (#7) is what stays on screen over other apps.
 - `location/`: `LocationTracker` and its Play services implementation, `FusedLocationTracker`. `updates()` is a cold flow: the device is asked for its location only while it is collected. `DriverHomeViewModel` collects it only during an activated search and while the screen is in the foreground, so the request stops when the search stops, the app leaves the foreground or the session ends. Turning location off or a failed request ends the flow with a terminal update, which ends the search. Losing the signal does not, because updates resume when it returns: `LocationAvailability` is a best guess, so it is not used to end a search. The bubble (#7) decides how the search continues over navigation apps.
 
 ## Cloud Functions

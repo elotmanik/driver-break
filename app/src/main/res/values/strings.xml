@@ -33,7 +33,11 @@
     <string name="driver_location_hint">Votre position n\'est utilisée qu\'après avoir appuyé sur ce bouton, pour trouver un restaurant proche. Elle n\'est pas enregistrée.</string>
     <string name="driver_open_settings">Ouvrir les réglages</string>
     <string name="driver_finding_position">Recherche de votre position…</string>
-    <string name="driver_position_found">Position trouvée. La recherche des restaurants arrive bientôt.</string>
+    <string name="driver_searching_partner">Recherche d\'un restaurant partenaire…</string>
+    <string name="driver_no_partner">Aucun partenaire entre 200 et 500 mètres pour le moment.</string>
+    <string name="driver_partner_name_distance">%1$s, à %2$d mètres</string>
+    <string name="driver_partner_offer">Offre : %1$s</string>
+    <string name="driver_partner_parking">Stationnement : %1$s</string>
     <string name="driver_stop_search">Arrêter la recherche</string>
 
     <!-- Driver QR code -->

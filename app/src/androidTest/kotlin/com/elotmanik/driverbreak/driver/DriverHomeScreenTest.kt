@@ -7,7 +7,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onNodeWithText
 import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
 import com.elotmanik.driverbreak.driver.home.DriverHomeContent
@@ -15,8 +18,11 @@ import com.elotmanik.driverbreak.driver.home.DriverHomeScreen
 import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
 import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
+import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.search.PartnerMatch
+import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onCompletion
@@ -38,7 +44,7 @@ class DriverHomeScreenTest {
     private val tracker = RecordingLocationTracker()
 
     private fun showScreen() {
-        val viewModel = DriverHomeViewModel(tracker)
+        val viewModel = DriverHomeViewModel(tracker, IdlePartnerSearch())
         composeRule.setContent {
             DriverBreakTheme {
                 DriverHomeScreen(onShowQr = {}, onSignOut = {}, viewModel = viewModel)
@@ -69,8 +75,36 @@ class DriverHomeScreenTest {
         tracker.send(LocationUpdate.Position(48.85, 2.35))
 
         composeRule.waitUntil {
-            composeRule.onAllNodesWithTag(DriverHomeTestTags.POSITION_FOUND).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag(DriverHomeTestTags.NO_PARTNER).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun aFoundPartnerShowsTheNameDistanceOfferAndParking() {
+        val partner = PartnerMatch(
+            id = "marco",
+            name = "Chez Marco",
+            distanceMeters = 300,
+            offerText = "sandwich et boisson à 7 euros",
+            parkingInfo = "stationnement souvent disponible",
+        )
+        composeRule.setContent {
+            DriverBreakTheme {
+                DriverHomeContent(
+                    state = DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)),
+                    onLookingForFood = {},
+                    onStopSearch = {},
+                    onOpenSettings = {},
+                    onShowQr = {},
+                    onSignOut = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(DriverHomeTestTags.PARTNER_FOUND).assertTextContains("Chez Marco", substring = true)
+        composeRule.onNodeWithTag(DriverHomeTestTags.PARTNER_FOUND).assertTextContains("300", substring = true)
+        composeRule.onNodeWithText("sandwich et boisson à 7 euros", substring = true).assertExists()
+        composeRule.onNodeWithText("stationnement souvent disponible", substring = true).assertExists()
     }
 
     @Test
@@ -139,5 +173,10 @@ class DriverHomeScreenTest {
         fun send(update: LocationUpdate) {
             updates.tryEmit(update)
         }
+    }
+
+    private class IdlePartnerSearch : PartnerSearchRepository {
+        override suspend fun findNearestPartner(latitude: Double, longitude: Double): Outcome<PartnerMatch?> =
+            Outcome.Success(null)
     }
 }

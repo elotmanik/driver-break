@@ -1,11 +1,18 @@
 package com.elotmanik.driverbreak.driver
 
 import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.data.AppError
+import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
+import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.driver.search.PartnerMatch
+import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeLocationTracker
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -23,8 +30,9 @@ class DriverHomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val tracker = FakeLocationTracker()
+    private val partners = FakePartnerSearchRepository()
     /** Lazy: viewModelScope needs the main dispatcher that the rule sets before each test. */
-    private val vm by lazy { DriverHomeViewModel(tracker) }
+    private val vm by lazy { DriverHomeViewModel(tracker, partners) }
 
     /** Observes the state as the screen does. */
     private fun TestScope.observe(): Job =
@@ -44,18 +52,21 @@ class DriverHomeViewModelTest {
 
         vm.onLookingForFood()
 
-        assertEquals(DriverHomeUiState.Searching(hasPosition = false), vm.uiState.value)
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
         assertEquals(1, tracker.activeCount)
+        assertEquals(0, partners.requests.size)
     }
 
     @Test
-    fun receivingAPositionIsShownInTheState() = runTest {
+    fun aPositionWithNoPartnerInRangeIsShown() = runTest {
         observe()
         vm.onLookingForFood()
 
         tracker.send(LocationUpdate.Position(48.85, 2.35))
 
-        assertEquals(DriverHomeUiState.Searching(hasPosition = true), vm.uiState.value)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
+        assertEquals(listOf(48.85 to 2.35), partners.requests)
+        assertEquals(1, tracker.activeCount)
     }
 
     @Test
@@ -179,9 +190,10 @@ class DriverHomeViewModelTest {
         tracker.send(LocationUpdate.Position(48.85, 2.35))
         tracker.send(LocationUpdate.Position(48.86, 2.36))
 
-        assertEquals(DriverHomeUiState.Searching(hasPosition = true), vm.uiState.value)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
         assertEquals(1, tracker.startCount)
         assertEquals(1, tracker.activeCount)
+        assertEquals(2, partners.requests.size)
     }
 
     @Test
@@ -193,7 +205,7 @@ class DriverHomeViewModelTest {
 
         observe()
 
-        assertEquals(DriverHomeUiState.Searching(hasPosition = false), vm.uiState.value)
+        assertEquals(DriverHomeUiState.Searching(), vm.uiState.value)
         assertEquals(2, tracker.startCount)
     }
 
@@ -243,5 +255,124 @@ class DriverHomeViewModelTest {
             vm.uiState.value,
         )
         assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun thePartnerFromTheSearchIsShown() = runTest {
+        val partner = partner("marco")
+        partners.handler = { _, _ -> Outcome.Success(partner) }
+        observe()
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun aSearchFailureEndsTheSearchWithAMessage() = runTest {
+        partners.handler = { _, _ -> Outcome.Failure(AppError.NETWORK) }
+        observe()
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_network), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun aSmallMovementDoesNotSearchAgain() = runTest {
+        val partner = partner("marco")
+        partners.handler = { _, _ -> Outcome.Success(partner) }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        val nearby = Geo.offset(48.85, 2.35, northMeters = 10.0, eastMeters = 0.0)
+
+        tracker.send(LocationUpdate.Position(nearby.first, nearby.second))
+
+        assertEquals(1, partners.requests.size)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+    }
+
+    @Test
+    fun aLargeMovementSearchesAgain() = runTest {
+        val first = partner("marco")
+        val second = partner("leo")
+        partners.handler = { _, _ ->
+            Outcome.Success(if (partners.requests.size == 1) first else second)
+        }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(2, partners.requests.size)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(second)), vm.uiState.value)
+    }
+
+    @Test
+    fun aLaterSearchKeepsTheEmptyResultUntilItFinishes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val partner = partner("marco")
+        partners.handler = { _, _ ->
+            if (partners.requests.size == 1) {
+                Outcome.Success(null)
+            } else {
+                gate.await()
+                Outcome.Success(partner)
+            }
+        }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
+        gate.complete(Unit)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+    }
+
+    @Test
+    fun stoppingDropsAnInFlightResult() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        partners.handler = { _, _ ->
+            gate.await()
+            Outcome.Success(partner("marco"))
+        }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.Querying), vm.uiState.value)
+
+        vm.onStopSearch()
+        gate.complete(Unit)
+
+        assertEquals(DriverHomeUiState.Idle(), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    private fun partner(id: String) = PartnerMatch(
+        id = id,
+        name = id,
+        distanceMeters = 300,
+        offerText = "sandwich",
+        parkingInfo = "stationnement souvent disponible",
+    )
+
+    private class FakePartnerSearchRepository : PartnerSearchRepository {
+        val requests = mutableListOf<Pair<Double, Double>>()
+        var handler: suspend (Double, Double) -> Outcome<PartnerMatch?> = { _, _ -> Outcome.Success(null) }
+
+        override suspend fun findNearestPartner(latitude: Double, longitude: Double): Outcome<PartnerMatch?> {
+            requests += latitude to longitude
+            return handler(latitude, longitude)
+        }
     }
 }

@@ -16,5 +16,6 @@ fun AppError.messageRes(): Int? = when (this) {
     AppError.NETWORK -> R.string.error_network
     AppError.PERMISSION_DENIED -> R.string.error_permission_denied
     AppError.INVALID_PROFILE -> R.string.error_invalid_profile
+    AppError.TOO_SOON -> R.string.error_too_soon
     AppError.UNKNOWN -> R.string.error_unknown
 }

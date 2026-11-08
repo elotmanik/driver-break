@@ -22,6 +22,8 @@ enum class AppError {
     NETWORK,
     PERMISSION_DENIED,
     INVALID_PROFILE,
+    /** The server refused because the same action was done too recently. */
+    TOO_SOON,
     UNKNOWN,
 }
 
@@ -92,6 +94,7 @@ fun Exception.toAppError(): AppError = when (this) {
         FirebaseFunctionsException.Code.UNAVAILABLE,
         FirebaseFunctionsException.Code.DEADLINE_EXCEEDED,
         -> AppError.NETWORK
+        FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> AppError.TOO_SOON
         else -> AppError.UNKNOWN
     }
     else -> AppError.UNKNOWN

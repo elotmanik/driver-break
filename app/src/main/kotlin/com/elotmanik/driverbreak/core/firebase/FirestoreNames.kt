@@ -18,6 +18,7 @@ object UserFields {
     const val NAME = "name"
     const val EMAIL = "email"
     const val QR_TOKEN = "qrToken"
+    const val QR_TOKEN_ISSUED_AT = "qrTokenIssuedAt"
     const val CREATED_AT = "createdAt"
 }
 

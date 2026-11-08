@@ -14,6 +14,7 @@ export const UserFields = {
   NAME: 'name',
   EMAIL: 'email',
   QR_TOKEN: 'qrToken',
+  QR_TOKEN_ISSUED_AT: 'qrTokenIssuedAt',
   CREATED_AT: 'createdAt',
 } as const;
 

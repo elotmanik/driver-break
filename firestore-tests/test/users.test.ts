@@ -89,6 +89,13 @@ describe('users: a user creates their own profile as driver or merchant', () => 
     );
   });
 
+  test('userCannotCreateProfileWithQrTokenIssuedAt', async () => {
+    const db = firestoreAs(env, NEW_UID);
+    await assertFails(
+      setDoc(doc(db, 'users', NEW_UID), { ...newUserProfile(NEW_UID, 'driver'), qrTokenIssuedAt: new Date(2020, 0, 1) }),
+    );
+  });
+
   test('userCannotCreateProfileWithClientCreatedAt', async () => {
     const db = firestoreAs(env, NEW_UID);
     await assertFails(
@@ -173,6 +180,11 @@ describe('users: a user can only edit their own name and email', () => {
   test('userCannotWriteQrToken', async () => {
     const db = firestoreAs(env, DRIVER_UID);
     await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { qrToken: 'chosen-token' }));
+  });
+
+  test('userCannotWriteQrTokenIssuedAt', async () => {
+    const db = firestoreAs(env, DRIVER_UID);
+    await assertFails(updateDoc(doc(db, 'users', DRIVER_UID), { qrTokenIssuedAt: new Date(2020, 0, 1) }));
   });
 
   test('userCannotChangeCreatedAt', async () => {

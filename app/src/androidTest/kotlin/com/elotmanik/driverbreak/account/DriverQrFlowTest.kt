@@ -2,12 +2,15 @@ package com.elotmanik.driverbreak.account
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.elotmanik.driverbreak.MainActivity
+import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
 import com.elotmanik.driverbreak.account.qr.QrCodeContent
 import com.elotmanik.driverbreak.core.firebase.UserFields
@@ -92,6 +95,8 @@ class DriverQrFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             composeRule.openDriverQrCode()
             val firstToken = storedToken()
+            // As if the minimum interval between two tokens had passed.
+            EmulatorTestSupport.backdateQrTokenIssue(uid)
 
             composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()
 
@@ -102,6 +107,24 @@ class DriverQrFlowTest {
             // The code on screen must change too, not only the stored token.
             waitForDisplayedToken(secondToken)
             assertEquals(secondToken, displayedToken())
+        }
+    }
+
+    @Test
+    fun regeneratingRightAfterAnIssueAsksToWaitAndKeepsTheToken() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.openDriverQrCode()
+            val firstToken = storedToken()
+            waitForDisplayedToken(firstToken)
+
+            composeRule.onNodeWithTag(DriverQrTestTags.REGENERATE).performScrollTo().performClick()
+
+            val tooSoon = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.error_too_soon)
+            composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
+                composeRule.onAllNodesWithText(tooSoon).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(firstToken, storedToken())
+            assertEquals(firstToken, displayedToken())
         }
     }
 

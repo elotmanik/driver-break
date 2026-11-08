@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.elotmanik.driverbreak.BuildConfig
 import com.elotmanik.driverbreak.account.qr.DriverQrTestTags
+import com.elotmanik.driverbreak.core.firebase.FirebaseSetup
 import com.elotmanik.driverbreak.core.firebase.FirestoreCollections
 import com.elotmanik.driverbreak.core.firebase.UserFields
 import com.elotmanik.driverbreak.core.model.UserRole
@@ -18,6 +19,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import org.junit.Assume.assumeTrue
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -83,6 +86,37 @@ object EmulatorTestSupport {
             TimeUnit.MILLISECONDS,
         )
         return snapshot.get(field)
+    }
+
+    /**
+     * Sets the user's qrTokenIssuedAt to an old date, as if the minimum interval
+     * between two QR tokens had passed. The rules keep this field out of clients'
+     * reach, so this goes through the Firestore emulator's REST API as its owner,
+     * which bypasses the rules. Works only against the emulator.
+     */
+    fun backdateQrTokenIssue(uid: String) {
+        val field = UserFields.QR_TOKEN_ISSUED_AT
+        val url = URL(
+            "http://${BuildConfig.FIREBASE_EMULATOR_HOST}:${FirebaseSetup.FIRESTORE_EMULATOR_PORT}" +
+                "/v1/projects/${FirebaseSetup.DEMO_PROJECT_ID}/databases/(default)/documents/" +
+                "${FirestoreCollections.USERS}/$uid?updateMask.fieldPaths=$field&currentDocument.exists=true",
+        )
+        val body = """{"fields":{"$field":{"timestampValue":"2020-01-01T00:00:00Z"}}}"""
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "PATCH"
+            connection.doOutput = true
+            connection.connectTimeout = TIMEOUT_MILLIS.toInt()
+            connection.readTimeout = TIMEOUT_MILLIS.toInt()
+            connection.setRequestProperty("Authorization", "Bearer owner")
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toByteArray()) }
+            check(connection.responseCode == HttpURLConnection.HTTP_OK) {
+                "Could not backdate $field: HTTP ${connection.responseCode}"
+            }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /** Polls [condition] until it holds or the timeout passes. */

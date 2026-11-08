@@ -12,7 +12,7 @@ Access is denied by default. Each rule below has tests for both allowed and deni
 
 - A user can only read and edit their own profile.
 - A user chooses `driver` or `merchant` when creating their profile. The client can never set `admin` or change `role` afterwards.
-- The client can never write `qrToken`. Only Cloud Functions do.
+- The client can never write `qrToken` or `qrTokenIssuedAt`. Only Cloud Functions do.
 - A merchant can only edit their own restaurant and cannot change `validated`. A new restaurant always starts with `validated` set to false.
 - Drivers only see validated restaurants with an active offer.
 - Only the admin can validate a restaurant.
@@ -28,6 +28,8 @@ Security rules are not the only check: Cloud Functions verify the caller's ident
 - The token is generated with a cryptographically secure random source.
 - The token can be regenerated if it leaks, which invalidates the previous one.
 - Scan verification happens only in the Cloud Function.
+- `issueQrToken` issues at most one token per driver every 60 seconds. It stores the time of the last issue in `qrTokenIssuedAt` on the profile and rejects an earlier call with `resource-exhausted`, without changing the token. The check and the write run in one transaction, so concurrent calls cannot both pass. This stops a stolen session or a client bug in a loop from invalidating the driver's code over and over. A driver without a stored issue time, such as a new driver, always gets a token.
+- App Check is not enforced on the callable functions yet. It needs App Check set up in the app and debug tokens for the emulators, and is left for a separate issue.
 
 ## Location data (GDPR)
 

@@ -316,6 +316,30 @@ class DriverHomeViewModelTest {
     }
 
     @Test
+    fun aLaterSearchKeepsTheEmptyResultUntilItFinishes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val partner = partner("marco")
+        partners.handler = { _, _ ->
+            if (partners.requests.size == 1) {
+                Outcome.Success(null)
+            } else {
+                gate.await()
+                Outcome.Success(partner)
+            }
+        }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+
+        tracker.send(LocationUpdate.Position(moved.first, moved.second))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
+        gate.complete(Unit)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+    }
+
+    @Test
     fun stoppingDropsAnInFlightResult() = runTest {
         val gate = CompletableDeferred<Unit>()
         partners.handler = { _, _ ->

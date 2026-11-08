@@ -35,9 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.ui.ErrorText
-import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.core.ui.SignOutButton
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+import com.elotmanik.driverbreak.driver.search.PartnerMatch
 
 object DriverHomeTestTags {
     const val SCREEN = "driverHomeScreen"

@@ -117,8 +117,9 @@ class DriverHomeViewModel(
         lastQueriedLongitude = longitude
         val generation = ++searchGeneration
         searchJob?.cancel()
-        // Keep the current partner on screen while a later fix is checked.
-        if (phase !is SearchPhase.PartnerFound) {
+        // The first fix shows the spinner. A result already on screen stays
+        // there until the next query finishes, so a 50 m move does not flicker.
+        if (phase is SearchPhase.FindingPosition || phase is SearchPhase.Querying) {
             setState(DriverHomeUiState.Searching(SearchPhase.Querying))
         }
         searchJob = viewModelScope.launch {

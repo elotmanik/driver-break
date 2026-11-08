@@ -69,8 +69,17 @@ class NavigationRoutesTest {
     }
 
     @Test
-    fun severalAppsWithoutAChoiceUseTheSystemDefault() {
-        assertEquals(NavigationTarget.SystemDefault, resolveNavigationTarget(listOf(maps, waze), null))
+    fun severalAppsWithoutAChoiceOpenNothing() {
+        assertEquals(NavigationTarget.NotChosen, resolveNavigationTarget(listOf(maps, waze), null))
+    }
+
+    @Test
+    fun anUninstalledChoiceWithSeveralAppsLeftOpensNothing() {
+        val other = NavigationApp("org.example.nav", "Autre")
+        assertEquals(
+            NavigationTarget.NotChosen,
+            resolveNavigationTarget(listOf(maps, other), NavigationRoutes.WAZE_PACKAGE),
+        )
     }
 
     @Test

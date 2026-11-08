@@ -12,6 +12,9 @@ enum class RouteStart {
 
     /** No app on the phone could open the route. */
     NO_NAVIGATION_APP,
+
+    /** Several apps are installed and the driver has not chosen one. */
+    NO_CHOICE,
 }
 
 /**
@@ -35,23 +38,24 @@ class IntentNavigationHandoff(
 
     override suspend fun startRoute(destination: NavigationDestination): RouteStart {
         val target = resolveNavigationTarget(apps.installedApps(), apps.chosenPackage())
-        return withContext(Dispatchers.Main.immediate) {
-            val started = when (target) {
-                is NavigationTarget.App ->
+        return when (target) {
+            is NavigationTarget.App -> withContext(Dispatchers.Main.immediate) {
+                val started =
                     open(NavigationRoutes.routeUriFor(target.packageName, destination), target.packageName) ||
                         open(NavigationRoutes.geoUri(destination), target.packageName)
-                NavigationTarget.SystemDefault -> open(NavigationRoutes.geoUri(destination), packageName = null)
-                NavigationTarget.None -> false
+                if (started) RouteStart.STARTED else RouteStart.NO_NAVIGATION_APP
             }
-            if (started) RouteStart.STARTED else RouteStart.NO_NAVIGATION_APP
+            NavigationTarget.NotChosen -> RouteStart.NO_CHOICE
+            NavigationTarget.None -> RouteStart.NO_NAVIGATION_APP
         }
     }
 
-    private fun open(uri: String, packageName: String?): Boolean {
+    /** Always pinned to [packageName], so only the driver's app can open the route. */
+    private fun open(uri: String, packageName: String): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
             // Started from the application context, and the route belongs in the navigation app's own task.
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (packageName != null) intent.setPackage(packageName)
+            .setPackage(packageName)
         return try {
             appContext.startActivity(intent)
             true

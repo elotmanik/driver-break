@@ -24,8 +24,12 @@ sealed interface NavigationTarget {
     /** The app the driver chose, or the only one installed. */
     data class App(val packageName: String) : NavigationTarget
 
-    /** Several apps and no choice yet: Android opens its default, or asks once. */
-    data object SystemDefault : NavigationTarget
+    /**
+     * Several apps and no choice, or the chosen one was uninstalled. Nothing is
+     * opened: Android's default or chooser would not be the driver's choice,
+     * and a plain place would not start guidance.
+     */
+    data object NotChosen : NavigationTarget
 
     /** No app on the phone can guide the driver. */
     data object None : NavigationTarget
@@ -36,7 +40,7 @@ fun resolveNavigationTarget(installed: List<NavigationApp>, chosenPackage: Strin
     chosenPackage != null && installed.any { it.packageName == chosenPackage } -> NavigationTarget.App(chosenPackage)
     installed.size == 1 -> NavigationTarget.App(installed.single().packageName)
     installed.isEmpty() -> NavigationTarget.None
-    else -> NavigationTarget.SystemDefault
+    else -> NavigationTarget.NotChosen
 }
 
 /**

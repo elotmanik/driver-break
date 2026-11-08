@@ -159,10 +159,15 @@ class DriverHomeViewModel(
         val searchEnded = DriverHomeUiState.Idle()
         setState(searchEnded)
         handoffJob = viewModelScope.launch {
-            val result = navigationHandoff.startRoute(partner.toDestination())
+            val errorRes = when (navigationHandoff.startRoute(partner.toDestination())) {
+                RouteStart.STARTED -> null
+                RouteStart.NO_NAVIGATION_APP -> R.string.error_no_navigation_app
+                // The idle home shows the picker right under this message.
+                RouteStart.NO_CHOICE -> R.string.error_navigation_app_not_chosen
+            }
             // Only if the driver has not started something else meanwhile.
-            if (result == RouteStart.NO_NAVIGATION_APP && _uiState.value === searchEnded) {
-                setState(DriverHomeUiState.Idle(errorRes = R.string.error_no_navigation_app))
+            if (errorRes != null && _uiState.value === searchEnded) {
+                setState(DriverHomeUiState.Idle(errorRes = errorRes))
             }
         }
     }

@@ -395,6 +395,17 @@ class DriverHomeViewModelTest {
     }
 
     @Test
+    fun acceptingWithoutAChosenAppAsksToChooseOne() = runTest {
+        handoff.result = RouteStart.NO_CHOICE
+        val found = findPartner(partner("marco"))
+
+        vm.onOfferAccepted(requireNotNull(found.offer))
+
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_navigation_app_not_chosen), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
     fun acceptingAnOfferNoLongerOnScreenDoesNothing() = runTest {
         val found = findPartner(partner("marco"))
         vm.onStopSearch()

@@ -22,6 +22,9 @@ enum class AppError {
     NETWORK,
     PERMISSION_DENIED,
     INVALID_PROFILE,
+    QR_NOT_FOUND,
+    QR_INVALID,
+    RESTAURANT_NOT_VALIDATED,
     UNKNOWN,
 }
 
@@ -92,6 +95,11 @@ fun Exception.toAppError(): AppError = when (this) {
         FirebaseFunctionsException.Code.UNAVAILABLE,
         FirebaseFunctionsException.Code.DEADLINE_EXCEEDED,
         -> AppError.NETWORK
+        // scanDriverQr uses these three for cases the merchant can act on.
+        // A later callable that needs a different message must not reuse them.
+        FirebaseFunctionsException.Code.NOT_FOUND -> AppError.QR_NOT_FOUND
+        FirebaseFunctionsException.Code.INVALID_ARGUMENT -> AppError.QR_INVALID
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> AppError.RESTAURANT_NOT_VALIDATED
         else -> AppError.UNKNOWN
     }
     else -> AppError.UNKNOWN

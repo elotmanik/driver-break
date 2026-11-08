@@ -2,6 +2,9 @@ package com.elotmanik.driverbreak.driver
 
 import android.Manifest
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -94,6 +97,7 @@ class NavigationHandoffJourneyTest {
             // The driver picks the navigation app on the home screen, car stopped.
             composeRule.waitForTagOrFailOnError(NavigationAppTestTags.option(navigationPackage))
             composeRule.onNodeWithTag(NavigationAppTestTags.option(navigationPackage)).performScrollTo().performClick()
+            composeRule.onNodeWithTag(NavigationAppTestTags.option(navigationPackage)).assertIsSelected()
 
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performScrollTo().performClick()
             composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
@@ -108,17 +112,30 @@ class NavigationHandoffJourneyTest {
             // sees its description node, which is not the clickable one (CI run 42526657680).
             composeRule.onNodeWithTag(VoiceOfferTestTags.ACCEPT).performScrollTo().performClick()
 
-            // From here the journey leaves the app, so UI Automator follows it.
-
-            val route = device.wait(
-                Until.findObject(By.pkg(navigationPackage).desc(FakeNavigationActivity.ROUTE_DESCRIPTION)),
-                EmulatorTestSupport.TIMEOUT_MILLIS,
-            )
-            assertNotNull("The navigation app did not open", route)
+            // From here the journey leaves the app, so UI Automator follows it. The wait
+            // goes through the Compose rule, whose test dispatcher runs the app's main
+            // thread work, including the hand-off, only while the rule is polled.
+            val routeSelector = By.pkg(navigationPackage).desc(FakeNavigationActivity.ROUTE_DESCRIPTION)
+            try {
+                composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) { device.hasObject(routeSelector) }
+            } catch (e: ComposeTimeoutException) {
+                throw AssertionError("The navigation app did not open. On screen: ${screenError()}", e)
+            }
+            val route = device.findObject(routeSelector)
+            assertNotNull("The navigation app closed", route)
             val point = String.format(Locale.ROOT, "%.6f,%.6f", partner.latitude, partner.longitude)
             assertEquals("geo:$point?q=$point(Chez%20Marco)", route.text)
         }
     }
+
+    /** The app's error message, if the hand-off failed and the driver home shows one. */
+    private fun screenError(): String? = runCatching {
+        composeRule.onAllNodes(hasTestTag(CommonTestTags.ERROR_MESSAGE)).fetchSemanticsNodes()
+            .firstOrNull()
+            ?.config
+            ?.getOrElseNullable(SemanticsProperties.Text) { null }
+            ?.joinToString { it.text }
+    }.getOrNull()
 
     /** Returns to the app, so the next test does not start under the fake navigation app. */
     private fun leaveFakeNavigationApp() {

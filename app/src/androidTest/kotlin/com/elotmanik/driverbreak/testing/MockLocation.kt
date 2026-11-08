@@ -52,6 +52,11 @@ class MockLocation {
     fun setLocationEnabled(enabled: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             shell("cmd location set-location-enabled $enabled")
+            if (!enabled) {
+                // This returns only after Play services has had time to cover the
+                // app, so the caller does not look at Compose while that screen is up.
+                dismissLocationOffWarning()
+            }
             return
         }
         // API 26–28 have no `cmd location` shell command. The location service
@@ -76,13 +81,87 @@ class MockLocation {
         }
     }
 
+    /**
+     * Play services on API 37 starts [LOCATION_OFF_WARNING] when location is turned
+     * off while this app holds a request. That activity pauses the screen under test.
+     * Compose only sees a resumed hierarchy, so the next lookup throws
+     * "No compose hierarchies found" even though the driver screen did load.
+     * The warning is its own task. Removing that task leaves location off and
+     * brings this app back. `pm disable-user` cannot change this component.
+     */
+    private fun dismissLocationOffWarning() {
+        val deadline = SystemClock.uptimeMillis() + LOCATION_OFF_WARNING_WATCH_MILLIS
+        var removedWarning = false
+        while (SystemClock.uptimeMillis() < deadline) {
+            val taskId = locationOffWarningTaskId(shellOutput("am stack list"))
+            if (taskId != null) {
+                shell("am stack remove $taskId")
+                removedWarning = true
+            }
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+        }
+        if (removedWarning) {
+            waitUntilAppIsResumed()
+        }
+    }
+
+    private fun locationOffWarningTaskId(stackList: String): String? {
+        var rootTaskId: String? = null
+        var includesWarning = false
+        var includesApp = false
+        fun matchingRoot(): String? {
+            val taskId = if (includesWarning && !includesApp) rootTaskId else null
+            rootTaskId = null
+            includesWarning = false
+            includesApp = false
+            return taskId
+        }
+        for (line in stackList.lineSequence()) {
+            val root = ROOT_TASK_ID.find(line)
+            if (root != null) {
+                val found = matchingRoot()
+                if (found != null) return found
+                rootTaskId = root.groupValues[1]
+            } else if (rootTaskId != null) {
+                if (line.contains(LOCATION_OFF_WARNING)) includesWarning = true
+                if (line.contains(context.packageName)) includesApp = true
+            }
+        }
+        return matchingRoot()
+    }
+
+    private fun waitUntilAppIsResumed() {
+        val deadline = SystemClock.uptimeMillis() + EmulatorTestSupport.TIMEOUT_MILLIS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val top = shellOutput("dumpsys activity activities")
+                .lineSequence()
+                .firstOrNull { it.contains("topResumedActivity=") }
+            if (top != null && top.contains(context.packageName)) return
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+        }
+    }
+
     private fun shell(command: String) {
+        shellOutput(command)
+    }
+
+    private fun shellOutput(command: String): String {
         // Reading to the end waits for the command to finish.
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes() }
+        return ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.uiAutomation.executeShellCommand(command),
+        ).use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
     private fun <T> await(task: Task<T>) {
         Tasks.await(task, EmulatorTestSupport.TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+    }
+
+    private companion object {
+        const val LOCATION_OFF_WARNING =
+            "com.google.android.gms.location.settings.LocationOffWarningActivity"
+        /** Long enough for the warning started by the location-off command to show up. */
+        const val LOCATION_OFF_WARNING_WATCH_MILLIS = 2_000L
+        const val POLL_INTERVAL_MILLIS = 100L
+        val ROOT_TASK_ID = Regex("""RootTask id=(\d+)""")
     }
 }

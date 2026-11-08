@@ -69,6 +69,8 @@ The tracker still registers its receiver for `LocationManager.MODE_CHANGED_ACTIO
 
 Below API 29 the harness turns location on and off with `settings`, because `cmd location` is not implemented before API 29. That path was run on API 26 only. It was not run on API 27 or 28. Below API 28 the harness grants the location permission with `pm grant`, because `UiAutomation.grantRuntimePermission` was added in API 28. GPS only is deliberate on that path: turning on the network provider makes Play services on the API 26 image cover the app with a consent dialog. API 29 and above keep `cmd location set-location-enabled`, which was run on API 30.
 
+On API 37, Play services can start `LocationOffWarningActivity` in its own task when that command turns location off while the app holds a request. The activity pauses the driver screen. Compose then reports no hierarchy, which failed `DriverHomeFlowTest.turningLocationOffEndsTheSearchAndTheDriverCanRetry` in CI on API 37 (run 42507675032) while the same test passed on API 30. The shell user cannot disable that component. After turning location off, the harness watches `am stack list` for about two seconds and removes the warning's task if it appears, then waits until this app is resumed. `pm disable-user` was tried locally on API 37 and rejected with `SecurityException`.
+
 Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which crashes every test on API 37 because `InputManager.getInstance` was removed, so `gradle/libs.versions.toml` declares a newer version.
 
 ## Diagnosing instrumented test failures in CI

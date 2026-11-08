@@ -25,6 +25,8 @@ enum class AppError {
     QR_NOT_FOUND,
     QR_INVALID,
     RESTAURANT_NOT_VALIDATED,
+    /** The server refused because the same action was done too recently. */
+    TOO_SOON,
     UNKNOWN,
 }
 
@@ -100,6 +102,8 @@ fun Exception.toAppError(): AppError = when (this) {
         FirebaseFunctionsException.Code.NOT_FOUND -> AppError.QR_NOT_FOUND
         FirebaseFunctionsException.Code.INVALID_ARGUMENT -> AppError.QR_INVALID
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> AppError.RESTAURANT_NOT_VALIDATED
+        // issueQrToken uses this for its minimum interval between two tokens.
+        FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> AppError.TOO_SOON
         else -> AppError.UNKNOWN
     }
     else -> AppError.UNKNOWN

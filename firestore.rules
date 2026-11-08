@@ -59,7 +59,8 @@ service cloud.firestore {
       allow read: if isSelf(userId);
 
       // A user creates their own profile and picks driver or merchant.
-      // The client can never set admin, and never writes qrToken.
+      // The client can never set admin, and never writes qrToken or
+      // qrTokenIssuedAt.
       allow create: if isSelf(userId)
         && request.resource.data.keys().hasOnly(['uid', 'role', 'name', 'email', 'createdAt'])
         && request.resource.data.keys().hasAll(['uid', 'role', 'name', 'email', 'createdAt'])
@@ -68,8 +69,8 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && validUserProfileFields(request.resource.data);
 
-      // A user can only edit their own name and email. role, uid, qrToken
-      // and createdAt never change from the client.
+      // A user can only edit their own name and email. role, uid, qrToken,
+      // qrTokenIssuedAt and createdAt never change from the client.
       allow update: if isSelf(userId)
         && onlyChanges(['name', 'email'])
         && validUserProfileFields(request.resource.data);

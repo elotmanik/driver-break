@@ -82,6 +82,16 @@ class DriverQrViewModelTest {
     }
 
     @Test
+    fun regenerationRefusedAsTooSoonKeepsCurrentCodeAndAsksToWait() {
+        profiles.setProfile(driver("existing"))
+        tokens.failWith = Outcome.Failure(AppError.TOO_SOON)
+        val vm = viewModel()
+        vm.onRegenerate()
+
+        assertEquals(DriverQrUiState.Ready("existing", errorRes = R.string.error_too_soon), vm.uiState.value)
+    }
+
+    @Test
     fun regenerateErrorSurvivesASnapshotWithTheSameToken() {
         profiles.setProfile(driver("existing"))
         tokens.failWith = Outcome.Failure(AppError.NETWORK)

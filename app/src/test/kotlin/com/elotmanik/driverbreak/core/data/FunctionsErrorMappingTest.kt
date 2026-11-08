@@ -8,8 +8,8 @@ import org.junit.Test
 import java.lang.reflect.Constructor
 
 /**
- * scanDriverQr returns not-found, invalid-argument and failed-precondition on purpose.
- * Those codes need their own message. Anything still unknown keeps the generic message,
+ * scanDriverQr returns not-found, invalid-argument and failed-precondition on purpose,
+ * and issueQrToken returns resource-exhausted. Those codes need their own message. Anything still unknown keeps the generic message,
  * which is the only case that logs stack frames.
  */
 class FunctionsErrorMappingTest {
@@ -33,6 +33,12 @@ class FunctionsErrorMappingTest {
             functionsError(FirebaseFunctionsException.Code.FAILED_PRECONDITION).toAppError(),
         )
         assertEquals(R.string.error_restaurant_not_validated, AppError.RESTAURANT_NOT_VALIDATED.messageRes())
+    }
+
+    @Test
+    fun resourceExhaustedMapsToATokenIssuedTooSoon() {
+        assertEquals(AppError.TOO_SOON, functionsError(FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED).toAppError())
+        assertEquals(R.string.error_too_soon, AppError.TOO_SOON.messageRes())
     }
 
     @Test

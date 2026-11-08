@@ -1,5 +1,5 @@
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
-import { issueQrToken, newQrToken } from '../src/qrToken';
+import { issueQrToken, newQrToken, QR_TOKEN_MIN_INTERVAL_MILLIS } from '../src/qrToken';
 import { scanDriverQr } from '../src/scan';
 import { call, expectHttpsError } from './callable';
 import { clearFirestore, db } from './setup';
@@ -92,6 +92,10 @@ describe('scanDriverQr', () => {
 
   test('regeneratedTokenIsRejected', async () => {
     const oldToken = await driverToken();
+    // Past the minimum interval between two tokens, so the regeneration is accepted.
+    await db.collection('users').doc(DRIVER_UID).update({
+      qrTokenIssuedAt: Timestamp.fromMillis(Date.now() - QR_TOKEN_MIN_INTERVAL_MILLIS - 1_000),
+    });
     await driverToken();
 
     await expectHttpsError(

@@ -58,7 +58,7 @@ Callable functions in `europe-west1`, in `functions/src/`. The app calls them th
 
 | Function | Caller | Does |
 | --- | --- | --- |
-| `issueQrToken` | Driver | Writes a new random `qrToken` (32 bytes, base64url) to the caller's profile and returns it. The previous token stops working. |
+| `issueQrToken` | Driver | Writes a new random `qrToken` (32 bytes, base64url) to the caller's profile and returns it. The previous token stops working. Rejects a call within 60 seconds of the last one with `resource-exhausted` (see SECURITY.md). |
 | `scanDriverQr` | Merchant | Takes `{ qrToken, restaurantId }`. Checks the caller owns the restaurant and that it is validated, finds the driver holding the token, then creates the visit. Returns `{ visitId }`. |
 
 Both check the caller's role from their `users` profile. `scanDriverQr` rejects an unknown or regenerated token with `not-found`.
@@ -82,6 +82,7 @@ Document ID: the Firebase Authentication uid.
 | `name` | string | |
 | `email` | string | |
 | `qrToken` | string | Random token, drivers only. Written only by Cloud Functions |
+| `qrTokenIssuedAt` | timestamp | When `issueQrToken` last wrote `qrToken`, to limit rotations. Written only by Cloud Functions |
 | `createdAt` | timestamp | |
 
 ### `restaurants`
@@ -132,7 +133,7 @@ Read access, decided in #2:
 On top of the rules in [SECURITY.md](SECURITY.md), `firestore.rules` enforces:
 
 - Roles are read from the caller's `users` document. A signed-in user without a profile has no role and cannot read restaurants.
-- `users`: the client writes only `uid`, `role`, `name`, `email` and `createdAt` on create, then only `name` and `email`. `createdAt` must be the server timestamp.
+- `users`: the client writes only `uid`, `role`, `name`, `email` and `createdAt` on create, never `qrToken` or `qrTokenIssuedAt`, then only `name` and `email`. `createdAt` must be the server timestamp.
 - `restaurants`: a merchant creates a restaurant with every field listed above, `id` equal to the document ID, `ownerUid` equal to their uid and `validated` false. They can then change only `name`, `address`, `location`, `parkingInfo`, `offerText` and `offerActive`, so they can never add other fields. The admin can change only `validated`.
 - A merchant sees all their own restaurants, validated or not. The admin sees every restaurant.
 - Driver queries must filter on `validated == true` and `offerActive == true`, or Firestore rejects them.

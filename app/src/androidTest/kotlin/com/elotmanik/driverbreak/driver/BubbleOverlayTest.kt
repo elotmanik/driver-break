@@ -152,11 +152,17 @@ class BubbleOverlayTest {
 
         val dragged = find("bubble_icon")
         val startY = dragged.visibleBounds.centerY()
-        dragged.drag(Point(dragged.visibleBounds.centerX(), (startY - 300).coerceAtLeast(0)), DRAG_SPEED)
+        // A finger that reaches the status bar parks the group there, and
+        // accessibility then cannot see it. Stay a button clear of that bar.
+        val above = startY - find("bubble_accept").visibleBounds.top
+        val safeTop = systemBar("status_bar_height") + above + EDGE_MARGIN_PX
+        val roomAbove = startY - safeTop
+        val targetY = if (roomAbove > 120) startY - 120 else startY + 120
+        dragged.drag(Point(dragged.visibleBounds.centerX(), targetY), DRAG_SPEED)
         device.waitForIdle()
 
         val afterDrag = find("bubble_icon").visibleBounds
-        assertTrue(startY - afterDrag.centerY() > 80)
+        assertTrue(abs(startY - afterDrag.centerY()) > 80)
         assertButtonOrder()
         assertFalse(answered.get())
     }

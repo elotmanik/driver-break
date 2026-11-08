@@ -63,6 +63,8 @@ All tests run automatically on every pull request, and a pull request cannot be 
 
 CI runs the instrumented tests on two emulators, Google APIs images with Play services: API 30, close to `minSdk` 26, and API 37, the newest Android. Run them locally on an emulator at either level.
 
+`FusedLocationTrackerTest` and `DriverHomeFlowTest.turningLocationOffEndsTheSearchAndTheDriverCanRetry` were run on Google APIs emulators at API 26 and API 30. Both passed. The tracker still registers its receiver for `LocationManager.MODE_CHANGED_ACTION` with `ContextCompat.RECEIVER_NOT_EXPORTED`. On API 26 that flag is an app signature permission, and the system broadcast still arrived. Below API 29 the tests turn location on and off with `settings`, because `cmd location` is not implemented there. Below API 28 they grant the location permission with `pm grant`, because `UiAutomation.grantRuntimePermission` was added in API 28. The tests enable GPS only on those versions: turning on the network provider makes Play services on API 26 cover the app with a consent dialog.
+
 Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which crashes every test on API 37 because `InputManager.getInstance` was removed, so `gradle/libs.versions.toml` declares a newer version.
 
 ## Diagnosing instrumented test failures in CI

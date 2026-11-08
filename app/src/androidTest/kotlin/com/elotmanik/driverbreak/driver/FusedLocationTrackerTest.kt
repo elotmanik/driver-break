@@ -44,7 +44,9 @@ class FusedLocationTrackerTest {
 
     @After
     fun tearDown() {
-        foreground.close()
+        if (::foreground.isInitialized) {
+            foreground.close()
+        }
         mockLocation.stop()
     }
 

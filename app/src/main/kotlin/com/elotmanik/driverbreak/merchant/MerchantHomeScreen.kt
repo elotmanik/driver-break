@@ -52,7 +52,7 @@ fun MerchantHomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Box(modifier.testTag(MerchantHomeTestTags.SCREEN)) {
         when (val current = state) {
-            MerchantHomeUiState.Loading -> LoadingScreen()
+            MerchantHomeUiState.Loading -> LoadingWithSignOut(onSignOut)
             MerchantHomeUiState.SignUp -> MerchantSignUpScreen(
                 onSignOut = onSignOut,
                 viewModelFactory = signUpViewModelFactory,
@@ -82,6 +82,20 @@ fun MerchantHomeScreen(
                 onSignOut = onSignOut,
             )
         }
+    }
+}
+
+/** Offline with no restaurant cached, loading can last: the merchant can still sign out. */
+@Composable
+private fun LoadingWithSignOut(onSignOut: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        LoadingScreen()
+        SignOutButton(
+            onSignOut = onSignOut,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(24.dp),
+        )
     }
 }
 
@@ -116,10 +130,10 @@ private fun RestaurantStatus(
 private fun RestaurantStatusPreview() {
     DriverBreakTheme {
         RestaurantStatus(
-            title = "Restaurant en attente de validation",
+            title = stringResource(R.string.merchant_pending_title),
             name = "Chez Marco",
             address = "12 rue de la République, Lyon",
-            message = "Nous vérifions votre restaurant.",
+            message = stringResource(R.string.merchant_pending_body),
             tag = MerchantHomeTestTags.PENDING,
             onSignOut = {},
         )

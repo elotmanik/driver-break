@@ -208,9 +208,27 @@ class BubbleOverlayTest {
             model = model.copy(answer = if (accepted) OfferAnswer.Accepted else OfferAnswer.Declined)
             overlay.update(model)
         }
-        overlay.update(model)
-        assertNotNull(device.wait(Until.findObject(By.res(pkg, "bubble_icon")), TIMEOUT_MILLIS))
+        if (publishAndWaitForIcon() != null) return
+        // API 30 can keep this overlay window while its accessibility root becomes
+        // null after the contents change (CI run 42625856241). The service has to
+        // finish stopping before the next active model, or StateFlow drops the
+        // removal and the broken window stays.
+        overlay.update(BubbleModel.inactive())
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        while (overlayServiceRunning() && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+        }
+        if (publishAndWaitForIcon() != null) return
+        find("bubble_icon")
     }
+
+    private fun publishAndWaitForIcon(): UiObject2? {
+        overlay.update(model)
+        return device.wait(Until.findObject(By.res(pkg, "bubble_icon")), TIMEOUT_MILLIS)
+    }
+
+    private fun overlayServiceRunning(): Boolean =
+        shell("dumpsys activity services ${context.packageName}").contains("BubbleOverlayService")
 
     /**
      * Settings sets hide-non-system-overlays, so a bubble that is up over Maps

@@ -36,7 +36,7 @@ import java.util.UUID
  * off: an emulator scene can contain its own QR code, and there is no driver
  * code in front of the lens. The debug injector delivers the token the camera
  * would have read. The Cloud Function still verifies it and writes the visit.
- * The restaurant is seeded because merchant sign-up (#9) is not on this branch.
+ * The restaurant is seeded, so the test does not go through the sign-up form.
  */
 @RunWith(AndroidJUnit4::class)
 class MerchantScanFlowTest {

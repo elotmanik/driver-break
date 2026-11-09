@@ -2,7 +2,7 @@ package com.elotmanik.driverbreak.driver
 
 import com.elotmanik.driverbreak.core.model.Restaurant
 import com.elotmanik.driverbreak.core.model.RestaurantLocation
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerSearch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import com.elotmanik.driverbreak.driver.search.selectNearestPartner

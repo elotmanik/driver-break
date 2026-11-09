@@ -20,7 +20,7 @@ import com.elotmanik.driverbreak.driver.location.LocationUpdate
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
 import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
 import com.elotmanik.driverbreak.driver.navigation.RouteStart
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository

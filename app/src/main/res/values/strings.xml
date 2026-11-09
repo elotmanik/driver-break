@@ -78,9 +78,23 @@
     <string name="qr_regenerate">Générer un nouveau code</string>
     <string name="qr_regenerate_hint">Si quelqu\'un a copié votre code, générez-en un nouveau : l\'ancien ne fonctionnera plus.</string>
 
-    <!-- Merchant and admin -->
+    <!-- Merchant dashboard -->
     <string name="merchant_home_title">Espace commerçant</string>
-    <string name="merchant_home_body">La création de votre restaurant arrive bientôt.</string>
+    <string name="merchant_dashboard_empty">Vous n\'avez pas encore de restaurant. La création de la fiche arrive dans une prochaine étape.</string>
+    <string name="merchant_restaurant_pending">En attente de validation. Les chauffeurs ne voient pas encore votre restaurant.</string>
+    <string name="merchant_offer_active">Offre du jour visible par les chauffeurs</string>
+    <string name="merchant_offer_inactive">Offre du jour masquée</string>
+    <string name="merchant_offer_switch">Activer l\'offre du jour</string>
+    <string name="merchant_offer_line_label">Texte de l\'offre</string>
+    <string name="merchant_offer_hint">Une seule ligne, affichée aux chauffeurs quand l\'offre est activée.</string>
+    <string name="merchant_offer_save">Enregistrer l\'offre</string>
+    <string name="merchant_visits_loading">Comptage des visites…</string>
+    <string name="merchant_visits_retry">Réessayer le comptage</string>
+    <plurals name="merchant_visit_count">
+        <item quantity="one">%1$d visite</item>
+        <item quantity="many">%1$d visites</item>
+        <item quantity="other">%1$d visites</item>
+    </plurals>
     <string name="admin_title">Compte administrateur</string>
     <string name="admin_body">Les comptes administrateur se gèrent depuis la console Firebase, pas depuis l\'application.</string>
 
@@ -104,5 +118,6 @@
     <string name="error_qr_invalid">Ce n\'est pas un code Driver Break. Scannez le code QR affiché dans l\'application du chauffeur.</string>
     <string name="error_restaurant_not_validated">Votre restaurant n\'est pas encore validé. Réessayez une fois la validation terminée.</string>
     <string name="error_too_soon">Vous venez déjà de générer un code. Patientez une minute avant d\'en demander un nouveau.</string>
+    <string name="error_offer_too_long">L\'offre doit tenir en 200 caractères. Raccourcissez-la et réessayez.</string>
     <string name="error_unknown">Une erreur est survenue. Réessayez dans un instant.</string>
 </resources>

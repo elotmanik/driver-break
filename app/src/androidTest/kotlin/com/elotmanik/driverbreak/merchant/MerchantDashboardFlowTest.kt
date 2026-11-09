@@ -1,6 +1,7 @@
 package com.elotmanik.driverbreak.merchant
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
@@ -11,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.elotmanik.driverbreak.MainActivity
@@ -138,8 +138,11 @@ class MerchantDashboardFlowTest {
         }
     }
 
+    /** Compares the characters only. The field's [AnnotatedString] can carry styles, so value equality is not the text. */
     private fun hasEditableText(text: String): SemanticsMatcher =
-        SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
+        SemanticsMatcher("EditableText is $text") { node ->
+            node.config.getOrNull(SemanticsProperties.EditableText)?.text == text
+        }
 
     private fun seedRestaurant(offerText: String = "café offert", offerActive: Boolean = true) {
         EmulatorFirestoreAdmin.createRestaurant(

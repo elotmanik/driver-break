@@ -13,6 +13,11 @@
          buttons work without it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Reading the driver's QR code, only while the merchant is on the scan screen.
+         The picture is not stored. A phone without a camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- Android 11 and above hide the speech services and the navigation apps unless the
          app declares them. A geo: place lists every navigation app the driver can choose. -->
     <queries>

@@ -33,6 +33,8 @@ import com.elotmanik.driverbreak.merchant.dashboard.FirestoreMerchantDashboardRe
 import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardRepository
 import com.elotmanik.driverbreak.merchant.restaurant.FirestoreMerchantRestaurantRepository
 import com.elotmanik.driverbreak.merchant.restaurant.MerchantRestaurantRepository
+import com.elotmanik.driverbreak.merchant.scan.FunctionsVisitScanRepository
+import com.elotmanik.driverbreak.merchant.scan.VisitScanRepository
 import com.elotmanik.driverbreak.merchant.signup.AddressGeocoder
 import com.elotmanik.driverbreak.merchant.signup.AndroidAddressGeocoder
 import com.google.firebase.auth.FirebaseAuth
@@ -62,6 +64,9 @@ class AppContainer(context: Context) {
 
     val merchantDashboardRepository: MerchantDashboardRepository =
         FirestoreMerchantDashboardRepository(FirebaseFirestore.getInstance())
+
+    val visitScanRepository: VisitScanRepository =
+        FunctionsVisitScanRepository(FirebaseFunctions.getInstance(FirebaseSetup.FUNCTIONS_REGION))
 
     /** The text-to-speech engine starts on the first announcement, not here. */
     val voiceOutput: VoiceOutput = AndroidVoiceOutput(context)

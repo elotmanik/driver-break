@@ -17,6 +17,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -58,16 +59,22 @@ object MerchantDashboardTestTags {
     fun retryVisits(restaurantId: String) = "${RETRY_VISITS}_$restaurantId"
 
     fun pending(restaurantId: String) = "merchantPending_$restaurantId"
+
+    fun scan(restaurantId: String) = "merchantScanButton_$restaurantId"
 }
 
 @Composable
 fun MerchantDashboardScreen(
+    onScanRestaurant: (String) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MerchantDashboardViewModel = viewModel(factory = MerchantDashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Coming back from the scan screen composes the dashboard again without a
+    // new resume, so the visit count is refreshed here as well as on resume.
+    LaunchedEffect(viewModel) { viewModel.onScreenVisible() }
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) viewModel.onScreenVisible()
@@ -82,6 +89,7 @@ fun MerchantDashboardScreen(
         onSaveOfferText = viewModel::onSaveOfferText,
         onRetry = viewModel::onRetry,
         onRetryVisitCount = viewModel::onRetryVisitCount,
+        onScanRestaurant = onScanRestaurant,
         onSignOut = onSignOut,
         modifier = modifier,
     )
@@ -95,6 +103,7 @@ fun MerchantDashboardContent(
     onSaveOfferText: (String) -> Unit,
     onRetry: () -> Unit,
     onRetryVisitCount: (String) -> Unit,
+    onScanRestaurant: (String) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -118,6 +127,7 @@ fun MerchantDashboardContent(
                 onOfferTextChange = onOfferTextChange,
                 onSaveOfferText = onSaveOfferText,
                 onRetryVisitCount = onRetryVisitCount,
+                onScanRestaurant = onScanRestaurant,
                 onSignOut = onSignOut,
             )
         }
@@ -155,6 +165,7 @@ private fun ReadyDashboard(
     onOfferTextChange: (String, String) -> Unit,
     onSaveOfferText: (String) -> Unit,
     onRetryVisitCount: (String) -> Unit,
+    onScanRestaurant: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
     Column(
@@ -176,6 +187,7 @@ private fun ReadyDashboard(
                     onOfferTextChange = onOfferTextChange,
                     onSaveOfferText = onSaveOfferText,
                     onRetryVisitCount = onRetryVisitCount,
+                    onScanRestaurant = onScanRestaurant,
                 )
             }
         }
@@ -191,6 +203,7 @@ private fun RestaurantOffer(
     onOfferTextChange: (String, String) -> Unit,
     onSaveOfferText: (String) -> Unit,
     onRetryVisitCount: (String) -> Unit,
+    onScanRestaurant: (String) -> Unit,
 ) {
     Text(text = card.name, style = MaterialTheme.typography.titleLarge)
     if (!card.validated) {
@@ -199,6 +212,14 @@ private fun RestaurantOffer(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag(MerchantDashboardTestTags.pending(card.id)),
         )
+    }
+    Button(
+        onClick = { onScanRestaurant(card.id) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(MerchantDashboardTestTags.scan(card.id)),
+    ) {
+        Text(stringResource(R.string.merchant_scan_button))
     }
     val statusRes = if (card.offerActive) R.string.merchant_offer_active else R.string.merchant_offer_inactive
     val switchDescription = stringResource(R.string.merchant_offer_switch)

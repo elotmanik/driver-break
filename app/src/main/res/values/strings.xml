@@ -109,6 +109,18 @@
     <string name="merchant_signup_offer_active">Offre active aujourd\'hui</string>
     <string name="merchant_signup_submit">Inscrire mon restaurant</string>
 
+    <!-- Merchant scan of the driver's QR code -->
+    <string name="merchant_scan_button">Scanner le code du chauffeur</string>
+    <string name="merchant_scan_title">Scanner le code</string>
+    <string name="merchant_scan_hint">Cadrez le code QR affiché sur le téléphone du chauffeur.</string>
+    <string name="merchant_scan_permission">Pour lire le code du chauffeur, autorisez l\'appareil photo.</string>
+    <string name="merchant_scan_allow_camera">Autoriser l\'appareil photo</string>
+    <string name="merchant_scan_open_settings">Ouvrir les réglages</string>
+    <string name="merchant_scan_submitting">Vérification du code…</string>
+    <string name="merchant_scan_recorded">Visite enregistrée.</string>
+    <string name="merchant_scan_another">Scanner un autre code</string>
+    <string name="merchant_scan_camera_unavailable">L\'appareil photo n\'est pas disponible. Fermez les autres applications qui l\'utilisent, puis réessayez.</string>
+
     <!-- Admin -->
     <string name="admin_title">Compte administrateur</string>
     <string name="admin_body">Les comptes administrateur se gèrent depuis la console Firebase, pas depuis l\'application.</string>

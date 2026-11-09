@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Point
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -161,8 +162,10 @@ class BubbleOverlayTest {
         dragged.drag(Point(dragged.visibleBounds.centerX(), targetY), DRAG_SPEED)
         device.waitForIdle()
 
-        val afterDrag = find("bubble_icon").visibleBounds
-        assertTrue(abs(startY - afterDrag.centerY()) > 80)
+        // On API 37 the accessibility bounds of an overlay can trail the window
+        // after waitForIdle, so wait for them to show the move.
+        val afterDrag = waitForIconCenterY("the icon to move more than 80px") { abs(startY - it) > 80 }
+        assertTrue(abs(startY - afterDrag) > 80)
         assertButtonOrder()
         assertFalse(answered.get())
     }
@@ -339,6 +342,18 @@ class BubbleOverlayTest {
         }
     }
 
+    /** Polls the icon's on-screen center until [condition] holds, and returns the last one read. */
+    private fun waitForIconCenterY(description: String, condition: (Int) -> Boolean): Int {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        var centerY = find("bubble_icon").visibleBounds.centerY()
+        while (!condition(centerY) && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+            centerY = find("bubble_icon").visibleBounds.centerY()
+        }
+        if (!condition(centerY)) android.util.Log.w("BubbleOverlayTest", "Timed out waiting for $description")
+        return centerY
+    }
+
     private fun assertButtonOrder() {
         val accept = find("bubble_accept").visibleBounds
         val icon = find("bubble_icon").visibleBounds
@@ -445,6 +460,7 @@ class BubbleOverlayTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 8_000L
+        const val POLL_INTERVAL_MILLIS = 100L
         const val DRAG_SPEED = 400
         const val TAP_SLOP_PX = 24
         const val EDGE_MARGIN_PX = 24

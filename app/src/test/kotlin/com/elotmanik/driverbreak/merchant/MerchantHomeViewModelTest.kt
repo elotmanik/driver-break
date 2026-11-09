@@ -3,27 +3,28 @@ package com.elotmanik.driverbreak.merchant
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.data.AppError
 import com.elotmanik.driverbreak.core.data.AuthUser
+import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.core.model.Restaurant
 import com.elotmanik.driverbreak.core.model.RestaurantLocation
+import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardRepository
+import com.elotmanik.driverbreak.merchant.dashboard.MerchantRestaurantsState
 import com.elotmanik.driverbreak.merchant.home.MerchantHomeUiState
 import com.elotmanik.driverbreak.merchant.home.MerchantHomeViewModel
-import com.elotmanik.driverbreak.merchant.restaurant.OwnRestaurantState
 import com.elotmanik.driverbreak.merchant.restaurant.RestaurantDraft
-import com.elotmanik.driverbreak.merchant.restaurant.ownRestaurantStateOf
 import com.elotmanik.driverbreak.merchant.restaurant.restaurantDocument
 import com.elotmanik.driverbreak.testing.FakeAuthRepository
-import com.elotmanik.driverbreak.testing.FakeMerchantRestaurantRepository
 import com.elotmanik.driverbreak.testing.MainDispatcherRule
 import com.google.firebase.firestore.GeoPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,9 +35,7 @@ class MerchantHomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val auth = FakeAuthRepository(AuthUser(UID, "marco@example.com", displayName = null))
-    private val restaurants = FakeMerchantRestaurantRepository()
-
-    private fun MerchantHomeViewModel.collected(): MerchantHomeUiState = uiState.value
+    private val restaurants = FakeRestaurantsSource()
 
     private fun runWithViewModel(block: suspend TestScope.(MerchantHomeViewModel) -> Unit) = runTest {
         val vm = MerchantHomeViewModel(auth, restaurants)
@@ -46,53 +45,42 @@ class MerchantHomeViewModelTest {
 
     @Test
     fun merchantWithoutRestaurantSeesTheSignUp() = runWithViewModel { vm ->
-        assertEquals(MerchantHomeUiState.SignUp, vm.collected())
+        restaurants.state.value = MerchantRestaurantsState.Empty
+
+        assertEquals(MerchantHomeUiState.SignUp, vm.uiState.value)
     }
 
     @Test
     fun loadingUntilTheServerAnswers() = runWithViewModel { vm ->
-        restaurants.states.value = mapOf(UID to OwnRestaurantState.Loading)
-
-        assertEquals(MerchantHomeUiState.Loading, vm.collected())
+        assertEquals(MerchantHomeUiState.Loading, vm.uiState.value)
     }
 
     @Test
-    fun newRestaurantShowsAsPending() = runWithViewModel { vm ->
-        restaurants.states.value = mapOf(UID to OwnRestaurantState.Loaded(restaurant(validated = false)))
+    fun pendingRestaurantOpensTheDashboard() = runWithViewModel { vm ->
+        restaurants.state.value = MerchantRestaurantsState.Empty
+        restaurants.state.value = MerchantRestaurantsState.Loaded(listOf(restaurant(validated = false)))
 
-        assertEquals(MerchantHomeUiState.Pending("Chez Marco", ADDRESS), vm.collected())
+        assertEquals(MerchantHomeUiState.Dashboard, vm.uiState.value)
     }
 
     @Test
-    fun validatedRestaurantShowsAsValidated() = runWithViewModel { vm ->
-        restaurants.states.value = mapOf(UID to OwnRestaurantState.Loaded(restaurant(validated = false)))
-        restaurants.states.value = mapOf(UID to OwnRestaurantState.Loaded(restaurant(validated = true)))
+    fun validatedRestaurantStaysOnTheDashboard() = runWithViewModel { vm ->
+        restaurants.state.value = MerchantRestaurantsState.Loaded(listOf(restaurant(validated = false)))
+        restaurants.state.value = MerchantRestaurantsState.Loaded(listOf(restaurant(validated = true)))
 
-        assertEquals(MerchantHomeUiState.Validated("Chez Marco", ADDRESS, offerActive = true), vm.collected())
+        assertEquals(MerchantHomeUiState.Dashboard, vm.uiState.value)
     }
 
     @Test
     fun failureShowsMessageAndRetryListensAgain() = runWithViewModel { vm ->
-        restaurants.states.value = mapOf(UID to OwnRestaurantState.Failed(AppError.NETWORK))
-        assertEquals(MerchantHomeUiState.Failed(R.string.error_network), vm.collected())
+        restaurants.state.value = MerchantRestaurantsState.Failed(AppError.NETWORK)
+        assertEquals(MerchantHomeUiState.Failed(R.string.error_network), vm.uiState.value)
 
-        restaurants.states.value = emptyMap()
+        restaurants.state.value = MerchantRestaurantsState.Empty
         vm.onRetry()
 
-        assertEquals(MerchantHomeUiState.SignUp, vm.collected())
-    }
-
-    @Test
-    fun emptyCacheIsNotTakenAsNoRestaurant() {
-        assertEquals(OwnRestaurantState.Loading, ownRestaurantStateOf(fromCache = true, documents = emptyList()))
-        assertEquals(OwnRestaurantState.None, ownRestaurantStateOf(fromCache = false, documents = emptyList()))
-    }
-
-    @Test
-    fun unreadableRestaurantIsAFailure() {
-        val state = ownRestaurantStateOf(fromCache = false, documents = listOf(mapOf("name" to "Chez Marco")))
-
-        assertEquals(OwnRestaurantState.Failed(AppError.UNKNOWN), state)
+        assertEquals(MerchantHomeUiState.SignUp, vm.uiState.value)
+        assertEquals(2, restaurants.observations)
     }
 
     @Test
@@ -115,7 +103,6 @@ class MerchantHomeViewModelTest {
         val location = document["location"] as Map<*, *>
         assertEquals(GeoPoint(45.764, 4.8357), location["geopoint"])
         assertEquals(Geo.geohashForLocation(45.764, 4.8357), location["geohash"])
-        assertTrue(document.containsKey("createdAt"))
         assertEquals(
             setOf(
                 "id", "ownerUid", "name", "address", "location", "parkingInfo",
@@ -123,7 +110,6 @@ class MerchantHomeViewModelTest {
             ),
             document.keys,
         )
-        assertFalse(document.containsKey("unknown"))
     }
 
     private fun restaurant(validated: Boolean) = Restaurant(
@@ -138,6 +124,25 @@ class MerchantHomeViewModelTest {
         validated = validated,
         createdAt = null,
     )
+
+    /** Only the listener matters to the home; the dashboard's writes are not used. */
+    private class FakeRestaurantsSource : MerchantDashboardRepository {
+        val state = MutableStateFlow<MerchantRestaurantsState>(MerchantRestaurantsState.Loading)
+        var observations = 0
+
+        override fun observeRestaurants(ownerUid: String): Flow<MerchantRestaurantsState> {
+            observations++
+            return state.map { it }
+        }
+
+        override suspend fun setOfferActive(restaurantId: String, active: Boolean): Outcome<Unit> =
+            Outcome.Failure(AppError.UNKNOWN)
+
+        override suspend fun setOfferText(restaurantId: String, offerText: String): Outcome<Unit> =
+            Outcome.Failure(AppError.UNKNOWN)
+
+        override suspend fun countVisits(restaurantId: String): Outcome<Long> = Outcome.Failure(AppError.UNKNOWN)
+    }
 
     private companion object {
         const val UID = "merchant-1"

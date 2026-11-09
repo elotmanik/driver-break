@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.merchant
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -18,6 +19,7 @@ import com.elotmanik.driverbreak.core.model.Restaurant
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
 import com.elotmanik.driverbreak.driver.search.FirestorePartnerSearchRepository
+import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardTestTags
 import com.elotmanik.driverbreak.merchant.home.MerchantHomeViewModel
 import com.elotmanik.driverbreak.merchant.restaurant.RestaurantDraft
 import com.elotmanik.driverbreak.merchant.signup.GeocodeResult
@@ -48,8 +50,8 @@ import kotlin.random.Random
 
 /**
  * Merchant self sign-up against the Firebase emulators: the restaurant is
- * created unvalidated, drivers only find it once the admin validates it, and
- * the merchant cannot validate it themselves.
+ * created unvalidated and the dashboard marks it pending, drivers only find
+ * it once the admin validates it, and the merchant cannot validate it themselves.
  */
 @RunWith(AndroidJUnit4::class)
 class MerchantSignUpFlowTest {
@@ -84,7 +86,7 @@ class MerchantSignUpFlowTest {
     @Test
     fun merchantCreatesRestaurantProfileThatStaysPendingUntilAdminValidates() {
         val geocoder = FakeAddressGeocoder(GeocodeResult.Found(latitude, longitude))
-        val homeViewModel = MerchantHomeViewModel(container.authRepository, container.merchantRestaurantRepository)
+        val homeViewModel = MerchantHomeViewModel(container.authRepository, container.merchantDashboardRepository)
         composeRule.setContent {
             DriverBreakTheme {
                 MerchantHomeScreen(
@@ -110,14 +112,15 @@ class MerchantSignUpFlowTest {
         type(MerchantSignUpTestTags.OFFER_TEXT, "sandwich et boisson pour 7 euros")
         composeRule.onNodeWithTag(MerchantSignUpTestTags.SUBMIT).performScrollTo().performClick()
 
-        composeRule.waitForTagOrFailOnError(MerchantHomeTestTags.PENDING)
-        // The pending screen can show the local write before the server has it.
         var stored: List<Restaurant> = emptyList()
+        // Until the server acknowledges the create, the SDK lays the pending
+        // write over the server's answer, with createdAt still null.
         EmulatorTestSupport.waitFor("the restaurant on the server") {
             stored = ownRestaurantsFromServer()
-            stored.isNotEmpty()
+            stored.isNotEmpty() && stored.all { it.createdAt != null }
         }
         val restaurant = stored.single()
+        composeRule.waitForTagOrFailOnError(MerchantDashboardTestTags.pending(restaurant.id))
         createdIds += restaurant.id
         assertEquals(merchantUid, restaurant.ownerUid)
         assertEquals("Chez Marco", restaurant.name)
@@ -133,7 +136,11 @@ class MerchantSignUpFlowTest {
 
         EmulatorFirestoreAdmin.setRestaurantValidated(restaurant.id, validated = true)
 
-        composeRule.waitForTag(MerchantHomeTestTags.VALIDATED)
+        val pending = MerchantDashboardTestTags.pending(restaurant.id)
+        composeRule.waitUntil(EmulatorTestSupport.TIMEOUT_MILLIS) {
+            composeRule.onAllNodes(hasTestTag(pending)).fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag(MerchantDashboardTestTags.offerSwitch(restaurant.id)).assertExists()
     }
 
     @Test

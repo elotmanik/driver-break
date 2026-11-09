@@ -36,7 +36,7 @@ In `core/`:
 - `core/firebase/FirestoreNames.kt` holds every collection and field name. `functions/src/firestoreNames.ts` mirrors it for Cloud Functions.
 - `core/firebase/FirebaseSetup.kt` initializes Firebase and, in emulator mode, connects to the local emulators.
 - `core/model/` holds the Firestore models (`UserProfile`, `Restaurant`, `Visit`, `UserRole`).
-- `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing.
+- `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing. The merchant dashboard repository lives in `merchant/dashboard/` so driver code does not depend on it.
 - `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home. `SessionScope` gives each session (a signed-in uid, or signed out) its own ViewModel store, so no screen keeps the previous user's state.
 - A missing profile only sends the user to role selection once the server confirms it. A cache-only answer, such as offline on a new phone, keeps the app loading.
 - `core/geo/Geo.kt` holds the geohash encoding, the GeoFire query bounds and distances, used by the driver search and the merchant sign-up.
@@ -59,8 +59,9 @@ In `driver/`:
 
 In `merchant/`:
 
-- `MerchantHomeScreen` and `home/MerchantHomeViewModel` show the merchant's own restaurant: loading, the sign-up form when the server confirms there is none, "waiting for validation" while `validated` is false, and "validated" once the admin has set it, with whether drivers see it given the offer switch. The dashboard (#10) replaces the validated screen. An empty answer from the cache alone keeps the screen loading, as for the profile.
-- `restaurant/MerchantRestaurantRepository`: listens to the merchant's restaurants with an `ownerUid` query, the only one the rules allow, and creates the restaurant with every field the rules require, `validated` false and `createdAt` the server timestamp. A merchant with several restaurants sees the first by document ID.
+- `MerchantHomeScreen` and `home/MerchantHomeViewModel` pick the merchant's screen from `dashboard/`'s `ownerUid` listener: loading, the sign-up form once the server confirms there is no restaurant, or the dashboard once there is one. An empty answer from the cache alone keeps the screen loading, with sign-out available.
+- `dashboard/`: the merchant's restaurants, from an `ownerUid` query. Each one turns `offerActive` on or off, edits `offerText` (200 characters, one line) and shows the visit count. The count is an aggregate query on `visits` filtered by `restaurantId`. It does not download visit documents. Rules allow that read only when the caller owns the restaurant. A restaurant that is not validated yet says so: drivers still cannot see it.
+- `restaurant/MerchantRestaurantRepository`: creates the restaurant with every field the rules require, `validated` false and `createdAt` the server timestamp.
 - `signup/`: the restaurant sign-up form: name and address required, parking line and offer line optional, offer switch on by default. Lengths are cut to the rule limits. `AddressGeocoder` turns the address into the position and geohash the driver search uses. `AndroidAddressGeocoder` uses Android's `Geocoder`, which needs the network and a geocoding service on the phone; an unknown address or no answer is shown to the merchant and nothing is written. The document ID is chosen once per form, so a retry after a timeout writes the same restaurant. Tests replace the geocoder with `FakeAddressGeocoder` in `app/src/sharedTest/.../testing/FakeMerchant.kt`.
 
 ## Cloud Functions
@@ -137,8 +138,9 @@ Read access, decided in #2:
 
 - **Search:** the driver taps "I'm looking for food" on the driver home, the app asks for the precise location permission if needed and gets the location, then queries validated restaurants with an active offer using the geohash, 200 to 500 meters away.
 - **Hand-off to navigation:** the driver picks a navigation app on the home screen, once. When a partner is announced and the driver says "oui" or taps ✓, the search ends and the route to the restaurant starts in that app.
+- **Dashboard:** the merchant turns today's offer on or off (`offerActive`), edits the offer line (`offerText`) and sees how many visits the scan function recorded for their restaurant.
 - **Scan:** the merchant scans the driver's QR code, the app sends the token to `scanDriverQr`, and the function verifies it and creates the visit. The scan screen comes in #11.
-- **Merchant sign-up:** a new merchant fills in the restaurant form. The app geocodes the address and creates the restaurant with `validated` false. The merchant sees it waiting for validation, and drivers do not find it. The admin sets `validated` to true from the Firebase console, the merchant home shows it as validated, and drivers find it while its offer is active.
+- **Merchant sign-up:** a new merchant fills in the restaurant form. The app geocodes the address and creates the restaurant with `validated` false. The merchant lands on the dashboard, where it is marked as waiting for validation, and drivers do not find it. The admin sets `validated` to true from the Firebase console, the mark goes away, and drivers find it while its offer is active.
 - **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver lands on the driver home. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
 
 ## Security rule details

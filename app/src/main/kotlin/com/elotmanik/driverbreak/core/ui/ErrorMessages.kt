@@ -20,5 +20,6 @@ fun AppError.messageRes(): Int? = when (this) {
     AppError.QR_INVALID -> R.string.error_qr_invalid
     AppError.RESTAURANT_NOT_VALIDATED -> R.string.error_restaurant_not_validated
     AppError.TOO_SOON -> R.string.error_too_soon
+    AppError.OFFER_TEXT_TOO_LONG -> R.string.error_offer_too_long
     AppError.UNKNOWN -> R.string.error_unknown
 }

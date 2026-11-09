@@ -43,6 +43,27 @@ object EmulatorFirestoreAdmin {
         }
     }
 
+    /** Writes a visit the way the scan function does: the Admin API, past the rules. */
+    fun createVisit(visit: SeedVisit) {
+        val fields = JSONObject()
+            .put("id", stringValue(visit.id))
+            .put("driverUid", stringValue(visit.driverUid))
+            .put("restaurantId", stringValue(visit.restaurantId))
+            .put("scannedAt", JSONObject().put("timestampValue", "2026-06-01T12:00:00Z"))
+            .put("scannedByUid", stringValue(visit.scannedByUid))
+        val response = request("POST", "$base/visits?documentId=${visit.id}", JSONObject().put("fields", fields).toString())
+        check(response.code == HttpURLConnection.HTTP_OK) {
+            "Seeding visit ${visit.id} failed: HTTP ${response.code} ${response.body}"
+        }
+    }
+
+    fun deleteVisit(id: String) {
+        val response = request("DELETE", "$base/visits/$id", body = null)
+        check(response.code == HttpURLConnection.HTTP_OK || response.code == HttpURLConnection.HTTP_NOT_FOUND) {
+            "Deleting visit $id failed: HTTP ${response.code} ${response.body}"
+        }
+    }
+
     private val base: String
         get() = "http://${BuildConfig.FIREBASE_EMULATOR_HOST}:${FirebaseSetup.FIRESTORE_EMULATOR_PORT}" +
             "/v1/projects/${FirebaseSetup.DEMO_PROJECT_ID}/databases/(default)/documents"
@@ -123,4 +144,12 @@ data class SeedRestaurant(
     val validated: Boolean = true,
     val ownerUid: String = "merchant-seed",
     val address: String = "1 rue du Test",
+)
+
+/** A visit document written straight into the emulator. */
+data class SeedVisit(
+    val id: String,
+    val restaurantId: String,
+    val driverUid: String = "driver-seed",
+    val scannedByUid: String = "merchant-seed",
 )

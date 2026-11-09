@@ -113,8 +113,16 @@ class BubbleBackgroundLocationTest {
     private fun waitForDetails(latitude: Double, longitude: Double, name: String) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
         var last = ""
+        var nextSendAt = 0L
         while (SystemClock.uptimeMillis() < deadline) {
-            mockLocation.send(latitude, longitude, speedMetersPerSecond = 0f)
+            val now = SystemClock.uptimeMillis()
+            // Fused location keeps fixes at least its 10s request interval apart.
+            // Sending on every poll makes each new mock "too fast", so a fix that
+            // landed before the listener existed is never replaced.
+            if (now >= nextSendAt) {
+                mockLocation.send(latitude, longitude, speedMetersPerSecond = 0f)
+                nextSendAt = now + LOCATION_SEND_GAP_MILLIS
+            }
             val details = device.findObject(By.res(pkg, "bubble_details"))
             last = details?.text.orEmpty()
             if (last.contains(name)) return
@@ -168,5 +176,8 @@ class BubbleBackgroundLocationTest {
         const val LONGITUDE = 2.35
         const val TIMEOUT_MILLIS = 20_000L
         const val POLL_MILLIS = 400L
+
+        /** Past the fused location request interval of 10 seconds. */
+        const val LOCATION_SEND_GAP_MILLIS = 11_000L
     }
 }

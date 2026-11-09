@@ -45,6 +45,49 @@ object EmulatorFirestoreAdmin {
         }
     }
 
+    /** Writes a user document the client is not allowed to shape, such as a driver's qrToken. */
+    fun createUser(uid: String, role: String, qrToken: String? = null) {
+        val fields = JSONObject()
+            .put("uid", stringValue(uid))
+            .put("role", stringValue(role))
+            .put("name", stringValue("Test $role"))
+            .put("email", stringValue("$uid@example.com"))
+            .put("createdAt", JSONObject().put("timestampValue", "2026-01-01T00:00:00Z"))
+        if (qrToken != null) fields.put("qrToken", stringValue(qrToken))
+        val response = request("POST", "$base/users?documentId=$uid", JSONObject().put("fields", fields).toString())
+        check(response.code == HttpURLConnection.HTTP_OK) {
+            "Seeding user $uid failed: HTTP ${response.code} ${response.body}"
+        }
+    }
+
+    fun deleteUser(uid: String) {
+        val response = request("DELETE", "$base/users/$uid", body = null)
+        check(response.code == HttpURLConnection.HTTP_OK || response.code == HttpURLConnection.HTTP_NOT_FOUND) {
+            "Deleting user $uid failed: HTTP ${response.code} ${response.body}"
+        }
+    }
+
+    /** Every visit document, read as the emulator owner so the test can check what the function wrote. */
+    fun listVisits(): List<RemoteVisit> {
+        val response = request("GET", "$base/visits", body = null)
+        check(response.code == HttpURLConnection.HTTP_OK) {
+            "Listing visits failed: HTTP ${response.code} ${response.body}"
+        }
+        if (response.body.isBlank()) return emptyList()
+        val documents = JSONObject(response.body).optJSONArray("documents") ?: return emptyList()
+        return (0 until documents.length()).map { index ->
+            val document = documents.getJSONObject(index)
+            val fields = document.getJSONObject("fields")
+            RemoteVisit(
+                id = fields.getJSONObject("id").getString("stringValue"),
+                driverUid = fields.getJSONObject("driverUid").getString("stringValue"),
+                restaurantId = fields.getJSONObject("restaurantId").getString("stringValue"),
+                scannedByUid = fields.getJSONObject("scannedByUid").getString("stringValue"),
+                hasScannedAt = fields.has("scannedAt"),
+            )
+        }
+    }
+
     fun deleteVisit(id: String) {
         val response = request("DELETE", "$base/visits/$id", body = null)
         check(response.code == HttpURLConnection.HTTP_OK || response.code == HttpURLConnection.HTTP_NOT_FOUND) {
@@ -132,6 +175,15 @@ data class SeedRestaurant(
     val validated: Boolean = true,
     val ownerUid: String = "merchant-seed",
     val address: String = "1 rue du Test",
+)
+
+/** A visit document read back from the emulator. */
+data class RemoteVisit(
+    val id: String,
+    val driverUid: String,
+    val restaurantId: String,
+    val scannedByUid: String,
+    val hasScannedAt: Boolean,
 )
 
 /** A visit document written straight into the emulator. */

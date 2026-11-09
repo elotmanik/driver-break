@@ -36,7 +36,7 @@ In `core/`:
 - `core/firebase/FirestoreNames.kt` holds every collection and field name. `functions/src/firestoreNames.ts` mirrors it for Cloud Functions.
 - `core/firebase/FirebaseSetup.kt` initializes Firebase and, in emulator mode, connects to the local emulators.
 - `core/model/` holds the Firestore models (`UserProfile`, `Restaurant`, `Visit`, `UserRole`).
-- `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing. The merchant dashboard repository lives in `merchant/dashboard/` so driver code does not depend on it.
+- `core/data/` holds `AuthRepository`, `UserProfileRepository` and `Outcome`, the result type repositories return instead of throwing. The merchant dashboard repository lives in `merchant/dashboard/` and the visit scan repository in `merchant/scan/`, so driver code does not depend on them.
 - `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home. `SessionScope` gives each session (a signed-in uid, or signed out) its own ViewModel store, so no screen keeps the previous user's state.
 - A missing profile only sends the user to role selection once the server confirms it. A cache-only answer, such as offline on a new phone, keeps the app loading.
 - `core/AppContainer.kt` creates the repositories once. ViewModels get them through `appViewModelFactory`.
@@ -58,8 +58,9 @@ In `driver/`:
 
 In `merchant/`:
 
-- `MerchantHomeScreen` hosts the dashboard (#10). Restaurant sign-up is #9 and is not on this screen: with no restaurant, the merchant sees that none exists yet.
-- `dashboard/`: the merchant's restaurants, from an `ownerUid` query. Each one turns `offerActive` on or off, edits `offerText` (200 characters, one line) and shows the visit count. The count is an aggregate query on `visits` filtered by `restaurantId`. It does not download visit documents. Rules allow that read only when the caller owns the restaurant. A restaurant that is not validated yet says so: drivers still cannot see it.
+- `MerchantHomeScreen` hosts the dashboard (#10) and, from each restaurant card, the QR scan (#11). Restaurant sign-up is #9 and is not on this screen: with no restaurant, the merchant sees that none exists yet and cannot scan.
+- `dashboard/`: the merchant's restaurants, from an `ownerUid` query. Each one turns `offerActive` on or off, edits `offerText` (200 characters, one line) and shows the visit count. The count is an aggregate query on `visits` filtered by `restaurantId`. It does not download visit documents. Rules allow that read only when the caller owns the restaurant. A restaurant that is not validated yet says so: drivers still cannot see it. The count reloads when the dashboard is shown again, including when the merchant comes back from a scan.
+- `scan/`: the merchant points the camera at the driver's QR code. The code holds only the `qrToken`. `QrFrameDecoder` reads it with ZXing. `FunctionsVisitScanRepository` sends `{ qrToken, restaurantId }` to `scanDriverQr` and the screen shows the visit as recorded, or what the merchant can do when the function rejects it. The camera permission is asked on this screen. The picture is not stored or logged. The same code still in frame does not create a second visit: after a success it is ignored until it has been seen again and then left the frame. Opening the scan screen again is a new session and can record the same code. Debug builds also accept a code through `ScanCodeInjector`, so an emulator test can record a visit with no QR in front of the lens. The release build's injector does nothing.
 
 ## Cloud Functions
 
@@ -136,7 +137,7 @@ Read access, decided in #2:
 - **Search:** the driver taps "I'm looking for food" on the driver home, the app asks for the precise location permission if needed and gets the location, then queries validated restaurants with an active offer using the geohash, 200 to 500 meters away.
 - **Hand-off to navigation:** the driver picks a navigation app on the home screen, once. When a partner is announced and the driver says "oui" or taps ✓, the search ends and the route to the restaurant starts in that app.
 - **Dashboard:** the merchant turns today's offer on or off (`offerActive`), edits the offer line (`offerText`) and sees how many visits the scan function recorded for their restaurant. With no restaurant yet, the screen says so. Creating the restaurant is #9.
-- **Scan:** the merchant scans the driver's QR code, the app sends the token to `scanDriverQr`, and the function verifies it and creates the visit. The scan screen comes in #11.
+- **Scan:** from a restaurant card, the merchant opens the scan screen, allows the camera and frames the driver's QR code. The app sends the token and that restaurant id to `scanDriverQr`. The function verifies the token and creates the visit. The screen confirms it, and the dashboard count includes it when the merchant comes back.
 - **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver lands on the driver home. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
 
 ## Security rule details

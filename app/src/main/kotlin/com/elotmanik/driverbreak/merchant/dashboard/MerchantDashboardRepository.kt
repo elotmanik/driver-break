@@ -105,6 +105,13 @@ class FirestoreMerchantDashboardRepository(
             }
         } ?: Outcome.Failure(AppError.NETWORK)
 
+    /**
+     * Offline, Firestore queues the update and [await] does not return. Stop
+     * waiting and report [AppError.NETWORK]. The queued write can still sync
+     * when the connection returns, and the restaurant listener then shows it.
+     * Until that snapshot arrives, the screen drops its optimistic value, so
+     * the offer can look unchanged and then update on its own.
+     */
     private suspend fun timedWrite(block: suspend () -> Unit): Outcome<Unit> =
         withTimeoutOrNull(WRITE_TIMEOUT_MILLIS) { firebaseCall { block() } }
             ?: Outcome.Failure(AppError.NETWORK)
@@ -132,11 +139,29 @@ internal fun restaurantsStateOf(
     return MerchantRestaurantsState.Loaded(restaurants)
 }
 
+private val OFFER_LINE_BREAK = Regex("\\R")
+
+/** One visible line: pasted breaks become spaces. The draft is not trimmed, so a trailing space can still be typed. */
+internal fun offerTextDraft(raw: String): String =
+    singleOfferLine(raw).takeOfferLine(MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH)
+
 /** Trims the offer line. Rejects a line the security rules would deny. */
 internal fun normalizeOfferText(raw: String): Outcome<String> {
-    val text = raw.trim()
+    val text = singleOfferLine(raw).trim()
     if (text.length > MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH) {
         return Outcome.Failure(AppError.OFFER_TEXT_TOO_LONG)
     }
     return Outcome.Success(text)
+}
+
+private fun singleOfferLine(raw: String): String = raw.replace(OFFER_LINE_BREAK, " ")
+
+/**
+ * Keeps at most [maxLength] UTF-16 code units, and never ends on the first half
+ * of an emoji. [String.take] can split a surrogate pair.
+ */
+private fun String.takeOfferLine(maxLength: Int): String {
+    if (length <= maxLength) return this
+    val end = if (Character.isHighSurrogate(this[maxLength - 1])) maxLength - 1 else maxLength
+    return substring(0, end)
 }

@@ -151,6 +151,31 @@ class MerchantDashboardViewModelTest {
     }
 
     @Test
+    fun pastedLineBreaksBecomeSpacesInTheDraft() {
+        val restaurant = restaurant()
+        repository.emit(MerchantRestaurantsState.Loaded(listOf(restaurant)))
+        val viewModel = viewModel()
+
+        viewModel.onOfferTextChange(restaurant.id, "sandwich\noffert")
+
+        assertEquals("sandwich offert", ready(viewModel).restaurants.single().draftOfferText)
+    }
+
+    @Test
+    fun visitCountReloadsWhenTheScreenIsVisibleAgain() {
+        val restaurant = restaurant()
+        repository.emit(MerchantRestaurantsState.Loaded(listOf(restaurant)))
+        repository.counts[restaurant.id] = Outcome.Success(1)
+        val viewModel = viewModel()
+
+        repository.counts[restaurant.id] = Outcome.Success(5)
+        viewModel.onScreenVisible()
+
+        assertEquals(2, repository.countCalls)
+        assertEquals(VisitCountUi.Ready(5), ready(viewModel).restaurants.single().visitCount)
+    }
+
+    @Test
     fun offerLineIsCappedAtTheRuleLimit() {
         val restaurant = restaurant()
         repository.emit(MerchantRestaurantsState.Loaded(listOf(restaurant)))

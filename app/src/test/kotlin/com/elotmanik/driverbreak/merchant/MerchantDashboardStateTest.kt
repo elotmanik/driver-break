@@ -7,10 +7,12 @@ import com.elotmanik.driverbreak.core.ui.messageRes
 import com.elotmanik.driverbreak.merchant.dashboard.MerchantOfferLimits
 import com.elotmanik.driverbreak.merchant.dashboard.MerchantRestaurantsState
 import com.elotmanik.driverbreak.merchant.dashboard.normalizeOfferText
+import com.elotmanik.driverbreak.merchant.dashboard.offerTextDraft
 import com.elotmanik.driverbreak.merchant.dashboard.restaurantsStateOf
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.GeoPoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,5 +92,23 @@ class MerchantDashboardStateTest {
 
         assertTrue(text is Outcome.Success)
         assertEquals(line, (text as Outcome.Success).value)
+    }
+
+    @Test
+    fun offerLineDoesNotSplitAnEmoji() {
+        val emoji = "\uD83C\uDF54"
+        val withinLimit = "a".repeat(MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH - emoji.length) + emoji
+        val pastLimit = "a".repeat(MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH - 1) + emoji
+
+        assertEquals(withinLimit, offerTextDraft(withinLimit))
+        assertEquals("a".repeat(MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH - 1), offerTextDraft(pastLimit))
+        assertFalse(Character.isHighSurrogate(offerTextDraft(pastLimit).last()))
+    }
+
+    @Test
+    fun pastedLineBreaksBecomeSpaces() {
+        assertEquals("sandwich offert", offerTextDraft("sandwich\noffert"))
+        assertEquals("sandwich offert", offerTextDraft("sandwich\r\noffert"))
+        assertEquals(Outcome.Success("sandwich offert"), normalizeOfferText("  sandwich\noffert  "))
     }
 }

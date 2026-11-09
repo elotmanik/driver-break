@@ -111,7 +111,7 @@ class MerchantDashboardViewModel(
 
     fun onOfferTextChange(restaurantId: String, text: String) {
         if (card(restaurantId)?.isSaving == true) return
-        drafts[restaurantId] = text.take(MerchantOfferLimits.MAX_OFFER_TEXT_LENGTH)
+        drafts[restaurantId] = offerTextDraft(text)
         bannerError = null
         publish()
     }
@@ -144,7 +144,14 @@ class MerchantDashboardViewModel(
 
     fun onRetryVisitCount(restaurantId: String) {
         if (serverRestaurants.none { it.id == restaurantId }) return
-        loadVisitCount(restaurantId)
+        loadVisitCount(restaurantId, keepCurrent = false)
+        publish()
+    }
+
+    /** Reloads visit counts when the dashboard is shown again. Keeps the number already on screen until the new count arrives. */
+    fun onScreenVisible() {
+        if (serverRestaurants.isEmpty()) return
+        serverRestaurants.forEach { loadVisitCount(it.id, keepCurrent = true) }
         publish()
     }
 
@@ -207,12 +214,12 @@ class MerchantDashboardViewModel(
         }
         serverRestaurants = sorted
         sorted.forEach { restaurant ->
-            if (restaurant.id !in visitCounts) loadVisitCount(restaurant.id)
+            if (restaurant.id !in visitCounts) loadVisitCount(restaurant.id, keepCurrent = false)
         }
     }
 
-    private fun loadVisitCount(restaurantId: String) {
-        visitCounts[restaurantId] = VisitCountUi.Loading
+    private fun loadVisitCount(restaurantId: String, keepCurrent: Boolean) {
+        if (!keepCurrent) visitCounts[restaurantId] = VisitCountUi.Loading
         countJobs[restaurantId]?.cancel()
         countJobs[restaurantId] = viewModelScope.launch {
             val outcome = repository.countVisits(restaurantId)

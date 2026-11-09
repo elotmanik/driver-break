@@ -35,6 +35,7 @@ fun QrCameraPreview(
     onCode: (String?) -> Unit,
     onUnavailable: () -> Unit,
     modifier: Modifier = Modifier,
+    bindAttempt: Int = 0,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -48,7 +49,7 @@ fun QrCameraPreview(
         }
     }
     AndroidView(factory = { previewView }, modifier = modifier)
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, bindAttempt) {
         val running = AtomicBoolean(true)
         val executor = Executors.newSingleThreadExecutor()
         val bound = AtomicReference<ProcessCameraProvider>(null)

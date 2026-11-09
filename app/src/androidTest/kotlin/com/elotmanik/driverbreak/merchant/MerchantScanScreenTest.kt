@@ -74,6 +74,16 @@ class MerchantScanScreenTest {
     }
 
     @Test
+    fun aCameraFailureOffersARetry() {
+        show(MerchantScanUiState.Scanning, cameraGranted = true, cameraUnavailable = true)
+
+        composeRule.onNodeWithText(text(R.string.merchant_scan_camera_unavailable)).assertIsDisplayed()
+        composeRule.onNodeWithTag(MerchantScanTestTags.CAMERA_RETRY).performScrollTo().performClick()
+
+        assertEquals(listOf("camera"), events)
+    }
+
+    @Test
     fun aRejectedCodeSaysWhatToDoNext() {
         show(MerchantScanUiState.Failed(R.string.error_qr_not_found), cameraGranted = true)
 
@@ -88,6 +98,7 @@ class MerchantScanScreenTest {
         state: MerchantScanUiState,
         cameraGranted: Boolean,
         showSettings: Boolean = false,
+        cameraUnavailable: Boolean = false,
     ) {
         events.clear()
         composeRule.setContent {
@@ -96,10 +107,11 @@ class MerchantScanScreenTest {
                     state = state,
                     cameraGranted = cameraGranted,
                     showSettings = showSettings,
-                    cameraUnavailable = false,
+                    cameraUnavailable = cameraUnavailable,
                     onAllowCamera = { events += "allow" },
                     onOpenSettings = { events += "settings" },
                     onScanAgain = { events += "again" },
+                    onRetryCamera = { events += "camera" },
                     onBack = {},
                     onSignOut = {},
                     camera = {

@@ -130,6 +130,49 @@ class MerchantScanViewModelTest {
     }
 
     @Test
+    fun aRejectedCodeStaysInFrameWithoutAnotherCallUntilItLeaves() {
+        repository.result = Outcome.Failure(AppError.QR_NOT_FOUND)
+        val viewModel = viewModel()
+        viewModel.setCameraActive(true)
+        viewModel.onPreviewCode(TOKEN)
+        viewModel.onScanAgain()
+        repeat(10) { viewModel.onPreviewCode(null) }
+
+        viewModel.onPreviewCode(TOKEN)
+
+        assertEquals(1, repository.calls.size)
+        assertEquals(MerchantScanUiState.Scanning, viewModel.uiState.value)
+        repeat(MerchantScanViewModel.FRAMES_WITHOUT_CODE_BEFORE_NEXT_SCAN) {
+            viewModel.onPreviewCode(null)
+        }
+        repository.result = Outcome.Success("visit-2")
+        viewModel.onPreviewCode(TOKEN)
+        assertEquals(2, repository.calls.size)
+        assertEquals(MerchantScanUiState.Recorded, viewModel.uiState.value)
+    }
+
+    @Test
+    fun anInvalidCodeIsShownOnceUntilItLeavesTheFrame() {
+        val viewModel = viewModel()
+        viewModel.setCameraActive(true)
+        val menu = "https://menu.example/qr"
+
+        viewModel.onPreviewCode(menu)
+        assertEquals(MerchantScanUiState.Failed(R.string.error_qr_invalid), viewModel.uiState.value)
+        viewModel.onScanAgain()
+        repeat(10) { viewModel.onPreviewCode(null) }
+        viewModel.onPreviewCode(menu)
+        assertEquals(MerchantScanUiState.Scanning, viewModel.uiState.value)
+
+        repeat(MerchantScanViewModel.FRAMES_WITHOUT_CODE_BEFORE_NEXT_SCAN) {
+            viewModel.onPreviewCode(null)
+        }
+        viewModel.onPreviewCode(menu)
+        assertEquals(MerchantScanUiState.Failed(R.string.error_qr_invalid), viewModel.uiState.value)
+        assertTrue(repository.calls.isEmpty())
+    }
+
+    @Test
     fun aFailedScanCanBeTriedAgain() {
         repository.result = Outcome.Failure(AppError.NETWORK)
         val viewModel = viewModel()

@@ -12,6 +12,11 @@ object ScanCodeInjector {
     private val pending = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val codes: Flow<String> = pending
 
-    /** False when the scan screen is not listening yet. Callers retry until it is. */
-    fun submit(raw: String): Boolean = pending.tryEmit(raw)
+    /**
+     * False when the scan screen is not listening yet. Callers retry until it is.
+     * [MutableSharedFlow.tryEmit] returns true and drops the value when nobody
+     * is collecting, so the subscription check is what makes a retry work.
+     */
+    fun submit(raw: String): Boolean =
+        pending.subscriptionCount.value > 0 && pending.tryEmit(raw)
 }

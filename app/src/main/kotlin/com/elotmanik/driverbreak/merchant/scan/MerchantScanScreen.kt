@@ -25,7 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,7 @@ object MerchantScanTestTags {
     const val ALLOW_CAMERA = "merchantScanAllowCamera"
     const val OPEN_SETTINGS = "merchantScanOpenSettings"
     const val CAMERA = "merchantScanCamera"
+    const val CAMERA_RETRY = "merchantScanCameraRetry"
     const val SUBMITTING = "merchantScanSubmitting"
     const val RECORDED = "merchantScanRecorded"
     const val SCAN_ANOTHER = "merchantScanAnother"
@@ -76,6 +79,11 @@ fun MerchantScanScreen(
     var cameraGranted by rememberSaveable { mutableStateOf(context.hasCameraPermission()) }
     var permissionAsked by rememberSaveable { mutableStateOf(false) }
     var cameraUnavailable by rememberSaveable { mutableStateOf(false) }
+    var cameraAttempt by rememberSaveable { mutableIntStateOf(0) }
+    fun retryCamera() {
+        cameraUnavailable = false
+        cameraAttempt++
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -83,9 +91,14 @@ fun MerchantScanScreen(
         cameraGranted = granted
     }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val cameraUnavailableNow = rememberUpdatedState(cameraUnavailable)
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) cameraGranted = context.hasCameraPermission()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                cameraGranted = context.hasCameraPermission()
+                // Read at resume time. The effect outlives the composition that created it.
+                if (cameraUnavailableNow.value) retryCamera()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -113,6 +126,7 @@ fun MerchantScanScreen(
             )
         },
         onScanAgain = viewModel::onScanAgain,
+        onRetryCamera = ::retryCamera,
         onBack = onBack,
         onSignOut = onSignOut,
         modifier = modifier,
@@ -121,6 +135,7 @@ fun MerchantScanScreen(
                 QrCameraPreview(
                     onCode = viewModel::onPreviewCode,
                     onUnavailable = { cameraUnavailable = true },
+                    bindAttempt = cameraAttempt,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(280.dp)
@@ -144,6 +159,7 @@ fun MerchantScanContent(
     onAllowCamera: () -> Unit,
     onOpenSettings: () -> Unit,
     onScanAgain: () -> Unit,
+    onRetryCamera: () -> Unit = {},
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -214,6 +230,14 @@ fun MerchantScanContent(
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
+                    Button(
+                        onClick = onRetryCamera,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(MerchantScanTestTags.CAMERA_RETRY),
+                    ) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
             }
         }

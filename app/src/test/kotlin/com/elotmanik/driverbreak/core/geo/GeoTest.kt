@@ -1,7 +1,5 @@
-package com.elotmanik.driverbreak.driver
+package com.elotmanik.driverbreak.core.geo
 
-import com.elotmanik.driverbreak.driver.search.Geo
-import com.elotmanik.driverbreak.driver.search.PartnerSearchLimits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +28,7 @@ class GeoTest {
     fun queryBoundsCoverTheSearchBandAndNotAHashFromAnotherRegion() {
         val latitude = 45.75
         val longitude = 4.85
-        val bounds = Geo.geohashQueryBounds(latitude, longitude, PartnerSearchLimits.MAX_SEARCH_RADIUS_METERS)
+        val bounds = Geo.geohashQueryBounds(latitude, longitude, SEARCH_RADIUS_METERS)
         assertTrue(bounds.isNotEmpty())
 
         for (bearing in 0 until 360 step 45) {
@@ -53,3 +51,6 @@ class GeoTest {
         assertTrue(bounds.none { (start, end) -> "zzzzzzzzzz" >= start && "zzzzzzzzzz" <= end })
     }
 }
+
+/** The driver search radius, PartnerSearchLimits.MAX_SEARCH_RADIUS_METERS. */
+private const val SEARCH_RADIUS_METERS = 500.0

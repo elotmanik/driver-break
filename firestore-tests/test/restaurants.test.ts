@@ -135,6 +135,13 @@ describe('restaurants: a merchant creates their own restaurant, always unvalidat
     await assertSucceeds(setDoc(doc(db, 'restaurants', 'new'), newRestaurant('new', MERCHANT_UID)));
   });
 
+  test('merchantCanCreateRestaurantWithoutOfferOrParkingLine', async () => {
+    const db = firestoreAs(env, MERCHANT_UID);
+    await assertSucceeds(
+      setDoc(doc(db, 'restaurants', 'new'), { ...newRestaurant('new', MERCHANT_UID), offerText: '', parkingInfo: '' }),
+    );
+  });
+
   test('merchantCannotCreateValidatedRestaurant', async () => {
     const db = firestoreAs(env, MERCHANT_UID);
     await assertFails(
@@ -315,5 +322,20 @@ describe('restaurants: only the admin can validate a restaurant', () => {
   test('otherMerchantCannotValidateRestaurant', async () => {
     const db = firestoreAs(env, OTHER_MERCHANT_UID);
     await assertFails(updateDoc(doc(db, 'restaurants', PENDING), { validated: true }));
+  });
+});
+
+describe('restaurants: a signed-up restaurant reaches drivers only through admin validation', () => {
+  test('signedUpRestaurantIsHiddenFromDriversUntilAdminValidates', async () => {
+    const merchant = firestoreAs(env, MERCHANT_UID);
+    await assertSucceeds(setDoc(doc(merchant, 'restaurants', 'signed-up'), newRestaurant('signed-up', MERCHANT_UID)));
+
+    const driver = firestoreAs(env, DRIVER_UID);
+    await assertFails(getDoc(doc(driver, 'restaurants', 'signed-up')));
+    await assertFails(updateDoc(doc(merchant, 'restaurants', 'signed-up'), { validated: true }));
+    await assertFails(getDoc(doc(driver, 'restaurants', 'signed-up')));
+
+    await assertSucceeds(updateDoc(doc(firestoreAs(env, ADMIN_UID), 'restaurants', 'signed-up'), { validated: true }));
+    await assertSucceeds(getDoc(doc(driver, 'restaurants', 'signed-up')));
   });
 });

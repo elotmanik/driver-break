@@ -79,8 +79,22 @@
     <string name="qr_regenerate_hint">Si quelqu\'un a copié votre code, générez-en un nouveau : l\'ancien ne fonctionnera plus.</string>
 
     <!-- Merchant and admin -->
-    <string name="merchant_home_title">Espace commerçant</string>
-    <string name="merchant_home_body">La création de votre restaurant arrive bientôt.</string>
+    <string name="merchant_signup_title">Inscrire votre restaurant</string>
+    <string name="merchant_signup_intro">Votre restaurant sera visible des chauffeurs une fois validé par notre équipe.</string>
+    <string name="merchant_signup_name_label">Nom du restaurant</string>
+    <string name="merchant_signup_address_label">Adresse</string>
+    <string name="merchant_signup_address_hint">Numéro, rue et ville, pour que les chauffeurs vous trouvent.</string>
+    <string name="merchant_signup_parking_label">Stationnement</string>
+    <string name="merchant_signup_parking_hint">Restez honnête, par exemple « stationnement souvent disponible ».</string>
+    <string name="merchant_signup_offer_label">Offre pour les chauffeurs (facultatif)</string>
+    <string name="merchant_signup_offer_hint">Une ligne, par exemple « sandwich et boisson pour 7 euros ».</string>
+    <string name="merchant_signup_offer_active">Offre active aujourd\'hui</string>
+    <string name="merchant_signup_submit">Inscrire mon restaurant</string>
+    <string name="merchant_pending_title">Restaurant en attente de validation</string>
+    <string name="merchant_pending_body">Notre équipe vérifie votre restaurant. Il sera visible des chauffeurs dès sa validation.</string>
+    <string name="merchant_validated_title">Restaurant validé</string>
+    <string name="merchant_validated_body">Votre restaurant est visible des chauffeurs à proximité.</string>
+    <string name="merchant_validated_offer_off">Votre offre est désactivée : les chauffeurs ne voient pas votre restaurant.</string>
     <string name="admin_title">Compte administrateur</string>
     <string name="admin_body">Les comptes administrateur se gèrent depuis la console Firebase, pas depuis l\'application.</string>
 
@@ -88,6 +102,10 @@
     <string name="error_missing_credentials">Renseignez votre adresse e-mail et votre mot de passe.</string>
     <string name="error_missing_name">Indiquez votre nom.</string>
     <string name="error_missing_role">Choisissez chauffeur ou commerçant.</string>
+    <string name="error_missing_restaurant_name">Indiquez le nom de votre restaurant.</string>
+    <string name="error_missing_restaurant_address">Indiquez l\'adresse de votre restaurant.</string>
+    <string name="error_address_not_found">Adresse introuvable. Vérifiez le numéro, la rue et la ville.</string>
+    <string name="error_address_unavailable">Impossible de localiser l\'adresse pour le moment. Vérifiez votre connexion et réessayez.</string>
     <string name="error_invalid_credentials">Adresse e-mail ou mot de passe incorrect. Vérifiez-les et réessayez.</string>
     <string name="error_email_already_used">Un compte existe déjà avec cette adresse. Connectez-vous plutôt.</string>
     <string name="error_weak_password">Choisissez un mot de passe d\'au moins 6 caractères.</string>

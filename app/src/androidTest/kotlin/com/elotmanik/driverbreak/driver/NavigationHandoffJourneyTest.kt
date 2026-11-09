@@ -23,7 +23,7 @@ import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
 import com.elotmanik.driverbreak.driver.navigation.AndroidNavigationAppRepository
 import com.elotmanik.driverbreak.driver.navigation.NavigationAppTestTags
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.voice.VoiceOfferTestTags
 import com.elotmanik.driverbreak.testing.EmulatorFirestoreAdmin
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport

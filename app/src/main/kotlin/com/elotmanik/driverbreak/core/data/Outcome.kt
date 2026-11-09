@@ -27,6 +27,8 @@ enum class AppError {
     RESTAURANT_NOT_VALIDATED,
     /** The server refused because the same action was done too recently. */
     TOO_SOON,
+    /** The offer line is longer than the restaurant rules allow. */
+    OFFER_TEXT_TOO_LONG,
     UNKNOWN,
 }
 

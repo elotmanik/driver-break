@@ -29,6 +29,8 @@ import com.elotmanik.driverbreak.driver.voice.AnswerSound
 import com.elotmanik.driverbreak.driver.voice.ToneAnswerSound
 import com.elotmanik.driverbreak.driver.voice.VoiceInput
 import com.elotmanik.driverbreak.driver.voice.VoiceOutput
+import com.elotmanik.driverbreak.merchant.dashboard.FirestoreMerchantDashboardRepository
+import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
@@ -53,6 +55,9 @@ class AppContainer(context: Context) {
 
     val partnerSearchRepository: PartnerSearchRepository =
         FirestorePartnerSearchRepository(FirebaseFirestore.getInstance())
+
+    val merchantDashboardRepository: MerchantDashboardRepository =
+        FirestoreMerchantDashboardRepository(FirebaseFirestore.getInstance())
 
     /** The text-to-speech engine starts on the first announcement, not here. */
     val voiceOutput: VoiceOutput = AndroidVoiceOutput(context)

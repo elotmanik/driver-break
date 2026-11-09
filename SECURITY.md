@@ -16,7 +16,8 @@ Access is denied by default. Each rule below has tests for both allowed and deni
 - A merchant can only edit their own restaurant and cannot change `validated`. A new restaurant always starts with `validated` set to false.
 - Drivers only see validated restaurants with an active offer.
 - Only the admin can validate a restaurant.
-- Visits are created only by the scan Cloud Function.
+- Visits are created only by the scan Cloud Function. No client can write or delete a visit.
+- A driver can read only their own visits (`driverUid`). A merchant can read visits, and count them, only for a restaurant they own. That count is what the merchant dashboard shows (#10). Firestore applies the same rule to a count query and to a document read, so the rules cannot allow the count while hiding the documents. The dashboard requests only the count. Listing every visit, or counting visits for someone else's restaurant, is denied. The admin can read every visit.
 
 The admin role is assigned manually, never from the app.
 

@@ -18,6 +18,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import org.junit.Assume.assumeTrue
 import java.net.HttpURLConnection
 import java.net.URL
@@ -75,6 +76,17 @@ object EmulatorTestSupport {
 
     fun signOut() {
         auth.signOut()
+    }
+
+    /** Reads one field of a restaurant the signed-in user is allowed to read. */
+    fun restaurantField(restaurantId: String, field: String): Any? {
+        val snapshot = Tasks.await(
+            firestore.collection(FirestoreCollections.RESTAURANTS).document(restaurantId)
+                .get(Source.SERVER),
+            TIMEOUT_MILLIS,
+            TimeUnit.MILLISECONDS,
+        )
+        return snapshot.get(field)
     }
 
     /** Reads the user's own profile field from the server. */

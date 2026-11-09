@@ -16,7 +16,7 @@ import com.elotmanik.driverbreak.DriverBreakApplication
 import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeVoiceInput

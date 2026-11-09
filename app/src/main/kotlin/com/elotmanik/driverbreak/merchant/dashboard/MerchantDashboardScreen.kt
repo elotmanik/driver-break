@@ -38,9 +38,9 @@ import com.elotmanik.driverbreak.core.ui.ErrorText
 import com.elotmanik.driverbreak.core.ui.LoadingScreen
 import com.elotmanik.driverbreak.core.ui.MessageScreen
 import com.elotmanik.driverbreak.core.ui.SignOutButton
-import com.elotmanik.driverbreak.merchant.MerchantHomeTestTags
 
 object MerchantDashboardTestTags {
+    const val SCREEN = "merchantDashboardScreen"
     const val EMPTY = "merchantDashboardEmpty"
     const val OFFER_TEXT = "merchantOfferText"
     const val SAVE_OFFER = "merchantSaveOffer"
@@ -101,7 +101,7 @@ fun MerchantDashboardContent(
     Box(
         modifier
             .fillMaxSize()
-            .testTag(MerchantHomeTestTags.SCREEN),
+            .testTag(MerchantDashboardTestTags.SCREEN),
     ) {
         when (state) {
             MerchantDashboardUiState.Loading -> LoadingScreen()

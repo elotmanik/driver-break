@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.driver.search
 
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.core.model.Restaurant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

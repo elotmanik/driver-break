@@ -18,6 +18,7 @@ import com.elotmanik.driverbreak.MainActivity
 import com.elotmanik.driverbreak.core.firebase.RestaurantFields
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardTestTags
+import com.elotmanik.driverbreak.merchant.signup.MerchantSignUpTestTags
 import com.elotmanik.driverbreak.testing.EmulatorFirestoreAdmin
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.SeedRestaurant
@@ -63,10 +64,11 @@ class MerchantDashboardFlowTest {
     }
 
     @Test
-    fun merchantWithoutRestaurantSeesAnEmptyDashboard() {
+    fun merchantWithoutRestaurantSeesTheSignUpInsteadOfAnEmptyDashboard() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeRule.waitForTag(MerchantDashboardTestTags.EMPTY)
+            composeRule.waitForTag(MerchantSignUpTestTags.SCREEN)
             composeRule.onNodeWithTag(MerchantHomeTestTags.SCREEN).assertExists()
+            composeRule.onNodeWithTag(MerchantDashboardTestTags.SCREEN).assertDoesNotExist()
         }
     }
 

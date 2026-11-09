@@ -16,7 +16,7 @@ import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
 import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeLocationTracker

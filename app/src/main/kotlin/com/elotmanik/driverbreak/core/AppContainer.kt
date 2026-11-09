@@ -31,6 +31,10 @@ import com.elotmanik.driverbreak.driver.voice.VoiceInput
 import com.elotmanik.driverbreak.driver.voice.VoiceOutput
 import com.elotmanik.driverbreak.merchant.dashboard.FirestoreMerchantDashboardRepository
 import com.elotmanik.driverbreak.merchant.dashboard.MerchantDashboardRepository
+import com.elotmanik.driverbreak.merchant.restaurant.FirestoreMerchantRestaurantRepository
+import com.elotmanik.driverbreak.merchant.restaurant.MerchantRestaurantRepository
+import com.elotmanik.driverbreak.merchant.signup.AddressGeocoder
+import com.elotmanik.driverbreak.merchant.signup.AndroidAddressGeocoder
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
@@ -69,6 +73,11 @@ class AppContainer(context: Context) {
     val navigationAppRepository: NavigationAppRepository = AndroidNavigationAppRepository(context)
 
     val navigationHandoff: NavigationHandoff = IntentNavigationHandoff(context, navigationAppRepository)
+
+    val merchantRestaurantRepository: MerchantRestaurantRepository =
+        FirestoreMerchantRestaurantRepository(FirebaseFirestore.getInstance())
+
+    val addressGeocoder: AddressGeocoder = AndroidAddressGeocoder(context)
 
     val googleCredentialProvider: GoogleCredentialProvider =
         CredentialManagerGoogleProvider(CredentialManagerGoogleProvider.webClientIdFrom(context))

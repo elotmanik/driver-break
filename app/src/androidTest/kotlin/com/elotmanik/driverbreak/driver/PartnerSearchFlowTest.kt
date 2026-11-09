@@ -14,7 +14,7 @@ import com.elotmanik.driverbreak.MainActivity
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.core.ui.CommonTestTags
 import com.elotmanik.driverbreak.driver.home.DriverHomeTestTags
-import com.elotmanik.driverbreak.driver.search.Geo
+import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.testing.EmulatorFirestoreAdmin
 import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.MockLocation

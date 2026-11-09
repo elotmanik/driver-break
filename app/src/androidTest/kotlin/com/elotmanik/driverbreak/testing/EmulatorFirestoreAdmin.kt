@@ -24,6 +24,18 @@ object EmulatorFirestoreAdmin {
         }
     }
 
+    /** Sets `validated`, as the admin does from the Firebase console. */
+    fun setRestaurantValidated(id: String, validated: Boolean) {
+        val url = "$base/restaurants/$id?updateMask.fieldPaths=validated&currentDocument.exists=true"
+        val body = JSONObject()
+            .put("fields", JSONObject().put("validated", JSONObject().put("booleanValue", validated)))
+            .toString()
+        val response = request("PATCH", url, body)
+        check(response.code == HttpURLConnection.HTTP_OK) {
+            "Validating $id failed: HTTP ${response.code} ${response.body}"
+        }
+    }
+
     fun deleteRestaurant(id: String) {
         val response = request("DELETE", "$base/restaurants/$id", body = null)
         check(response.code == HttpURLConnection.HTTP_OK || response.code == HttpURLConnection.HTTP_NOT_FOUND) {

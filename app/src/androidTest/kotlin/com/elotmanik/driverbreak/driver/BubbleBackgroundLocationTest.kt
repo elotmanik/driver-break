@@ -22,6 +22,7 @@ import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MockLocation
 import com.elotmanik.driverbreak.testing.OverlayPermissionShell
+import com.elotmanik.driverbreak.testing.SystemDialogs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +58,7 @@ class BubbleBackgroundLocationTest {
 
     @Before
     fun allowOverlayAndMockLocation() {
+        SystemDialogs.dismissNotResponding(device)
         OverlayPermissionShell.setAllowed(true)
         mockLocation.start()
     }
@@ -137,6 +139,7 @@ class BubbleBackgroundLocationTest {
     private fun openNavigationAppOrHome(): String {
         for (packageName in listOf("com.waze", "com.google.android.apps.maps")) {
             val launch = context.packageManager.getLaunchIntentForPackage(packageName) ?: continue
+            SystemDialogs.grantFirstLaunchPermissions(packageName)
             context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             val opened = device.wait({ it.currentPackageName == packageName }, TIMEOUT_MILLIS) == true
             if (opened) return packageName

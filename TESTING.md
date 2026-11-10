@@ -10,6 +10,8 @@ Integration tests are mandatory and run against the Firebase emulator. A feature
 | Cloud Functions (TypeScript) | Jest against the emulator |
 | App and Firebase, Compose screens | JUnit 4 with `AndroidJUnitRunner` and Compose UI tests |
 | Full journeys across apps | UI Automator on JUnit 4 |
+| Web dashboard, unit and components | Vitest with Testing Library |
+| Web dashboard, end to end | Playwright in Chromium, against the Auth and Firestore emulators |
 
 ## Expected coverage
 
@@ -57,12 +59,18 @@ The Firebase emulators need Node.js 22 and Java 21.
 | Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
 | Android instrumented tests | With an Android emulator running and the functions built (`cd functions && npm run build`): `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
 | Android ViewModel unit tests | `./gradlew testDebugUnitTest`. ViewModels run against fakes in `app/src/test/.../testing/` |
+| Web dashboard checks and unit tests | `cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build` |
+| Web dashboard end-to-end tests | `cd web && npx playwright install chromium`, once, then `npm run e2e`. Starts the Auth and Firestore emulators, then Playwright, which starts the Vite dev server in emulator mode |
 
 `npm test` starts the emulators, runs Jest and stops them. Instrumented tests skip themselves unless the app is built in emulator mode.
 
+## Web dashboard end-to-end tests
+
+Specs in `web/e2e/` import `test` and `expect` from `web/e2e/support/fixtures.ts`, not from `@playwright/test`. That `test` clears the Auth and Firestore emulators before each test and fails a test when the page throws an uncaught error. `web/e2e/support/seed.ts` creates users, with an Auth account and a `users` profile, and restaurants with the Admin SDK, which bypasses the security rules. The tests share the emulators, so they run one at a time. Run `npm run e2e:playwright` instead of `npm run e2e` when the emulators are already running. In CI, a failed run uploads the `playwright-report` artifact, with the HTML report and traces.
+
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37.
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the web dashboard checks, unit tests, build and end-to-end tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37.
 
 ## Android versions
 

@@ -8,6 +8,8 @@ const port = 5173;
  */
 export default defineConfig({
   testDir: './e2e',
+  // Only specs: e2e/support/*.test.ts are Vitest unit tests of the helpers.
+  testMatch: '**/*.spec.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

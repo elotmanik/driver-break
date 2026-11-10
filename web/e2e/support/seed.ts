@@ -76,7 +76,10 @@ export async function seedRestaurant(seed: RestaurantSeed): Promise<string> {
 
 const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
 
-/** Standard geohash, as core/geo/Geo.kt encodes it for the driver search. */
+/**
+ * Geohash exactly as core/geo/Geo.kt encodes it for the driver search. Like Geo.kt, a
+ * coordinate exactly on a cell split goes to the lower half, so (0, 0) is 7zzzzzzzzz.
+ */
 export function geohash(latitude: number, longitude: number, precision = 10): string {
   let latRange = [-90, 90];
   let lonRange = [-180, 180];
@@ -89,7 +92,7 @@ export function geohash(latitude: number, longitude: number, precision = 10): st
     const coordinate = evenBit ? longitude : latitude;
     const mid = (range[0] + range[1]) / 2;
     value <<= 1;
-    if (coordinate >= mid) {
+    if (coordinate > mid) {
       value |= 1;
       if (evenBit) lonRange = [mid, range[1]];
       else latRange = [mid, range[1]];

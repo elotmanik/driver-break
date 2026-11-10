@@ -319,6 +319,24 @@ class DriverHomeViewModelTest {
     }
 
     @Test
+    fun aLateFixOlderThanThePositionInUseIsIgnored() = runTest {
+        observe()
+        advanceBy(10_000)
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35, fixedAtElapsedMillis = 10_000L))
+        val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)
+
+        tracker.send(LocationUpdate.Position(moved.first, moved.second, fixedAtElapsedMillis = 5_000L))
+        assertEquals(1, partners.requests.size)
+
+        // The age still counts from the newer fix.
+        advanceBy(PositionFreshness.MAX_POSITION_AGE_MILLIS - 1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
+        advanceBy(1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+    }
+
+    @Test
     fun aShortSignalLossDoesNotEndTheSearch() = runTest {
         val partner = partner("marco")
         partners.handler = { _, _ -> Outcome.Success(partner) }

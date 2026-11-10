@@ -50,7 +50,8 @@ class FusedLocationTracker(context: Context) : LocationTracker {
             override fun onLocationResult(result: LocationResult) {
                 val location = result.lastLocation ?: return
                 val speed = if (location.hasSpeed()) location.speed else null
-                val fixedAt = location.elapsedRealtimeNanos / NANOS_PER_MILLI
+                // 0 means the provider did not stamp the fix, not that it was fixed at boot.
+                val fixedAt = location.elapsedRealtimeNanos.takeIf { it > 0 }?.div(NANOS_PER_MILLI)
                 trySend(LocationUpdate.Position(location.latitude, location.longitude, speed, fixedAt))
             }
         }

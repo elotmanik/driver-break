@@ -10,7 +10,7 @@ import android.os.SystemClock
  */
 object PositionFreshness {
     /**
-     * A position older than this is not searched from. Three update intervals:
+     * A position this old or older is not searched from. Three update intervals:
      * at 50 km/h the car has moved about 400 meters, the width of the search band.
      */
     const val MAX_POSITION_AGE_MILLIS = 30_000L

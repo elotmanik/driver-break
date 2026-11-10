@@ -123,6 +123,9 @@ class DriverHomeViewModel(
     private var trackingJob: Job? = null
     private var searchJob: Job? = null
     private var freshnessJob: Job? = null
+
+    /** When the newest position in use was fixed, so a late, older fix does not pull the limits earlier. */
+    private var newestFixAt: Long? = null
     private var searchGeneration = 0
     private var lastQueriedLatitude: Double? = null
     private var lastQueriedLongitude: Double? = null
@@ -258,6 +261,9 @@ class DriverHomeViewModel(
                 val fixedAt = update.fixedAtElapsedMillis ?: now
                 // A cached fix from before the car moved on: wait for a fresh one.
                 if (now - fixedAt >= positionLimits.maxPositionAgeMillis) return
+                // Delivered out of order, behind the position already in use.
+                if (newestFixAt?.let { fixedAt < it } == true) return
+                newestFixAt = fixedAt
                 watchFreshness(fixedAt, hasPosition = true)
                 val stopped = CarMotion.isStopped(update.speedMetersPerSecond)
                 val motionChanged = stopped != carStopped
@@ -427,6 +433,7 @@ class DriverHomeViewModel(
         searchJob = null
         lastQueriedLatitude = null
         lastQueriedLongitude = null
+        newestFixAt = null
         carStopped = false
         answer = null
         answeredPartnerId = null

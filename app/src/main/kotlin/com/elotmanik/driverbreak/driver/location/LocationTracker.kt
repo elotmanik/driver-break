@@ -8,11 +8,16 @@ sealed interface LocationUpdate {
      * A device position and, when the source reports it, its speed.
      * Kept in memory only: never store, log or send it. Speed is used to tell
      * whether the car is stopped and is then dropped.
+     *
+     * [fixedAtElapsedMillis] is when the device fixed it, on [ElapsedClock].
+     * Null when the source does not say: the position is then taken as fixed
+     * when it arrives.
      */
     data class Position(
         val latitude: Double,
         val longitude: Double,
         val speedMetersPerSecond: Float? = null,
+        val fixedAtElapsedMillis: Long? = null,
     ) : LocationUpdate
 
     /** The location services are off, or the device cannot provide a location. */

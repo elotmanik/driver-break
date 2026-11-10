@@ -49,6 +49,30 @@ Security rules are not the only check: Cloud Functions verify the caller's ident
 - The microphone (`RECORD_AUDIO`) is asked when the driver starts a search, in the same dialog as location when that is missing too, and at most once per session so a refusal is not asked again on every tap. It is used only while an offer waits for "oui" or "non". What the recognizer hears is matched against those answers and is not stored, logged or sent by the app. Denying it leaves the ✓ and ✗ buttons.
 - The camera (`CAMERA`) is asked when the merchant opens the scan screen. It is used only to read the driver's QR code. The image is not stored, logged or sent. Only the token is sent to `scanDriverQr`. A phone without a camera can still install the app. Denying the camera leaves the scan screen with no way to read a code.
 
+## Crash and error reports
+
+The lead developer approved this collection on 2026-11-10. The privacy policy is [docs/PRIVACY.md](docs/PRIVACY.md).
+
+Release builds send reports to Google Firebase Crashlytics, in the Firebase project from `google-services.json` (that file stays out of git). Debug builds set `firebase_crashlytics_collection_enabled` to false and do not upload. They keep the `FirebaseCall` logcat line.
+
+What a release build sends:
+
+- Uncaught crashes, and Application Not Responding traces that Crashlytics records on its own. Before the crash is handed to Crashlytics, the throwable is replaced. The replacement message is the exception type, the Firebase code when there is one, and the cause type. Stack frames are copied from the original throwable.
+- Non-fatal records only for `AppError.UNKNOWN` from `firebaseCall`, with that same text and those stack frames. Expected failures, such as a wrong password, a network outage or a rejected QR code, are not sent.
+- If the cause is an `IOException`, its message is included, because it only describes the connection. No other exception message is included.
+- The device context Crashlytics attaches on its own: app version, operating system, device model and an installation id.
+
+The app does not call `setUserId`, `setCustomKey` or `log`. Google Analytics is not a dependency, so there are no breadcrumb logs.
+
+What a report must not include:
+
+- Location, speed or any position.
+- Email addresses, names, account ids, passwords, tokens or QR codes.
+- Offer text, restaurant addresses or anything else the user typed.
+- The original exception message, except an `IOException` cause as above.
+
+R8 mapping files stay on the machine that built the release. They are uploaded only when that build is run with `-Pdriverbreak.uploadCrashlyticsMapping=true`. Without the mapping file, class names in the Crashlytics console stay obfuscated.
+
 ## Reporting
 
 Report a security problem privately to the lead developer, not in a public issue.

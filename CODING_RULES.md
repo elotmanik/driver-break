@@ -46,4 +46,4 @@ Each screen has three parts:
 - Every screen handles its loading, empty and error states.
 - Error messages tell the user what they can do next and never show technical details.
 - Do not swallow exceptions, and rethrow `CancellationException`.
-- Never log tokens, emails or location.
+- Never log tokens, emails or location, and never attach them to a crash or error report.

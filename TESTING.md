@@ -90,4 +90,4 @@ When an `android-instrumented` job fails:
    - `app/build/reports/androidTests/` — HTML reports
    - `app/build/outputs/androidTest-results/` — raw results
 
-The workflow always uploads that artifact on failure. Failed Firebase calls in debug builds, including the CI instrumented tests, log under the `FirebaseCall` tag: exception type and code, never message text, plus stack frames when the error is unexpected. That logging does not run in release builds.
+The workflow always uploads that artifact on failure. Failed Firebase calls in debug builds, including the CI instrumented tests, log under the `FirebaseCall` tag: exception type and code, never message text, plus stack frames when the error is unexpected. That logging does not run in release builds. Release builds send the same text to Crashlytics for unexpected failures and for crashes. See [SECURITY.md](SECURITY.md). Debug builds keep Crashlytics collection off.

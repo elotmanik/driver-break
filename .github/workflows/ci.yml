@@ -133,7 +133,11 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb logcat -c; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime" logcat.txt | tail -120; exit $status
+          # hide_error_dialogs keeps an ANR dialog from becoming the accessibility
+          # root. On API 37 the System UI dialog covered the bubble while the
+          # overlay window was still attached (PR 47, jobs 130143458783,
+          # 130165410513, 130176343778).
+          script: adb logcat -c; adb shell settings put global hide_error_dialogs 1; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime" logcat.txt | tail -120; exit $status
       - name: Upload test reports and logcat
         if: failure()
         uses: actions/upload-artifact@v4

@@ -41,15 +41,30 @@ internal fun Throwable.diagnosticSummary(): String {
     return "${javaClass.simpleName}$code$causeSummary"
 }
 
-internal fun Throwable.redactedForReport(): ReportedFailure {
-    val reported = ReportedFailure(diagnosticSummary())
-    reported.stackTrace = stackTrace
-    cause?.let { reported.initCause(it.redactedForReport()) }
-    suppressed.forEach { reported.addSuppressed(it.redactedForReport()) }
-    return reported
+/** Cause and suppressed chains stop here, so a cycle cannot overflow the stack. */
+internal const val MAX_REPORT_DEPTH = 8
+
+internal fun Throwable.redactedForReport(): ReportedFailure =
+    redactedForReport(depth = 0, path = ArrayList())
+
+private fun Throwable.redactedForReport(depth: Int, path: MutableList<Throwable>): ReportedFailure {
+    if (depth >= MAX_REPORT_DEPTH || path.any { it === this }) {
+        return ReportedFailure(javaClass.simpleName)
+    }
+    path.add(this)
+    try {
+        val reported = ReportedFailure(diagnosticSummary())
+        reported.stackTrace = stackTrace
+        cause?.let { reported.initCause(it.redactedForReport(depth + 1, path)) }
+        suppressed.forEach { reported.addSuppressed(it.redactedForReport(depth + 1, path)) }
+        return reported
+    } finally {
+        path.removeAt(path.lastIndex)
+    }
 }
 
 internal object FieldReports {
+    @Volatile
     var sink: UnexpectedFailureSink = UnexpectedFailureSink { }
 
     fun recordIfUnexpected(error: AppError, failure: Exception) {
@@ -58,7 +73,7 @@ internal object FieldReports {
             sink.record(failure.redactedForReport())
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             // A reporting failure must not change the repository result.
         }
     }
@@ -73,14 +88,24 @@ internal fun installSanitizingCrashHandler(
     setHandler: (Thread.UncaughtExceptionHandler) -> Unit = Thread::setDefaultUncaughtExceptionHandler,
 ) {
     setHandler { thread, throwable ->
-        val redacted = try {
-            throwable.redactedForReport()
-        } catch (_: Exception) {
-            ReportedFailure(throwable.javaClass.simpleName).also { it.stackTrace = throwable.stackTrace }
-        }
-        current?.uncaughtException(thread, redacted)
+        current?.uncaughtException(thread, redactOrFallback(throwable))
     }
 }
+
+/**
+ * Redaction must not escape the crash handler. An [Error], including one thrown
+ * while walking a cause chain, still produces a report with the type name only.
+ */
+internal fun redactOrFallback(throwable: Throwable): ReportedFailure =
+    try {
+        throwable.redactedForReport()
+    } catch (_: Throwable) {
+        try {
+            ReportedFailure(throwable.javaClass.simpleName)
+        } catch (_: Throwable) {
+            ReportedFailure("Unknown")
+        }
+    }
 
 /**
  * Release builds record unexpected Firebase failures and uncaught crashes.
@@ -88,8 +113,9 @@ internal fun installSanitizingCrashHandler(
  */
 internal fun installFieldReporting() {
     if (BuildConfig.DEBUG) return
+    // Collection is enabled by the release manifest. Do not also set the
+    // Crashlytics preference here: that value would outlive a later manifest change.
     val crashlytics = FirebaseCrashlytics.getInstance()
-    crashlytics.setCrashlyticsCollectionEnabled(true)
     FieldReports.sink = UnexpectedFailureSink { failure ->
         crashlytics.recordException(failure)
     }

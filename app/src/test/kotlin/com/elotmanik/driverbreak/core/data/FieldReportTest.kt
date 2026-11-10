@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.core.data
 
+import com.elotmanik.driverbreak.BuildConfig
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -8,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.IOException
 import java.lang.reflect.Constructor
@@ -127,12 +129,59 @@ class FieldReportTest {
 
     @Test
     fun debugInstallerDoesNotEnableReporting() {
+        // Release unit tests would reach FirebaseCrashlytics before Firebase is initialized.
+        assumeTrue(BuildConfig.DEBUG)
         val sentinel = UnexpectedFailureSink { }
         FieldReports.sink = sentinel
 
         installFieldReporting()
 
         assertSame(sentinel, FieldReports.sink)
+    }
+
+    @Test
+    fun aCyclicSuppressedGraphDropsMessagesAndFinishes() {
+        val first = IllegalStateException("first-secret")
+        val second = IllegalStateException("second-secret")
+        first.addSuppressed(second)
+        second.addSuppressed(first)
+
+        val report = first.redactedForReport()
+
+        assertNoSecret(report)
+        assertEquals("IllegalStateException", report.message)
+        assertEquals("IllegalStateException", report.suppressed.single().message)
+        assertEquals("IllegalStateException", report.suppressed.single().suppressed.single().message)
+        assertEquals(0, report.suppressed.single().suppressed.single().suppressed.size)
+    }
+
+    @Test
+    fun aDeepCauseChainStopsAtTheDepthCap() {
+        var current: Throwable = IllegalStateException("leaf-secret")
+        repeat(MAX_REPORT_DEPTH + 4) { level ->
+            current = IllegalStateException("level-$level-secret", current)
+        }
+
+        val report = current.redactedForReport()
+
+        assertEquals(MAX_REPORT_DEPTH + 1, causeCount(report))
+        assertNoSecret(report)
+    }
+
+    @Test
+    fun crashHandlerFallsBackWhenRedactionThrows() {
+        val failure = ExplodingStack("token-secret")
+        var forwarded: Throwable? = null
+        installSanitizingCrashHandler(
+            current = Thread.UncaughtExceptionHandler { _, throwable -> forwarded = throwable },
+            setHandler = { handler -> handler.uncaughtException(Thread.currentThread(), failure) },
+        )
+
+        val report = forwarded!!
+        assertTrue(report is ReportedFailure)
+        assertEquals("ExplodingStack", report.message)
+        assertFalse(report.message!!.contains("token-secret"))
+        assertEquals(null, report.cause)
     }
 
     private fun record(block: suspend () -> Unit): List<Throwable> {
@@ -154,5 +203,34 @@ class FieldReportTest {
         )
         constructor.isAccessible = true
         return constructor.newInstance(message, code, details) as FirebaseFunctionsException
+    }
+
+    private fun causeCount(root: Throwable): Int {
+        var count = 0
+        var node: Throwable? = root
+        while (node != null) {
+            count += 1
+            node = node.cause
+        }
+        return count
+    }
+
+    private fun assertNoSecret(root: Throwable) {
+        val pending = ArrayDeque<Throwable>()
+        pending.add(root)
+        val seen = ArrayList<Throwable>()
+        while (pending.isNotEmpty()) {
+            val node = pending.removeFirst()
+            if (seen.any { it === node }) continue
+            seen.add(node)
+            assertFalse(node.message.orEmpty().contains("secret"))
+            node.cause?.let { pending.add(it) }
+            node.suppressed.forEach { pending.add(it) }
+        }
+    }
+
+    /** getStackTrace throws, which is what redaction does when it copies the stack. */
+    private class ExplodingStack(message: String) : Exception(message) {
+        override fun getStackTrace(): Array<StackTraceElement> = throw StackOverflowError("stack-secret")
     }
 }

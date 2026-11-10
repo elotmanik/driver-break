@@ -57,7 +57,7 @@ Release builds send reports to Google Firebase Crashlytics, in the Firebase proj
 
 What a release build sends:
 
-- Uncaught crashes, and Application Not Responding traces that Crashlytics records on its own. Before the crash is handed to Crashlytics, the throwable is replaced. The replacement message is the exception type, the Firebase code when there is one, and the cause type. Stack frames are copied from the original throwable.
+- Uncaught crashes. Before the crash is handed to Crashlytics, the throwable is replaced. The replacement message is the exception type, the Firebase code when there is one, and the cause type. Stack frames are copied from the original throwable. On API 30 and above, Crashlytics also records Application Not Responding traces as stack traces. That collection is part of the SDK. It was not given its own test.
 - Non-fatal records only for `AppError.UNKNOWN` from `firebaseCall`, with that same text and those stack frames. Expected failures, such as a wrong password, a network outage or a rejected QR code, are not sent.
 - If the cause is an `IOException`, its message is included, because it only describes the connection. No other exception message is included.
 - The device context Crashlytics attaches on its own: app version, operating system, device model and an installation id.
@@ -71,7 +71,7 @@ What a report must not include:
 - Offer text, restaurant addresses or anything else the user typed.
 - The original exception message, except an `IOException` cause as above.
 
-R8 mapping files stay on the machine that built the release. They are uploaded only when that build is run with `-Pdriverbreak.uploadCrashlyticsMapping=true`. Without the mapping file, class names in the Crashlytics console stay obfuscated.
+R8 mapping files stay on the machine that built the release. They are uploaded only when that build is run with `-Pdriverbreak.uploadCrashlyticsMapping=true`. Without the mapping file, stack frames and app class names in the summary stay obfuscated. `ReportedFailure` itself is kept, so the report type name stays readable. Platform and Firebase exception names are not obfuscated. The release crash path and an R8 build were not exercised on a device.
 
 ## Reporting
 

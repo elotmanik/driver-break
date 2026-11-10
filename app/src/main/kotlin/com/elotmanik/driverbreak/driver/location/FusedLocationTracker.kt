@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.callbackFlow
  * resume when the signal returns. `LocationAvailability` is deliberately not
  * used to end it, because Google documents it as a best guess that should not
  * be relied upon. Turning location off is read from the system setting instead.
+ * A signal that never returns is handled by the search, which stops using a
+ * position older than [PositionFreshness.MAX_POSITION_AGE_MILLIS].
  */
 class FusedLocationTracker(context: Context) : LocationTracker {
     private val appContext = context.applicationContext
@@ -48,7 +50,8 @@ class FusedLocationTracker(context: Context) : LocationTracker {
             override fun onLocationResult(result: LocationResult) {
                 val location = result.lastLocation ?: return
                 val speed = if (location.hasSpeed()) location.speed else null
-                trySend(LocationUpdate.Position(location.latitude, location.longitude, speed))
+                val fixedAt = location.elapsedRealtimeNanos / NANOS_PER_MILLI
+                trySend(LocationUpdate.Position(location.latitude, location.longitude, speed, fixedAt))
             }
         }
         val modeReceiver = object : BroadcastReceiver() {
@@ -97,5 +100,6 @@ class FusedLocationTracker(context: Context) : LocationTracker {
 
     private companion object {
         const val UPDATE_INTERVAL_MILLIS = 10_000L
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

@@ -15,8 +15,10 @@ import com.elotmanik.driverbreak.driver.bubble.OfferAnswer
 import com.elotmanik.driverbreak.driver.bubble.OfferAnswerListener
 import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.toBubblePartner
+import com.elotmanik.driverbreak.driver.location.ElapsedClock
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.PositionLimits
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
 import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
 import com.elotmanik.driverbreak.driver.navigation.RouteStart
@@ -28,6 +30,7 @@ import com.elotmanik.driverbreak.driver.voice.VoiceInput
 import com.elotmanik.driverbreak.driver.voice.VoiceOffer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,6 +100,11 @@ private fun PartnerMatch.toDestination() = NavigationDestination(name, latitude,
  * draw over other apps. Stopping the search or ending the session stops the
  * location request. The position is passed to the partner search and is not
  * stored. Speed is used only to decide whether the bubble shows offer details.
+ *
+ * A position older than [PositionLimits.maxPositionAgeMillis] is not used: the
+ * search goes back to finding the position, and a short signal loss such as a
+ * tunnel resumes it when positions return. With no fresh position for
+ * [PositionLimits.noFreshPositionTimeoutMillis], the search ends with a message.
  */
 class DriverHomeViewModel(
     private val locationTracker: LocationTracker,
@@ -105,6 +113,8 @@ class DriverHomeViewModel(
     private val overlayPermission: OverlayPermission = OverlayPermission.DENIED,
     private val bubbleOverlay: BubbleOverlay = BubbleOverlay.NONE,
     private val navigationHandoff: NavigationHandoff = NavigationHandoff.NONE,
+    private val clock: ElapsedClock = ElapsedClock.SYSTEM,
+    private val positionLimits: PositionLimits = PositionLimits(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -112,6 +122,7 @@ class DriverHomeViewModel(
 
     private var trackingJob: Job? = null
     private var searchJob: Job? = null
+    private var freshnessJob: Job? = null
     private var searchGeneration = 0
     private var lastQueriedLatitude: Double? = null
     private var lastQueriedLongitude: Double? = null
@@ -243,6 +254,11 @@ class DriverHomeViewModel(
     private fun onLocation(update: LocationUpdate) {
         when (update) {
             is LocationUpdate.Position -> {
+                val now = clock.elapsedMillis()
+                val fixedAt = update.fixedAtElapsedMillis ?: now
+                // A cached fix from before the car moved on: wait for a fresh one.
+                if (now - fixedAt >= positionLimits.maxPositionAgeMillis) return
+                watchFreshness(fixedAt, hasPosition = true)
                 val stopped = CarMotion.isStopped(update.speedMetersPerSecond)
                 val motionChanged = stopped != carStopped
                 carStopped = stopped
@@ -252,6 +268,34 @@ class DriverHomeViewModel(
             LocationUpdate.Unavailable -> setState(DriverHomeUiState.Idle(errorRes = R.string.error_location_unavailable))
             LocationUpdate.PermissionMissing -> setState(permissionDenied())
         }
+    }
+
+    /**
+     * Counts from [since], the last fresh fix or the start of the location
+     * request. Each fresh position restarts it, so a short signal loss only
+     * shows "finding your position" until positions return.
+     */
+    private fun watchFreshness(since: Long, hasPosition: Boolean) {
+        freshnessJob?.cancel()
+        freshnessJob = viewModelScope.launch {
+            if (hasPosition) {
+                delay(since + positionLimits.maxPositionAgeMillis - clock.elapsedMillis())
+                forgetStalePosition()
+            }
+            delay(since + positionLimits.noFreshPositionTimeoutMillis - clock.elapsedMillis())
+            if (_uiState.value is DriverHomeUiState.Searching) {
+                setState(DriverHomeUiState.Idle(errorRes = R.string.error_position_timeout))
+            }
+        }
+    }
+
+    /** The last position is too old to search from: back to finding the position. */
+    private fun forgetStalePosition() {
+        val searching = _uiState.value as? DriverHomeUiState.Searching ?: return
+        if (searching.phase is SearchPhase.FindingPosition) return
+        // Also forgets the last queried position, so the next fix queries again even if the car did not move.
+        abandonSearch()
+        setState(searching.copy(phase = SearchPhase.FindingPosition))
     }
 
     private fun searchFrom(latitude: Double, longitude: Double) {
@@ -322,11 +366,15 @@ class DriverHomeViewModel(
         if (!shouldTrack) {
             trackingJob?.cancel()
             trackingJob = null
+            freshnessJob?.cancel()
+            freshnessJob = null
             abandonSearch()
         } else if (trackingJob?.isActive != true) {
             // A position from before the request started may be stale: the car has moved.
             abandonSearch()
             _uiState.value = currentSearching(SearchPhase.FindingPosition)
+            // Before the start, so an update that ends the search right away also cancels it.
+            watchFreshness(clock.elapsedMillis(), hasPosition = false)
             // Lazy, so an update delivered right at the start can already cancel this job.
             val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
                 locationTracker.updates().collect(::onLocation)

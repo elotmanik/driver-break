@@ -143,6 +143,7 @@
     <string name="error_invalid_profile">Votre profil est incomplet. Déconnectez-vous, puis contactez l\'équipe Driver Break.</string>
     <string name="error_location_permission">Autorisez la position exacte pour trouver un restaurant près de vous.</string>
     <string name="error_location_unavailable">Activez la localisation de votre téléphone, puis réessayez.</string>
+    <string name="error_position_timeout">Votre position est introuvable. Sortez à l\'air libre, d\'un parking souterrain par exemple, puis relancez la recherche.</string>
     <string name="error_no_navigation_app">Aucune application de navigation n\'a pu ouvrir l\'itinéraire. Installez Waze ou Google Maps, puis réessayez.</string>
     <string name="error_navigation_app_not_chosen">Choisissez votre application de navigation ci-dessous, puis relancez la recherche.</string>
     <string name="error_qr_not_found">Ce code est inconnu ou a été régénéré. Demandez au chauffeur d\'afficher son code QR actuel.</string>

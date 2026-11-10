@@ -6,7 +6,9 @@ import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
+import com.elotmanik.driverbreak.driver.location.ElapsedClock
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.PositionFreshness
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
 import com.elotmanik.driverbreak.driver.navigation.RouteStart
 import com.elotmanik.driverbreak.core.geo.Geo
@@ -22,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,7 +42,17 @@ class DriverHomeViewModelTest {
     /** Lazy: viewModelScope needs the main dispatcher that the rule sets before each test. */
     private val voiceInput = FakeVoiceInput()
     private val handoff = FakeNavigationHandoff()
-    private val vm by lazy { DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = handoff) }
+    /** Virtual time of the test scheduler, which runTest and the view model's delays share. */
+    private val clock = ElapsedClock { mainDispatcherRule.dispatcher.scheduler.currentTime }
+    private val vm by lazy {
+        DriverHomeViewModel(tracker, partners, voiceInput, navigationHandoff = handoff, clock = clock)
+    }
+
+    /** Moves virtual time forward and runs what is due at the new time. */
+    private fun TestScope.advanceBy(millis: Long) {
+        advanceTimeBy(millis)
+        runCurrent()
+    }
 
     /** Observes the state as the screen does. */
     private fun TestScope.observe(): Job =
@@ -261,6 +275,120 @@ class DriverHomeViewModelTest {
             vm.uiState.value,
         )
         assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun aPositionTooOldToUseGoesBackToFindingThePosition() = runTest {
+        val partner = partner("marco")
+        partners.handler = { _, _ -> Outcome.Success(partner) }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        advanceBy(PositionFreshness.MAX_POSITION_AGE_MILLIS - 1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+
+        advanceBy(1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun aPositionAlreadyTooOldWhenItArrivesIsNotSearchedFrom() = runTest {
+        observe()
+        advanceBy(PositionFreshness.MAX_POSITION_AGE_MILLIS)
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35, fixedAtElapsedMillis = 0L))
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+        assertEquals(0, partners.requests.size)
+    }
+
+    @Test
+    fun aRecentFixIsSearchedFromAndAgesFromWhenItWasFixed() = runTest {
+        observe()
+        advanceBy(10_000)
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35, fixedAtElapsedMillis = 5_000L))
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.NoPartnerInRange), vm.uiState.value)
+
+        advanceBy(PositionFreshness.MAX_POSITION_AGE_MILLIS - 5_000)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+    }
+
+    @Test
+    fun aShortSignalLossDoesNotEndTheSearch() = runTest {
+        val partner = partner("marco")
+        partners.handler = { _, _ -> Outcome.Success(partner) }
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        // A tunnel: no position for most of the time limit.
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS - 1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+
+        // Out of the tunnel, at the same place: the search queries again.
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        assertEquals(2, partners.requests.size)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(partner)), vm.uiState.value)
+
+        // The time limit now counts from the new position.
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS - 1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+        assertEquals(1, tracker.activeCount)
+    }
+
+    @Test
+    fun noFreshPositionWithinTheTimeLimitEndsTheSearchWithAMessage() = runTest {
+        observe()
+        vm.onLookingForFood()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS)
+
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_position_timeout), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun noFirstPositionWithinTheTimeLimitEndsTheSearchWithAMessage() = runTest {
+        observe()
+        vm.onLookingForFood()
+
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS - 1)
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+
+        advanceBy(1)
+        assertEquals(DriverHomeUiState.Idle(errorRes = R.string.error_position_timeout), vm.uiState.value)
+        assertEquals(0, tracker.activeCount)
+    }
+
+    @Test
+    fun aStoppedSearchDoesNotTimeOutLater() = runTest {
+        observe()
+        vm.onLookingForFood()
+        vm.onStopSearch()
+
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS)
+
+        assertEquals(DriverHomeUiState.Idle(), vm.uiState.value)
+    }
+
+    @Test
+    fun theTimeLimitStartsAgainWhenTheScreenReturns() = runTest {
+        val screen = observe()
+        vm.onLookingForFood()
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS - 1)
+        screen.cancel()
+
+        observe()
+        advanceBy(PositionFreshness.NO_FRESH_POSITION_TIMEOUT_MILLIS - 1)
+
+        assertEquals(DriverHomeUiState.Searching(SearchPhase.FindingPosition), vm.uiState.value)
+        assertEquals(1, tracker.activeCount)
     }
 
     @Test

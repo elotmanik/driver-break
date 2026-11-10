@@ -9,12 +9,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.data.Outcome
 import com.elotmanik.driverbreak.core.ui.CommonTestTags
@@ -27,6 +29,7 @@ import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.PositionLimits
 import com.elotmanik.driverbreak.driver.navigation.NavigationAppViewModel
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
@@ -53,12 +56,13 @@ class DriverHomeScreenTest {
 
     private val tracker = RecordingLocationTracker()
 
-    private fun showScreen() {
+    private fun showScreen(positionLimits: PositionLimits = PositionLimits()) {
         val viewModel = DriverHomeViewModel(
             tracker,
             IdlePartnerSearch(),
             FakeVoiceInput(microphoneGranted = true),
             navigationHandoff = FakeNavigationHandoff(),
+            positionLimits = positionLimits,
         )
         val navigationAppViewModel = NavigationAppViewModel(FakeNavigationAppRepository())
         composeRule.setContent {
@@ -98,6 +102,33 @@ class DriverHomeScreenTest {
         composeRule.waitUntil {
             composeRule.onAllNodesWithTag(DriverHomeTestTags.NO_PARTNER).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun aPositionThatStopsComingBackEndsTheSearchWithWhatToDo() {
+        // Shortened limits so the test runs in seconds. The app uses PositionFreshness.
+        showScreen(PositionLimits(maxPositionAgeMillis = 1_000, noFreshPositionTimeoutMillis = 4_000))
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
+        composeRule.waitForIdle()
+        tracker.send(LocationUpdate.Position(48.85, 2.35))
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithTag(DriverHomeTestTags.NO_PARTNER).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // The signal is lost: the last position gets too old to search from.
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithTag(DriverHomeTestTags.SEARCHING).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(DriverHomeTestTags.NO_PARTNER).assertDoesNotExist()
+
+        // It never returns: the search ends and says what to do.
+        val message = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.error_position_timeout)
+        composeRule.waitUntil(timeoutMillis = 6_000) {
+            composeRule.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).assertExists()
+        assertEquals(0, tracker.active.get())
     }
 
     @Test

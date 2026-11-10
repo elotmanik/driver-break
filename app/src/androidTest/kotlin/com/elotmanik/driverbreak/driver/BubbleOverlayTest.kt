@@ -18,6 +18,7 @@ import com.elotmanik.driverbreak.driver.bubble.BubbleModel
 import com.elotmanik.driverbreak.driver.bubble.BubblePartner
 import com.elotmanik.driverbreak.driver.bubble.OfferAnswer
 import com.elotmanik.driverbreak.testing.OverlayPermissionShell
+import com.elotmanik.driverbreak.testing.SystemDialogs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +48,7 @@ class BubbleOverlayTest {
 
     @Before
     fun allowDrawingOverOtherApps() {
+        SystemDialogs.dismissNotResponding(device)
         OverlayPermissionShell.setAllowed(true)
     }
 
@@ -247,6 +249,7 @@ class BubbleOverlayTest {
 
     private fun openPackage(packageName: String): Boolean {
         val launch = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        SystemDialogs.grantFirstLaunchPermissions(packageName)
         context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return device.wait({ it.currentPackageName == packageName }, TIMEOUT_MILLIS) == true
     }

@@ -7,8 +7,8 @@ set -u
 # hide_error_dialogs: an app that stops responding on the loaded emulator,
 # often System UI right after boot, is not left behind a dialog that hides the
 # bubble overlay from UI Automator.
-adb shell settings put global hide_error_dialogs 1
-adb logcat -c
+adb shell settings put global hide_error_dialogs 1 || exit 1
+adb logcat -c || exit 1
 firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break \
   "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"
 status=$?

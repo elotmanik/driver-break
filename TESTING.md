@@ -69,9 +69,9 @@ All tests run automatically on every pull request, and a pull request cannot be 
 The jobs run on a self-hosted runner, the lead developer's Mac (Apple Silicon), labelled `self-hosted`, `macOS`, `ARM64` and `driver-break`. Its toolchain (JDK 21, Node 22, the Android SDK in `~/.ci-runner/android-sdk` with the `google_apis` `arm64-v8a` images for API 30 and API 37.0) is installed by the `ci-runner-platform` repository, not by the workflow. On the Mac:
 
 - The `actions/setup-*` and `gradle/actions/setup-gradle` steps are skipped: the runner's `.env` already provides `JAVA_HOME`, `ANDROID_HOME` and Node 22 on `PATH`.
-- `.github/scripts/prepare-self-hosted-runner.sh` keeps the job's Gradle home, npm cache, Firebase emulator downloads and Android user home under `~/.ci-runner`, away from the developer's own `~/.gradle`, `~/.npm`, `~/.cache/firebase` and `~/.android`. It fails the job early if a Firebase emulator port (9099, 8080, 5001, 4400, 4500), the job's adb server port (5137) or emulator ports (5584, 5585) is taken, for example by a Firebase emulator started by hand from a checkout.
+- `.github/scripts/prepare-self-hosted-runner.sh` puts the runner's JDK 21 (`JAVA_HOME`) first on `PATH`, because the runner's `PATH` only has `/usr/bin/java` and `firebase-tools` runs `java` from `PATH`. It keeps the job's Gradle home, npm cache, Firebase emulator downloads and Android user home under `~/.ci-runner`, away from the developer's own `~/.gradle`, `~/.npm`, `~/.cache/firebase` and `~/.android`. The jobs that start the Firebase emulators fail early if one of their ports (9099, 8080, 5001, 4400, 4500) is taken, for example by a Firebase emulator started by hand from a checkout. The instrumented jobs do the same for their adb server port (5137) and emulator ports (5584, 5585).
 - The instrumented tests do not use `reactivecircus/android-emulator-runner`, which would accept every SDK licence and update the runner's SDK. `.github/scripts/macos-emulator.sh` creates a fresh AVD in the job's temp directory from the installed `arm64-v8a` image, boots it on port 5584 and stops it at the end of the job, even after a failure. `ANDROID_SERIAL` keeps adb and Gradle on that emulator, and `ANDROID_ADB_SERVER_PORT` gives the job its own adb server, so emulators and phones the developer has connected are not used.
-- The Gradle daemons of the job's Gradle home are stopped at the end of the Android jobs. The runner also ends any process the job left behind.
+- `.github/scripts/clean-up-self-hosted-runner.sh` runs at the end of every job, even after a failure, a timeout or a cancellation. It stops what the job started: the Firebase emulators still listening on their ports, which were free when the job began, the Android emulator with its adb server and AVD, and the Gradle daemons of the job's Gradle home. It never touches the developer's adb server on port 5037 or `~/.gradle`.
 - There is one runner, so jobs queue and run one after the other, the two instrumented API levels included. `timeout-minutes` only counts from the moment a job starts. A new push to a pull request cancels its previous run; runs on `main` are not cancelled.
 
 ### Going back to GitHub-hosted runners
@@ -103,7 +103,7 @@ Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which 
 
 When an `android-instrumented` job fails:
 
-1. Open the **Run instrumented tests** step. After the Gradle run it prints the last 120 logcat lines tagged `FirebaseCall`, `FirebaseFunctions` or `AndroidRuntime`. That is usually enough for a Firebase or crash failure.
+1. Open the **Run instrumented tests** step, or **Run instrumented tests on the self-hosted runner** on the Mac. After the Gradle run it prints the last 120 logcat lines tagged `FirebaseCall`, `FirebaseFunctions` or `AndroidRuntime`. That is usually enough for a Firebase or crash failure.
 2. Download the `instrumented-test-results-api<level>` artifact for the failed API level. It contains:
    - `logcat.txt` — the full logcat captured after the tests
    - `app/build/reports/androidTests/` — HTML reports

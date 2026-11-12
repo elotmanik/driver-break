@@ -23,6 +23,23 @@ cd firestore-tests && npm ci && npm test
 
 See [TESTING.md](TESTING.md) for every test command and [ARCHITECTURE.md](ARCHITECTURE.md) for the emulator mode.
 
+## Web dashboard
+
+The admin validates restaurants and merchants manage their offer on the web dashboard in `web/`. It is not hosted: run it locally against the Firebase emulators.
+
+```bash
+cd web && npm ci
+npx firebase emulators:start --only auth,firestore --project demo-driver-break
+```
+
+`npm ci` installs `firebase-tools` in `web/`, so `npx firebase` needs no global install. Then, in another terminal:
+
+```bash
+cd web && npm run dev:emulator
+```
+
+Open the URL Vite prints. Accounts and their profile are created in the Android app or seeded in the emulators. The admin role is set outside the client. See [web/README.md](web/README.md) for sign-in and roles, and [TESTING.md](TESTING.md) for the dashboard tests.
+
 ## Where to start
 
 - [Project brief](docs/PROJECT_BRIEF.md): the product idea, design choices, risks and feature breakdown.

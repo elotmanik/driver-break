@@ -10,7 +10,7 @@
 
 Access is denied by default. Each rule below has tests for both allowed and denied cases.
 
-- A user can only read and edit their own profile.
+- A user can only edit their own profile. A driver or a merchant can only read their own profile.
 - The admin can read every profile, to see the owner's name and email before validating a restaurant. The admin cannot create, edit or delete another user's profile.
 - A user chooses `driver` or `merchant` when creating their profile. The client can never set `admin` or change `role` afterwards.
 - The client can never write `qrToken` or `qrTokenIssuedAt`. Only Cloud Functions do.

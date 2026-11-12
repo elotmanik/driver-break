@@ -1,13 +1,27 @@
 name: CI
 
+# Jobs run on the self-hosted Mac runner by default. To go back to GitHub-hosted
+# runners, set the repository variable CI_RUNNER to ubuntu-latest, or start the
+# workflow by hand with runner: ubuntu-latest. See TESTING.md, "CI runners".
+
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner for every job
+        type: choice
+        options: [self-hosted, ubuntu-latest]
+        default: self-hosted
 
+# One run per branch. A new push to a pull request cancels its older run; runs
+# on main are never cancelled. The single Mac runner takes queued jobs one
+# after another, and runs of different branches do not cancel each other.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,19 +29,29 @@ permissions:
 jobs:
   firestore-rules:
     name: Firestore security rules
-    runs-on: ubuntu-latest
+    # The same runner and guard for every job, through YAML anchors.
+    runs-on: &runner ${{ fromJSON((inputs.runner || vars.CI_RUNNER) == 'ubuntu-latest' && '"ubuntu-latest"' || '["self-hosted", "macOS", "ARM64", "driver-break"]') }}
+    # Pull requests from forks never run on the self-hosted runner (SECURITY.md).
+    if: &trusted ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository || (inputs.runner || vars.CI_RUNNER) == 'ubuntu-latest' }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: Prepare the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/prepare-self-hosted-runner.sh firebase
       - uses: actions/setup-node@v5
+        if: runner.environment == 'github-hosted'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: firestore-tests/package-lock.json
       - uses: actions/setup-java@v5
+        if: runner.environment == 'github-hosted'
         with:
           distribution: temurin
           java-version: 21
       - uses: actions/cache@v4
+        if: runner.environment == 'github-hosted'
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('firestore-tests/package-lock.json') }}
@@ -35,22 +59,34 @@ jobs:
         working-directory: firestore-tests
       - run: npm test
         working-directory: firestore-tests
+      - name: Clean up the self-hosted runner
+        # Only what the job started, even after a timeout or a cancellation.
+        if: always() && runner.environment == 'self-hosted'
+        run: .github/scripts/clean-up-self-hosted-runner.sh
 
   functions:
     name: Cloud Functions
-    runs-on: ubuntu-latest
+    runs-on: *runner
+    if: *trusted
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: Prepare the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/prepare-self-hosted-runner.sh firebase
       - uses: actions/setup-node@v5
+        if: runner.environment == 'github-hosted'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: functions/package-lock.json
       - uses: actions/setup-java@v5
+        if: runner.environment == 'github-hosted'
         with:
           distribution: temurin
           java-version: 21
       - uses: actions/cache@v4
+        if: runner.environment == 'github-hosted'
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('functions/package-lock.json') }}
@@ -60,26 +96,46 @@ jobs:
         working-directory: functions
       - run: npm test
         working-directory: functions
+      - name: Clean up the self-hosted runner
+        # Only what the job started, even after a timeout or a cancellation.
+        if: always() && runner.environment == 'self-hosted'
+        run: .github/scripts/clean-up-self-hosted-runner.sh
 
   android:
     name: Android build, unit tests and lint
-    runs-on: ubuntu-latest
+    runs-on: *runner
+    if: *trusted
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Prepare the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/prepare-self-hosted-runner.sh
       - uses: actions/setup-java@v5
+        if: runner.environment == 'github-hosted'
         with:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        if: runner.environment == 'github-hosted'
         with:
           # The default also installs the removed 'tools' package, which fails.
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
+        if: runner.environment == 'github-hosted'
       - run: ./gradlew assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest
+      - name: Clean up the self-hosted runner
+        # Only what the job started, even after a timeout or a cancellation.
+        if: always() && runner.environment == 'self-hosted'
+        run: .github/scripts/clean-up-self-hosted-runner.sh gradle
 
   android-instrumented:
     name: Android instrumented tests on API ${{ matrix.api-level }}
-    runs-on: ubuntu-latest
+    runs-on: *runner
+    if: *trusted
+    # Build, emulator boot and the full suite. On the Mac, the two API levels
+    # queue one after the other; the timeout starts when the job does.
+    timeout-minutes: 60
     strategy:
       # Report every API level, even when one fails.
       fail-fast: false
@@ -90,6 +146,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Free disk space for the emulator
+        if: runner.environment == 'github-hosted'
         # The emulator needs about 7.4 GB for its userdata partition, more than
         # the runner has left by default. These toolchains are not used here.
         run: |
@@ -97,11 +154,16 @@ jobs:
             /opt/hostedtoolcache/CodeQL /usr/share/swift
           df -h /
       - name: Enable KVM
+        if: runner.environment == 'github-hosted'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Prepare the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/prepare-self-hosted-runner.sh firebase emulator
       - uses: actions/setup-node@v5
+        if: runner.environment == 'github-hosted'
         with:
           node-version: 22
           cache: npm
@@ -109,14 +171,17 @@ jobs:
             firestore-tests/package-lock.json
             functions/package-lock.json
       - uses: actions/setup-java@v5
+        if: runner.environment == 'github-hosted'
         with:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        if: runner.environment == 'github-hosted'
         with:
           # The default also installs the removed 'tools' package, which fails.
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
+        if: runner.environment == 'github-hosted'
       - name: Install Firebase CLI
         run: npm ci
         working-directory: firestore-tests
@@ -126,6 +191,7 @@ jobs:
       - name: Build test APKs
         run: ./gradlew assembleDebug assembleDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true
       - name: Run instrumented tests
+        if: runner.environment == 'github-hosted'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
@@ -133,10 +199,17 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # hide_error_dialogs: an app that stops responding on the loaded emulator,
-          # often System UI right after boot, is not left behind a dialog that
-          # hides the bubble overlay from UI Automator.
-          script: adb shell settings put global hide_error_dialogs 1; adb logcat -c; firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"; status=$?; adb logcat -d > logcat.txt; grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime|ANR" logcat.txt | tail -120; exit $status
+          script: .github/scripts/run-instrumented-tests.sh
+      - name: Start the Android emulator
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/macos-emulator.sh start '${{ matrix.api-level }}' google_apis arm64-v8a
+      - name: Run instrumented tests on the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/run-instrumented-tests.sh
+      - name: Clean up the self-hosted runner
+        # Only what the job started, even after a timeout or a cancellation.
+        if: always() && runner.environment == 'self-hosted'
+        run: .github/scripts/clean-up-self-hosted-runner.sh gradle
       - name: Upload test reports and logcat
         if: failure()
         uses: actions/upload-artifact@v4

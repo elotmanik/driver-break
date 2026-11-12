@@ -73,6 +73,15 @@ What a report must not include:
 
 R8 mapping files stay on the machine that built the release. They are uploaded only when that build is run with `-Pdriverbreak.uploadCrashlyticsMapping=true`. Without the mapping file, stack frames and app class names in the summary stay obfuscated. `ReportedFailure` itself is kept, so the report type name stays readable. Platform and Firebase exception names are not obfuscated. The release crash path and an R8 build were not exercised on a device.
 
+## CI runner
+
+The CI jobs run on a self-hosted runner, the lead developer's Mac (see [TESTING.md](TESTING.md#ci-runners)). A job runs with the access of that user account, so whoever can change the workflow or the code it builds can run commands on the Mac.
+
+- The repository stays private. A self-hosted runner must never serve a public repository.
+- Pull requests from forks must never run on this runner. Keep "Run workflows from fork pull requests" turned off in Settings > Actions > General (off on 2026-11-12, checked with `gh api repos/elotmanik/driver-break/actions/permissions/fork-pr-workflows-private-repos`). The workflow also skips every job of a pull request whose branch comes from another repository, unless it runs on `ubuntu-latest`.
+- Do not add `pull_request_target` or other triggers that run code from a fork with this repository's permissions.
+- The runner is registered for this repository only, with the `driver-break` label. Jobs get no secrets, and the workflow token stays read-only (`permissions: contents: read`).
+
 ## Reporting
 
 Report a security problem privately to the lead developer, not in a public issue.

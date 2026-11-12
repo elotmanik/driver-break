@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
+import { FakeAuthSource, FakeProfileSource } from './test/fakes';
 
 describe('App', () => {
-  it('shows the dashboard title on the home page', () => {
-    render(<App />);
+  it('mounts the router and the auth provider, and sends a signed-out visitor to /sign-in', async () => {
+    render(<App authSource={new FakeAuthSource(null)} profileSource={new FakeProfileSource()} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Driver Break dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/sign-in');
   });
 });

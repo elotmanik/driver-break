@@ -14,6 +14,8 @@ The guard in `src/routes.tsx` lets only merchants in, so the page does not check
 
 While the restaurants load, the page shows a loading state. An empty answer counts as "no restaurant" only once the server has given it, never from the cache. A read error shows a message and a retry button.
 
+A restaurant document missing a field the page shows, or with a field of the wrong type, puts the whole list in the read error state, as on the Android dashboard. The rules let no client write such a document, so this only happens after a change made outside the apps.
+
 ## Reads and writes
 
 | What | Firestore call | Rule it relies on |

@@ -37,7 +37,9 @@ export function RestaurantCard({ source, restaurant }: RestaurantCardProps) {
     setPendingActive(active);
     setSwitchError(null);
     const result = await source.setOfferActive(restaurant.id, active);
-    // On success the listener already shows the new value; on failure Firestore rolls it back.
+    // The listener already shows the local value. A refused write is rolled back by Firestore.
+    // Offline, the write stays queued after the timeout: the switch can keep the new value while
+    // the message says it is not confirmed, and the listener follows once the server answers.
     setPendingActive(null);
     if (!result.ok) setSwitchError(merchantErrorMessage('write', result.code));
   };

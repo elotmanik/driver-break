@@ -62,7 +62,26 @@ The Firebase emulators need Node.js 22 and Java 21.
 
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37.
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37. Where the jobs run is described in [CI runners](#ci-runners).
+
+## CI runners
+
+The jobs run on a self-hosted runner, the lead developer's Mac (Apple Silicon), labelled `self-hosted`, `macOS`, `ARM64` and `driver-break`. Its toolchain (JDK 21, Node 22, the Android SDK in `~/.ci-runner/android-sdk` with the `google_apis` `arm64-v8a` images for API 30 and API 37.0) is installed by the `ci-runner-platform` repository, not by the workflow. On the Mac:
+
+- The `actions/setup-*` and `gradle/actions/setup-gradle` steps are skipped: the runner's `.env` already provides `JAVA_HOME`, `ANDROID_HOME` and Node 22 on `PATH`.
+- `.github/scripts/prepare-self-hosted-runner.sh` keeps the job's Gradle home, npm cache, Firebase emulator downloads and Android user home under `~/.ci-runner`, away from the developer's own `~/.gradle`, `~/.npm`, `~/.cache/firebase` and `~/.android`. It fails the job early if a Firebase emulator port (9099, 8080, 5001, 4400, 4500), the job's adb server port (5137) or emulator ports (5584, 5585) is taken, for example by a Firebase emulator started by hand from a checkout.
+- The instrumented tests do not use `reactivecircus/android-emulator-runner`, which would accept every SDK licence and update the runner's SDK. `.github/scripts/macos-emulator.sh` creates a fresh AVD in the job's temp directory from the installed `arm64-v8a` image, boots it on port 5584 and stops it at the end of the job, even after a failure. `ANDROID_SERIAL` keeps adb and Gradle on that emulator, and `ANDROID_ADB_SERVER_PORT` gives the job its own adb server, so emulators and phones the developer has connected are not used.
+- The Gradle daemons of the job's Gradle home are stopped at the end of the Android jobs. The runner also ends any process the job left behind.
+- There is one runner, so jobs queue and run one after the other, the two instrumented API levels included. `timeout-minutes` only counts from the moment a job starts. A new push to a pull request cancels its previous run; runs on `main` are not cancelled.
+
+### Going back to GitHub-hosted runners
+
+When the Mac is off, or the GitHub Actions minutes are available again, run the jobs on `ubuntu-latest`:
+
+- **For every run:** set the repository variable `CI_RUNNER` to `ubuntu-latest`, with `gh variable set CI_RUNNER --body ubuntu-latest` or in Settings > Secrets and variables > Actions > Variables. Delete it, or set it to `self-hosted`, to come back to the Mac.
+- **For one run:** Actions > CI > Run workflow, choose the branch and `runner: ubuntu-latest`, or `gh workflow run ci.yml --ref <branch> -f runner=ubuntu-latest`. The choice applies to that run only and wins over `CI_RUNNER`.
+
+On `ubuntu-latest`, the workflow runs the steps it always ran there: `actions/setup-*`, freeing disk space, KVM and `reactivecircus/android-emulator-runner` with `x86_64` images. Both runner kinds run the instrumented tests with `.github/scripts/run-instrumented-tests.sh`.
 
 ## Android versions
 

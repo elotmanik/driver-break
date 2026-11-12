@@ -49,6 +49,15 @@ Security rules are not the only check: Cloud Functions verify the caller's ident
 - The microphone (`RECORD_AUDIO`) is asked when the driver starts a search, in the same dialog as location when that is missing too, and at most once per session so a refusal is not asked again on every tap. It is used only while an offer waits for "oui" or "non". What the recognizer hears is matched against those answers and is not stored, logged or sent by the app. Denying it leaves the ✓ and ✗ buttons.
 - The camera (`CAMERA`) is asked when the merchant opens the scan screen. It is used only to read the driver's QR code. The image is not stored, logged or sent. Only the token is sent to `scanDriverQr`. A phone without a camera can still install the app. Denying the camera leaves the scan screen with no way to read a code.
 
+## CI runner
+
+The CI jobs run on a self-hosted runner, the lead developer's Mac (see [TESTING.md](TESTING.md#ci-runners)). A job runs with the access of that user account, so whoever can change the workflow or the code it builds can run commands on the Mac.
+
+- The repository stays private. A self-hosted runner must never serve a public repository.
+- Pull requests from forks must never run on this runner. Keep "Run workflows from fork pull requests" turned off in Settings > Actions > General (off on 2026-11-12, checked with `gh api repos/elotmanik/driver-break/actions/permissions/fork-pr-workflows-private-repos`). The workflow also skips every job of a pull request whose branch comes from another repository, unless it runs on `ubuntu-latest`.
+- Do not add `pull_request_target` or other triggers that run code from a fork with this repository's permissions.
+- The runner is registered for this repository only, with the `driver-break` label. Jobs get no secrets, and the workflow token stays read-only (`permissions: contents: read`).
+
 ## Reporting
 
 Report a security problem privately to the lead developer, not in a public issue.

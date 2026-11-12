@@ -14,6 +14,7 @@ firebase.json         Firebase and emulator configuration
 .firebaserc           Firebase project alias, demo-driver-break by default
 gradle/               Gradle wrapper and version catalog (libs.versions.toml)
 .github/workflows/    CI, run on every pull request
+.github/scripts/      CI helper scripts for the self-hosted Mac runner
 docs/                 Product documentation
 ```
 

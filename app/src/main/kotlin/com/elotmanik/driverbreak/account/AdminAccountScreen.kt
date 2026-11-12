@@ -11,7 +11,10 @@ object AdminAccountTestTags {
     const val SCREEN = "adminAccountScreen"
 }
 
-/** The admin role is assigned manually and has nothing to do in the app yet (#12). */
+/**
+ * The admin role is assigned manually. The admin validates restaurants on the web dashboard
+ * (`web/`, #12), so this screen only points there and offers sign-out.
+ */
 @Composable
 fun AdminAccountScreen(onSignOut: () -> Unit, modifier: Modifier = Modifier) {
     MessageScreen(

@@ -123,7 +123,7 @@
 
     <!-- Admin -->
     <string name="admin_title">Compte administrateur</string>
-    <string name="admin_body">Les comptes administrateur se gèrent depuis la console Firebase, pas depuis l\'application.</string>
+    <string name="admin_body">Pour valider les restaurants, utilisez le tableau de bord web. Il n\'y a rien à faire dans l\'application.</string>
 
     <!-- Errors: say what the user can do next, never technical details. -->
     <string name="error_missing_credentials">Renseignez votre adresse e-mail et votre mot de passe.</string>

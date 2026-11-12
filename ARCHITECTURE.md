@@ -21,7 +21,7 @@ docs/                 Product documentation
 
 The default Firebase project is `demo-driver-break`. A `demo-` project only ever reaches the local emulators, so nothing in the repository points at a real project. The real project and its `app/google-services.json` are set up outside git.
 
-The web dashboard in `web/` is built and tested in CI only. It is not hosted or deployed. It uses React, Vite and TypeScript, with Vitest and Testing Library for unit tests and Playwright for end-to-end tests:
+The web dashboard in `web/` is built and tested in CI, and runs locally against the emulators as described in [README.md](README.md#web-dashboard). It is not hosted or deployed. It uses React, Vite and TypeScript, with Vitest and Testing Library for unit tests and Playwright for end-to-end tests:
 
 ```
 web/
@@ -39,7 +39,7 @@ web/
 ```
 
 - `firebase.ts` reads the `VITE_FIREBASE_*` variables documented in `web/.env.example`, and refuses to start when one is missing. With `VITE_USE_FIREBASE_EMULATOR=true`, it ignores them, uses the `demo-driver-break` project and connects to the Auth (9099) and Firestore (8080) emulators from `firebase.json`. The real config lives in `web/.env.local`, outside git.
-- Sign-in and role routing are described in `web/README.md`.
+- Sign-in and role routing are described in [web/README.md](web/README.md), the admin's restaurant validation page in [web/src/admin/README.md](web/src/admin/README.md), and the merchant dashboard in [web/src/merchant/README.md](web/src/merchant/README.md).
 - `firestoreNames.ts` mirrors `core/firebase/FirestoreNames.kt` and `functions/src/firestoreNames.ts`. Its unit test reads both and fails when they differ.
 
 Android package: `com.elotmanik.driverbreak`, organized by feature:
@@ -121,6 +121,11 @@ Document ID: the Firebase Authentication uid.
 | `qrTokenIssuedAt` | timestamp | When `issueQrToken` last wrote `qrToken`, to limit rotations. Written only by Cloud Functions |
 | `createdAt` | timestamp | |
 
+Read access, decided in #48:
+
+- A user reads their own profile.
+- The admin reads every profile, to see who owns a restaurant before validating it.
+
 ### `restaurants`
 
 | Field | Type | Notes |
@@ -164,7 +169,7 @@ Read access, decided in #2:
 - **Hand-off to navigation:** the driver picks a navigation app on the home screen, once. When a partner is announced and the driver says "oui" or taps ✓, the search ends and the route to the restaurant starts in that app.
 - **Dashboard:** the merchant turns today's offer on or off (`offerActive`), edits the offer line (`offerText`) and sees how many visits the scan function recorded for their restaurant. With no restaurant yet, the merchant signs it up.
 - **Scan:** from a restaurant card, the merchant opens the scan screen, allows the camera and frames the driver's QR code. The app sends the token and that restaurant id to `scanDriverQr`. The function verifies the token and creates the visit. The screen confirms it, and the dashboard count includes it when the merchant comes back.
-- **Merchant sign-up:** a new merchant fills in the restaurant form. The app geocodes the address and creates the restaurant with `validated` false. The merchant lands on the dashboard, where it is marked as waiting for validation, and drivers do not find it. The admin sets `validated` to true from the Firebase console, the mark goes away, and drivers find it while its offer is active.
+- **Merchant sign-up:** a new merchant fills in the restaurant form. The app geocodes the address and creates the restaurant with `validated` false. The merchant lands on the dashboard, where it is marked as waiting for validation, and drivers do not find it. The admin sets `validated` to true on the web dashboard (`/admin`), the mark goes away, and drivers find it while its offer is active.
 - **First launch:** the user signs in, picks driver or merchant, and the app creates their profile. A driver lands on the driver home. A driver without a token gets one from `issueQrToken` the first time the QR code screen opens.
 
 ## Security rule details
@@ -172,6 +177,7 @@ Read access, decided in #2:
 On top of the rules in [SECURITY.md](SECURITY.md), `firestore.rules` enforces:
 
 - Roles are read from the caller's `users` document. A signed-in user without a profile has no role and cannot read restaurants.
+- `users`: a user reads only their own profile. The admin reads every profile (#48).
 - `users`: the client writes only `uid`, `role`, `name`, `email` and `createdAt` on create, never `qrToken` or `qrTokenIssuedAt`, then only `name` and `email`. `createdAt` must be the server timestamp.
 - `restaurants`: a merchant creates a restaurant with every field listed above, `id` equal to the document ID, `ownerUid` equal to their uid and `validated` false. They can then change only `name`, `address`, `location`, `parkingInfo`, `offerText` and `offerActive`, so they can never add other fields. The admin can change only `validated`.
 - A merchant sees all their own restaurants, validated or not. The admin sees every restaurant.

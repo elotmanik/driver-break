@@ -55,8 +55,9 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // A user can only read their own profile.
-      allow read: if isSelf(userId);
+      // A user can only read their own profile. The admin reads every
+      // profile, to see who owns a restaurant before validating it.
+      allow read: if isSelf(userId) || isAdmin();
 
       // A user creates their own profile and picks driver or merchant.
       // The client can never set admin, and never writes qrToken or

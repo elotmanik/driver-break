@@ -10,6 +10,8 @@ Integration tests are mandatory and run against the Firebase emulator. A feature
 | Cloud Functions (TypeScript) | Jest against the emulator |
 | App and Firebase, Compose screens | JUnit 4 with `AndroidJUnitRunner` and Compose UI tests |
 | Full journeys across apps | UI Automator on JUnit 4 |
+| Web dashboard, unit and components | Vitest with Testing Library |
+| Web dashboard, end to end | Playwright in Chromium, against the Auth and Firestore emulators |
 
 ## Expected coverage
 
@@ -57,21 +59,28 @@ The Firebase emulators need Node.js 22 and Java 21.
 | Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
 | Android instrumented tests | With an Android emulator running and the functions built (`cd functions && npm run build`): `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
 | Android ViewModel unit tests | `./gradlew testDebugUnitTest`. ViewModels run against fakes in `app/src/test/.../testing/` |
+| Web dashboard checks and unit tests | `cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build` |
+| Web dashboard end-to-end tests | `cd web && npx playwright install chromium`, once, then `npm run e2e`. Starts the Auth and Firestore emulators, then Playwright, which starts the Vite dev server in emulator mode |
 
 `npm test` starts the emulators, runs Jest and stops them. Instrumented tests skip themselves unless the app is built in emulator mode.
 
+## Web dashboard end-to-end tests
+
+Specs in `web/e2e/` import `test` and `expect` from `web/e2e/support/fixtures.ts`, not from `@playwright/test`. That `test` clears the Auth and Firestore emulators before each test and fails a test when the page throws an uncaught error. `web/e2e/support/seed.ts` creates users, with an Auth account and a `users` profile, and restaurants with the Admin SDK, which bypasses the security rules. The tests share the emulators, so they run one at a time. Run `npm run e2e:playwright` instead of `npm run e2e` when the emulators are already running. In CI, a failed run uploads the `playwright-report` artifact, with the HTML report and traces.
+
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37. Where the jobs run is described in [CI runners](#ci-runners).
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the web dashboard checks, unit tests, build and end-to-end tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37. Where the jobs run is described in [CI runners](#ci-runners).
 
 ## CI runners
 
-The jobs run on a self-hosted runner, the lead developer's Mac (Apple Silicon), labelled `self-hosted`, `macOS`, `ARM64` and `driver-break`. Its toolchain (JDK 21, Node 22, the Android SDK in `~/.ci-runner/android-sdk` with the `google_apis` `arm64-v8a` images for API 30 and API 37.0) is installed by the `ci-runner-platform` repository, not by the workflow. On the Mac:
+The jobs run on a self-hosted runner, the lead developer's Mac (Apple Silicon), labelled `self-hosted`, `macOS`, `ARM64` and `driver-break`. Its toolchain (JDK 21, Node 22, Playwright Chromium in `~/.ci-runner/ms-playwright`, the Android SDK in `~/.ci-runner/android-sdk` with the `google_apis` `arm64-v8a` images for API 30 and API 37.0) is installed by the `ci-runner-platform` repository, not by the workflow. On the Mac:
 
-- The `actions/setup-*` and `gradle/actions/setup-gradle` steps are skipped: the runner's `.env` already provides `JAVA_HOME`, `ANDROID_HOME` and Node 22 on `PATH`.
+- The `actions/setup-*` and `gradle/actions/setup-gradle` steps are skipped: the runner's `.env` already provides `JAVA_HOME`, `ANDROID_HOME`, Node 22 on `PATH` and `PLAYWRIGHT_BROWSERS_PATH`.
 - `.github/scripts/prepare-self-hosted-runner.sh` puts the runner's JDK 21 (`JAVA_HOME`) first on `PATH`, because the runner's `PATH` only has `/usr/bin/java` and `firebase-tools` runs `java` from `PATH`. It keeps the job's Gradle home, npm cache, Firebase emulator downloads and Android user home under `~/.ci-runner`, away from the developer's own `~/.gradle`, `~/.npm`, `~/.cache/firebase` and `~/.android`. The jobs that start the Firebase emulators fail early if one of their ports (9099, 8080, 5001, 4400, 4500) is taken, for example by a Firebase emulator started by hand from a checkout. The instrumented jobs do the same for their adb server port (5137) and emulator ports (5584, 5585).
+- The web dashboard job uses that Node 22 and the Chromium already installed for Playwright. It does not run `playwright install`. On `ubuntu-latest` that step still installs Chromium with its system libraries.
 - The instrumented tests do not use `reactivecircus/android-emulator-runner`, which would accept every SDK licence and update the runner's SDK. `.github/scripts/macos-emulator.sh` creates a fresh AVD in the job's temp directory from the installed `arm64-v8a` image, boots it on port 5584 and stops it at the end of the job, even after a failure. `ANDROID_SERIAL` keeps adb and Gradle on that emulator, and `ANDROID_ADB_SERVER_PORT` gives the job its own adb server, so emulators and phones the developer has connected are not used.
-- `.github/scripts/clean-up-self-hosted-runner.sh` runs at the end of every job, even after a failure, a timeout or a cancellation. It stops what the job started: the Firebase emulators still listening on their ports, which were free when the job began, the Android emulator with its adb server and AVD, and the Gradle daemons of the job's Gradle home. It never touches the developer's adb server on port 5037 or `~/.gradle`.
+- `.github/scripts/clean-up-self-hosted-runner.sh` runs at the end of every job, even after a failure, a timeout or a cancellation. It stops what the job started: the Firebase emulators still listening on their ports, which were free when the job began, the Android emulator with its adb server and AVD, and the Gradle daemons of the job's Gradle home. It never touches the developer's adb server on port 5037 or `~/.gradle`. The web dashboard job calls it too, so its Auth and Firestore emulators are stopped the same way.
 - There is one runner, so jobs queue and run one after the other, the two instrumented API levels included. `timeout-minutes` only counts from the moment a job starts. A new push to a pull request cancels its previous run; runs on `main` are not cancelled.
 
 ### Going back to GitHub-hosted runners
@@ -81,7 +90,7 @@ When the Mac is off, or the GitHub Actions minutes are available again, run the 
 - **For every run:** set the repository variable `CI_RUNNER` to `ubuntu-latest`, with `gh variable set CI_RUNNER --body ubuntu-latest` or in Settings > Secrets and variables > Actions > Variables. Delete it, or set it to `self-hosted`, to come back to the Mac.
 - **For one run:** Actions > CI > Run workflow, choose the branch and `runner: ubuntu-latest`, or `gh workflow run ci.yml --ref <branch> -f runner=ubuntu-latest`. The choice applies to that run only and wins over `CI_RUNNER`.
 
-On `ubuntu-latest`, the workflow runs the steps it always ran there: `actions/setup-*`, freeing disk space, KVM and `reactivecircus/android-emulator-runner` with `x86_64` images. Both runner kinds run the instrumented tests with `.github/scripts/run-instrumented-tests.sh`.
+On `ubuntu-latest`, the workflow runs the steps it always ran there: `actions/setup-*`, freeing disk space, KVM, `npx playwright install --with-deps chromium` for the web dashboard, and `reactivecircus/android-emulator-runner` with `x86_64` images. Both runner kinds run the instrumented tests with `.github/scripts/run-instrumented-tests.sh`.
 
 ## Android versions
 

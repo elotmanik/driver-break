@@ -101,6 +101,65 @@ jobs:
         if: always() && runner.environment == 'self-hosted'
         run: .github/scripts/clean-up-self-hosted-runner.sh
 
+  web:
+    name: Web dashboard
+    runs-on: *runner
+    if: *trusted
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prepare the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        run: .github/scripts/prepare-self-hosted-runner.sh firebase
+      - uses: actions/setup-node@v5
+        if: runner.environment == 'github-hosted'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v5
+        if: runner.environment == 'github-hosted'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('web/package-lock.json') }}
+      - run: npm ci
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      # The Mac runner already provides Playwright's Chromium (PLAYWRIGHT_BROWSERS_PATH).
+      - name: Install the Playwright Chromium browser
+        if: runner.environment == 'github-hosted'
+        run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Run end-to-end tests against the emulators
+        run: npm run e2e
+        working-directory: web
+      - name: Clean up the self-hosted runner
+        # Firebase emulators this job started, even after a timeout or a cancellation.
+        if: always() && runner.environment == 'self-hosted'
+        run: .github/scripts/clean-up-self-hosted-runner.sh
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+            web/firestore-debug.log
+          if-no-files-found: ignore
+
   android:
     name: Android build, unit tests and lint
     runs-on: *runner

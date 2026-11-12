@@ -7,6 +7,7 @@ Update this file in the same pull request whenever the structure changes.
 ```
 app/                  Android app (Kotlin, Jetpack Compose)
 functions/            Cloud Functions (TypeScript)
+web/                  Web dashboard for the admin and merchants (React, TypeScript)
 firestore-tests/      Security rule tests (Jest)
 firestore.rules       Firestore security rules
 firestore.indexes.json
@@ -19,6 +20,20 @@ docs/                 Product documentation
 ```
 
 The default Firebase project is `demo-driver-break`. A `demo-` project only ever reaches the local emulators, so nothing in the repository points at a real project. The real project and its `app/google-services.json` are set up outside git.
+
+The web dashboard in `web/` is built and tested in CI only. It is not hosted or deployed. It uses React, Vite and TypeScript, with Vitest and Testing Library for unit tests and Playwright for end-to-end tests:
+
+```
+web/
+  src/main.tsx            Entry point: initializes Firebase, then renders App
+  src/App.tsx             Home page
+  src/firebase.ts         Firebase JS SDK, Auth and Firestore only
+  src/firestoreNames.ts   Collection and field names
+  e2e/                    Playwright tests, shared helpers in e2e/support/
+```
+
+- `firebase.ts` reads the `VITE_FIREBASE_*` variables documented in `web/.env.example`, and refuses to start when one is missing. With `VITE_USE_FIREBASE_EMULATOR=true`, it ignores them, uses the `demo-driver-break` project and connects to the Auth (9099) and Firestore (8080) emulators from `firebase.json`. The real config lives in `web/.env.local`, outside git.
+- `firestoreNames.ts` mirrors `core/firebase/FirestoreNames.kt` and `functions/src/firestoreNames.ts`. Its unit test reads both and fails when they differ.
 
 Android package: `com.elotmanik.driverbreak`, organized by feature:
 

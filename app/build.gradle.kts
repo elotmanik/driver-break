@@ -1,3 +1,5 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,6 +13,13 @@ val hasGoogleServicesJson = file("google-services.json").exists()
 if (hasGoogleServicesJson) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
+// The Crashlytics plugin injects the build id. Mapping upload stays off unless
+// -Pdriverbreak.uploadCrashlyticsMapping=true. See SECURITY.md.
+apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+
+val uploadCrashlyticsMapping = providers.gradleProperty("driverbreak.uploadCrashlyticsMapping")
+    .map { it.toBoolean() }
+    .getOrElse(false)
 
 val requestsReleaseBuild = gradle.startParameter.taskNames.any { taskName ->
     val name = taskName.substringAfterLast(':')
@@ -53,6 +62,9 @@ android {
         debug {
             buildConfigField("boolean", "USE_FIREBASE_EMULATOR", useFirebaseEmulator.toString())
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = false
+            }
         }
         release {
             // Release builds always use the real Firebase project.
@@ -60,6 +72,9 @@ android {
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = uploadCrashlyticsMapping
+            }
         }
     }
 
@@ -128,6 +143,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.functions)
+    implementation(libs.firebase.crashlytics)
 
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)

@@ -50,35 +50,18 @@ suspend fun <T> firebaseCall(block: suspend () -> T): Outcome<T> =
     } catch (e: Exception) {
         val error = e.toAppError()
         if (BuildConfig.DEBUG) {
-            Log.w(TAG, "Firebase call failed: ${e.describe()} -> $error")
+            Log.w(TAG, "Firebase call failed: ${e.diagnosticSummary()} -> $error")
             if (error == AppError.UNKNOWN) {
                 // Stack frames, without the message, to find unexpected failures.
                 Log.w(TAG, e.stackTrace.take(STACK_FRAMES_LOGGED).joinToString("\n  at ", prefix = "  at "))
             }
         }
+        FieldReports.recordIfUnexpected(error, e)
         Outcome.Failure(error)
     }
 
 private const val TAG = "FirebaseCall"
 private const val STACK_FRAMES_LOGGED = 20
-
-/**
- * The exception type, its Firebase code and its cause, for logs. Messages are
- * left out because they can hold user data, except for network errors, whose
- * messages only describe the connection.
- */
-private fun Exception.describe(): String {
-    val code = when (this) {
-        is FirebaseFunctionsException -> " code=$code"
-        is FirebaseFirestoreException -> " code=$code"
-        else -> ""
-    }
-    val cause = cause?.let { c ->
-        val detail = if (c is java.io.IOException) ": ${c.message}" else ""
-        " cause=${c.javaClass.simpleName}$detail"
-    }.orEmpty()
-    return "${javaClass.simpleName}$code$cause"
-}
 
 fun Exception.toAppError(): AppError = when (this) {
     is FirebaseAuthWeakPasswordException -> AppError.WEAK_PASSWORD

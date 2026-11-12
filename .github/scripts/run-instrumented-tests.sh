@@ -13,5 +13,5 @@ firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,
   "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"
 status=$?
 adb logcat -d > logcat.txt
-grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime" logcat.txt | tail -120
+grep -E "FirebaseCall|FirebaseFunctions|AndroidRuntime|ANR" logcat.txt | tail -120
 exit $status

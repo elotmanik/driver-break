@@ -32,7 +32,7 @@ cd web && npm ci
 npx firebase emulators:start --only auth,firestore --project demo-driver-break
 ```
 
-Then, in another terminal:
+`npm ci` installs `firebase-tools` in `web/`, so `npx firebase` needs no global install. Then, in another terminal:
 
 ```bash
 cd web && npm run dev:emulator

@@ -1,5 +1,6 @@
 package com.elotmanik.driverbreak.driver
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Point
@@ -387,8 +388,15 @@ class BubbleOverlayTest {
     }
 
     private fun find(id: String): UiObject2 {
-        val found = device.wait(Until.findObject(By.res(pkg, id)), TIMEOUT_MILLIS)
-        if (found != null) return found
+        device.wait(Until.findObject(By.res(pkg, id)), TIMEOUT_MILLIS)?.let { return it }
+        // On API 30, a package change of the Google app (the Pixel Launcher
+        // restarts with it) can freeze the accessibility copy of this window:
+        // it keeps the bounds it had before a drag and loses its root, while
+        // the window manager shows the moved window. Nothing refreshes that
+        // copy until the windows change again (CI run 43314201302).
+        // Restarting window tracking rebuilds it from the window manager.
+        rebuildAccessibilityWindows()
+        device.wait(Until.findObject(By.res(pkg, id)), TIMEOUT_MILLIS)?.let { return it }
         val windows = instrumentation.uiAutomation.windows.joinToString { window ->
             val root = window.root
             val type = when (window.type) {
@@ -420,6 +428,21 @@ class BubbleOverlayTest {
                 .joinToString(" | ")
         }
         error("The bubble has no $id. Windows: $windows. Service: $services. Frames: $frames")
+    }
+
+    /**
+     * Turns window retrieval off and back on for UI Automator's accessibility
+     * connection. Accessibility then stops tracking windows and starts again
+     * from what the window manager shows now, instead of a frozen copy.
+     */
+    private fun rebuildAccessibilityWindows() {
+        val automation = instrumentation.uiAutomation
+        val info = automation.serviceInfo ?: return
+        val flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        info.flags = flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv()
+        automation.serviceInfo = info
+        info.flags = flags
+        automation.serviceInfo = info
     }
 
     private fun shell(command: String): String =

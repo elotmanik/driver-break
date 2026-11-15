@@ -395,7 +395,7 @@ class BubbleOverlayTest {
         // the window manager shows the moved window. Nothing refreshes that
         // copy until the windows change again (CI run 43314201302).
         // Restarting window tracking rebuilds it from the window manager.
-        rebuildAccessibilityWindows()
+        val rebuilt = rebuildAccessibilityWindows()
         device.wait(Until.findObject(By.res(pkg, id)), TIMEOUT_MILLIS)?.let { return it }
         val windows = instrumentation.uiAutomation.windows.joinToString { window ->
             val root = window.root
@@ -427,7 +427,10 @@ class BubbleOverlayTest {
                 .take(12)
                 .joinToString(" | ")
         }
-        error("The bubble has no $id. Windows: $windows. Service: $services. Frames: $frames")
+        error(
+            "The bubble has no $id, even after rebuilding the accessibility windows (rebuilt=$rebuilt). " +
+                "Windows: $windows. Service: $services. Frames: $frames",
+        )
     }
 
     /**
@@ -435,14 +438,19 @@ class BubbleOverlayTest {
      * connection. Accessibility then stops tracking windows and starts again
      * from what the window manager shows now, instead of a frozen copy.
      */
-    private fun rebuildAccessibilityWindows() {
+    private fun rebuildAccessibilityWindows(): Boolean {
         val automation = instrumentation.uiAutomation
-        val info = automation.serviceInfo ?: return
+        val info = automation.serviceInfo ?: return false
         val flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-        info.flags = flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv()
-        automation.serviceInfo = info
-        info.flags = flags
-        automation.serviceInfo = info
+        try {
+            info.flags = flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv()
+            automation.serviceInfo = info
+        } finally {
+            // UI Automator reads windows through this flag, so it always comes back.
+            info.flags = flags
+            automation.serviceInfo = info
+        }
+        return true
     }
 
     private fun shell(command: String): String =

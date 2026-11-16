@@ -38,7 +38,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Foreground location while Waze, Maps or Home is in front.
+ * Foreground location while Waze, Maps or Home is in front, with the bubble up.
  * The fused provider is the real one. A fake tracker would not show whether
  * Android still delivers fixes once this app's activity is gone.
  */
@@ -86,6 +86,8 @@ class BubbleBackgroundLocationTest {
                         FakeVoiceInput(microphoneGranted = true),
                         container.overlayPermission,
                         container.bubbleOverlay,
+                        // As in the app: since #30 the location service, not the bubble's, keeps the fixes coming.
+                        searchForeground = container.searchLocation,
                     ) as T
                 }
             },
@@ -99,7 +101,7 @@ class BubbleBackgroundLocationTest {
         waitForDetails(LATITUDE, LONGITUDE, "Chez Marco")
 
         // Leaving the driver home drops the only screen subscriber. Tracking
-        // continues only because the overlay is still allowed.
+        // continues because the search's location service is still running.
         screen?.cancel()
         screen = null
         waitForMain()

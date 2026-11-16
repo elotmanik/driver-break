@@ -33,6 +33,10 @@ class ForegroundSearchLocation(context: Context) : SearchForeground {
         } catch (refused: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException on API 31+, or a background
             // start on API 26+. Nothing was started, so there is nothing to stop.
+            // A missing location permission is not thrown here but by startForeground
+            // in the service, and cannot happen there: the search only starts once
+            // the permission is granted, and revoking a runtime permission kills the
+            // process, which ends the search and the service with it.
             if (this.owner.compareAndSet(owner, null)) _active.value = false
             false
         }

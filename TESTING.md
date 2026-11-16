@@ -118,7 +118,12 @@ Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which 
 - New positions still reach the search, and it finds a new partner.
 - Stopping the search, or turning location off, ends it and stops the service.
 
-The notification is checked only while notifications are allowed, because from API 33 the app does not ask for them. `FusedLocationTrackerTest` keeps an activity open because it tests the tracker alone, without that service. `SearchLocationServiceTest` and `BubbleBackgroundLocationTest` passed on the local API 30 and API 37 emulators.
+The notification is checked only while notifications are allowed, because from API 33 the app does not ask for them. `FusedLocationTrackerTest` keeps an activity open because it tests the tracker alone, without that service. On the local emulators, for #30:
+
+- **API 30:** `SearchLocationServiceTest`, `BubbleBackgroundLocationTest`, `BubbleOverlayTest`, `BubblePermissionTest`, `FusedLocationTrackerTest`, `VoiceOfferPromptTest` and `DriverHomeScreenTest` passed in one run, 33 tests.
+- **API 37:** the same classes ran once. Two failures: `BubbleBackgroundLocationTest`, fixed in the same change, and `BubbleOverlayTest.acceptSitsAboveTheIconAndDeclineSitsBelowIt`. A second run of `SearchLocationServiceTest`, `BubbleBackgroundLocationTest` and `BubbleOverlayTest` then passed, 10 tests.
+
+The tests that need the Firebase emulators were left to CI.
 
 ## Diagnosing instrumented test failures in CI
 

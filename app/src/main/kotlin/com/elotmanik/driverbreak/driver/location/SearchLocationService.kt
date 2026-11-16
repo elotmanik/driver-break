@@ -57,6 +57,13 @@ class SearchLocationService : Service() {
         stopSelfResult(lastStartId)
     }
 
+    /**
+     * On API 34+ startForeground throws SecurityException without the location
+     * permission. That is not caught: the search starts only with the permission,
+     * and revoking it kills the process. Catching it would not help either, since a
+     * service started with startForegroundService that stops before startForeground
+     * makes Android crash the app anyway.
+     */
     private fun startAsForeground() {
         val notification = SearchNotification.build(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

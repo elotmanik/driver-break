@@ -19,6 +19,7 @@ import com.elotmanik.driverbreak.driver.location.ElapsedClock
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
 import com.elotmanik.driverbreak.driver.location.PositionLimits
+import com.elotmanik.driverbreak.driver.location.SearchForeground
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
 import com.elotmanik.driverbreak.driver.navigation.NavigationHandoff
 import com.elotmanik.driverbreak.driver.navigation.RouteStart
@@ -95,10 +96,14 @@ private fun PartnerMatch.toDestination() = NavigationDestination(name, latitude,
  * The driver's home: the "I'm looking for food" activation, the nearest
  * partner search, and the hand-off to navigation once the driver accepts.
  *
- * Location is collected only while the state is [DriverHomeUiState.Searching]
- * and either the screen is observing [uiState] or the bubble is allowed to
- * draw over other apps. Stopping the search or ending the session stops the
- * location request. The position is passed to the partner search and is not
+ * Location is collected only while the state is [DriverHomeUiState.Searching],
+ * which only the driver's activation enters. The activation also starts the
+ * [SearchForeground] service, which keeps fixes coming while Waze or Google Maps
+ * is in front. Without that service, location is collected only while the screen
+ * is observing [uiState] or the bubble is allowed to draw over other apps. The
+ * search ending in any way (stop, accepted offer, error, location turned off,
+ * no fresh position) or the session ending stops the location request and the
+ * service. The position is passed to the partner search and is not
  * stored. Speed is used only to decide whether the bubble shows offer details.
  *
  * A position older than [PositionLimits.maxPositionAgeMillis] is not used: the
@@ -115,6 +120,7 @@ class DriverHomeViewModel(
     private val navigationHandoff: NavigationHandoff = NavigationHandoff.NONE,
     private val clock: ElapsedClock = ElapsedClock.SYSTEM,
     private val positionLimits: PositionLimits = PositionLimits(),
+    private val searchForeground: SearchForeground = SearchForeground.NONE,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -140,6 +146,9 @@ class DriverHomeViewModel(
     private val answeredPartnerIds = mutableSetOf<String>()
     private var handoffJob: Job? = null
 
+    /** True while [searchForeground] runs for this search, so it lasts without the screen. */
+    private var searchKeptAlive = false
+
     /** One instance, so [onCleared] can tell this listener from a newer ViewModel's. */
     private val answers = OfferAnswerListener { accepted -> onOfferAnswer(accepted) }
 
@@ -155,6 +164,8 @@ class DriverHomeViewModel(
     }
 
     override fun onCleared() {
+        if (searchKeptAlive) searchForeground.stop(this)
+        searchKeptAlive = false
         bubbleOverlay.release(answers)
         super.onCleared()
     }
@@ -363,12 +374,14 @@ class DriverHomeViewModel(
 
     /**
      * One location request while a search is on and something still needs it:
-     * the driver home on screen, or the bubble over another app.
+     * the foreground service, the driver home on screen, or the bubble over
+     * another app.
      */
     private fun syncTracking() {
         val searching = _uiState.value is DriverHomeUiState.Searching
         val screenWatching = _uiState.subscriptionCount.value > 0
-        val shouldTrack = searching && (screenWatching || bubbleKeepsSearchAlive())
+        syncSearchForeground(searching, screenWatching)
+        val shouldTrack = searching && (screenWatching || searchKeptAlive || bubbleKeepsSearchAlive())
         if (!shouldTrack) {
             trackingJob?.cancel()
             trackingJob = null
@@ -391,7 +404,22 @@ class DriverHomeViewModel(
         publishBubble()
     }
 
-    /** The bubble is what keeps the search running once the driver opens a navigation app. */
+    /**
+     * Starts the service when the activated search starts, on screen: Android
+     * refuses a location service started from the background. If it refused
+     * anyway, the next time the screen shows the search tries again. Any end of
+     * the search stops it, which removes its notification.
+     */
+    private fun syncSearchForeground(searching: Boolean, screenWatching: Boolean) {
+        if (!searching) {
+            if (searchKeptAlive) searchForeground.stop(this)
+            searchKeptAlive = false
+        } else if (!searchKeptAlive && screenWatching) {
+            searchKeptAlive = searchForeground.start(this)
+        }
+    }
+
+    /** Without the service, the bubble keeps the search running once the driver opens a navigation app. */
     private fun bubbleKeepsSearchAlive(): Boolean =
         (_uiState.value as? DriverHomeUiState.Searching)?.overlayGranted == true
 
@@ -453,6 +481,7 @@ class DriverHomeViewModel(
                 it.overlayPermission,
                 it.bubbleOverlay,
                 it.navigationHandoff,
+                searchForeground = it.searchLocation,
             )
         }
     }

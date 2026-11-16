@@ -110,6 +110,21 @@ On API 37, the accessibility bounds UI Automator reads for the bubble overlay ca
 
 Espresso must be 3.7.0 or later. Compose UI tests pull in Espresso 3.5.0, which crashes every test on API 37 because `InputManager.getInstance` was removed, so `gradle/libs.versions.toml` declares a newer version.
 
+## Search behind a navigation app
+
+`SearchLocationServiceTest` covers the search with another app in front and no bubble (#30), with the real fused provider and the real location service. Waze or Google Maps is opened when installed, otherwise Home. The test checks:
+
+- The service only starts on activation.
+- New positions still reach the search, and it finds a new partner.
+- Stopping the search, or turning location off, ends it and stops the service.
+
+The notification is checked only while notifications are allowed, because from API 33 the app does not ask for them. `FusedLocationTrackerTest` keeps an activity open because it tests the tracker alone, without that service. On the local emulators, for #30:
+
+- **API 30:** `SearchLocationServiceTest`, `BubbleBackgroundLocationTest`, `BubbleOverlayTest`, `BubblePermissionTest`, `FusedLocationTrackerTest`, `VoiceOfferPromptTest` and `DriverHomeScreenTest` passed in one run, 33 tests.
+- **API 37:** the same classes ran once. Two failures: `BubbleBackgroundLocationTest`, fixed in the same change, and `BubbleOverlayTest.acceptSitsAboveTheIconAndDeclineSitsBelowIt`. A second run of `SearchLocationServiceTest`, `BubbleBackgroundLocationTest` and `BubbleOverlayTest` then passed, 10 tests.
+
+The tests that need the Firebase emulators were left to CI.
+
 ## Diagnosing instrumented test failures in CI
 
 When an `android-instrumented` job fails:

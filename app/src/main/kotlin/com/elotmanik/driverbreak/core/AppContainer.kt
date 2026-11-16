@@ -15,6 +15,7 @@ import com.elotmanik.driverbreak.driver.bubble.BubbleSession
 import com.elotmanik.driverbreak.driver.bubble.ForegroundBubbleOverlay
 import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.SettingsOverlayPermission
+import com.elotmanik.driverbreak.driver.location.ForegroundSearchLocation
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.navigation.AndroidNavigationAppRepository
@@ -52,6 +53,9 @@ class AppContainer(context: Context) {
         FunctionsQrTokenRepository(FirebaseFunctions.getInstance(FirebaseSetup.FUNCTIONS_REGION))
 
     val locationTracker: LocationTracker = FusedLocationTracker(context)
+
+    /** The foreground service that keeps an activated search running behind a navigation app (#30). */
+    val searchLocation: ForegroundSearchLocation = ForegroundSearchLocation(context)
 
     val bubbleSession: BubbleSession = BubbleSession()
 

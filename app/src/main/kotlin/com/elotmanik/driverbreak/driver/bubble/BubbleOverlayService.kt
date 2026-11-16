@@ -1,8 +1,5 @@
 package com.elotmanik.driverbreak.driver.bubble
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -10,9 +7,9 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.WindowManager
-import androidx.core.app.NotificationCompat
 import com.elotmanik.driverbreak.DriverBreakApplication
-import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.driver.location.SearchLocationService
+import com.elotmanik.driverbreak.driver.location.SearchNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,16 +18,15 @@ import kotlinx.coroutines.launch
 
 /**
  * Keeps the bubble on screen while the driver is in another app.
- * The service is both `location` and `specialUse`: `location` is what lets the
- * search keep receiving foreground fixes with no background-location permission,
- * and `specialUse` is the overlay. This service does not read location itself.
+ * The service is `specialUse`, the overlay. The search's fixes are kept coming by
+ * [SearchLocationService], which runs for the whole search, bubble or not. This
+ * service does not read location. It shares that service's notification.
  * It stops when the search ends. It does not restart after process death.
  */
 class BubbleOverlayService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var window: BubbleWindow? = null
     private var session: BubbleSession? = null
-    private var channelReady = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,42 +73,14 @@ class BubbleOverlayService : Service() {
     }
 
     private fun startAsForeground() {
-        val manager = getSystemService(NotificationManager::class.java)
-            ?: error("NotificationManager is required to keep the bubble in the foreground")
-        if (!channelReady) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.bubble_notification_channel),
-                NotificationManager.IMPORTANCE_LOW,
-            )
-            channel.setShowBadge(false)
-            manager.createNotificationChannel(channel)
-            channelReady = true
-        }
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_bubble)
-            .setContentTitle(getString(R.string.bubble_notification_title))
-            .setContentText(getString(R.string.bubble_notification_text))
-            .setCategory(Notification.CATEGORY_SERVICE)
-            .setOngoing(true)
-            .build()
-        // location: foreground fixes while another app is in front (API 29+).
-        // specialUse: the overlay window. That type exists from API 34.
+        // The search's notification: the driver sees one, whichever service is up.
+        val notification = SearchNotification.build(this)
+        // specialUse: the overlay window. That type exists from API 34. Location
+        // is kept in use by SearchLocationService, not by this service.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-            )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            startForeground(SearchNotification.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(SearchNotification.ID, notification)
         }
-    }
-
-    private companion object {
-        const val CHANNEL_ID = "driver_break_bubble"
-        const val NOTIFICATION_ID = 7
     }
 }

@@ -12,6 +12,7 @@ import com.elotmanik.driverbreak.core.model.UserProfile
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.SearchForeground
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,5 +127,29 @@ class FakeLocationTracker(var permissionGranted: Boolean = true) : LocationTrack
 
     fun send(update: LocationUpdate) {
         updates.tryEmit(update)
+    }
+}
+
+/**
+ * Stands in for the location foreground service, with the same owner rule as
+ * the real one. [refuse] plays Android refusing a start from the background.
+ */
+class FakeSearchForeground(var refuse: Boolean = false) : SearchForeground {
+    var owner: Any? = null
+        private set
+    var startCount = 0
+        private set
+
+    val running: Boolean get() = owner != null
+
+    override fun start(owner: Any): Boolean {
+        startCount++
+        if (refuse) return false
+        this.owner = owner
+        return true
+    }
+
+    override fun stop(owner: Any) {
+        if (this.owner === owner) this.owner = null
     }
 }

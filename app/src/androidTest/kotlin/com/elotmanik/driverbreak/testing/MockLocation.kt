@@ -55,10 +55,14 @@ class MockLocation {
         )
     }
 
-    fun setLocationEnabled(enabled: Boolean) {
+    /**
+     * [appInFront] false is for a test that has put another app in front: it does
+     * not wait for this app to be resumed again after turning location off.
+     */
+    fun setLocationEnabled(enabled: Boolean, appInFront: Boolean = true) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             shell("cmd location set-location-enabled $enabled")
-            if (!enabled) {
+            if (!enabled && appInFront) {
                 dismissLocationOffWarning()
             }
             return

@@ -8,31 +8,40 @@
 //   node fixtures/generate.mjs                          center = emulator default position
 //   node fixtures/generate.mjs --lat 48.8674 --lng 2.3637 --preset paris
 //   node fixtures/generate.mjs --check                  generates in memory and checks the files on disk
+//   node fixtures/generate.mjs --out /tmp/fixtures      writes (or with --check, checks) another folder
 //
 // See fixtures/README.md.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { distanceMeters, geohash, selectNearestPartner } from './geo.mjs';
 
+export { geohash };
 export const WARNING = 'TEST ONLY – NEVER USE IN PRODUCTION. Fictional data for the local Firebase emulators.';
 const SEED = 20261118;
 const BASE_DATE = Date.UTC(2026, 10, 1, 9, 0, 0); // 2026-11-01T09:00:00Z, so the output never depends on the clock
-const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
 
 // ---------- Reference point ----------
 
 /**
- * The default is the position of the Android emulator `Medium_Phone_API_37.0`, read from its saved
- * settings: ~/.android/avd/Medium_Phone.avd/user-settings.ini (loc\latitude=37.422,
- * loc\longitude=-122.084, loc\altitude=5). It is the emulator's own default ("Googleplex",
- * Mountain View, California). It was read from that file, not from a running emulator.
+ * The default is the position the Android emulator `Medium_Phone_API_37.0` reports: 37.422, -122.084,
+ * altitude 5 (the emulator's own default, "Googleplex", Mountain View, California).
+ *
+ * Source, checked on 2026-11-18:
+ * - saved in the AVD's ~/.android/avd/Medium_Phone.avd/AVD.conf, section [perAvd]: loc\latitude=37.422,
+ *   loc\longitude=-122.084, loc\altitude=5 (user-settings.ini holds no location);
+ * - read back on the running emulator, started with its window (Qt UI hidden), with
+ *   `adb shell dumpsys location`: Location[gps 37.421998,-122.084000 ... alt=5.0], a fresh fix every 10 s.
+ * Started with -no-window, the same AVD reported another point (39.237255, -123.150032), kept in its
+ * default_boot snapshot: the Location panel, which sends the AVD.conf point, only runs with the Qt UI.
+ * See fixtures/README.md, "Reference point".
  */
 export const PRESETS = {
   'mountain-view': {
     lat: 37.422,
     lng: -122.084,
     city: 'Mountain View, CA',
-    source: 'Android emulator Medium_Phone_API_37.0, user-settings.ini (loc\\latitude, loc\\longitude)',
+    source: 'Android emulator Medium_Phone_API_37.0: AVD.conf [perAvd] loc\\latitude, loc\\longitude, confirmed with adb shell dumpsys location on the running emulator (2026-11-18)',
     streets: [
       ['Castro St', '94041'], ['El Camino Real', '94040'], ['Shoreline Blvd', '94043'],
       ['Middlefield Rd', '94043'], ['Evelyn Ave', '94041'], ['California St', '94040'],
@@ -72,47 +81,6 @@ function mulberry32(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** Geohash exactly as core/geo/Geo.kt and web/e2e/support/seed.ts encode it (precision 10). */
-export function geohash(latitude, longitude, precision = 10) {
-  let latRange = [-90, 90];
-  let lonRange = [-180, 180];
-  let hash = '';
-  let bits = 0;
-  let value = 0;
-  let evenBit = true;
-  while (hash.length < precision) {
-    const range = evenBit ? lonRange : latRange;
-    const coordinate = evenBit ? longitude : latitude;
-    const mid = (range[0] + range[1]) / 2;
-    value <<= 1;
-    if (coordinate > mid) {
-      value |= 1;
-      if (evenBit) lonRange = [mid, range[1]];
-      else latRange = [mid, range[1]];
-    } else if (evenBit) {
-      lonRange = [range[0], mid];
-    } else {
-      latRange = [range[0], mid];
-    }
-    evenBit = !evenBit;
-    if (++bits === 5) {
-      hash += BASE32[value];
-      bits = 0;
-      value = 0;
-    }
-  }
-  return hash;
-}
-
-export function distanceMeters(lat1, lng1, lat2, lng2) {
-  const R = 6371008.8;
-  const rad = (d) => (d * Math.PI) / 180;
-  const dLat = rad(lat2 - lat1);
-  const dLng = rad(lng2 - lng1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
 }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -445,7 +413,17 @@ export function validateOnDisk(root, { lat, lng }) {
     names.add(r.name);
     if (JSON.stringify(Object.keys(r)) !== JSON.stringify(schema)) fail(`${label}: fields are not exactly the restaurants schema`);
     if (r.name.length > 100 || r.address.length > 300 || r.parkingInfo.length > 200 || r.offerText.length > 200) fail(`${label}: a text is longer than the rules allow`);
+    for (const f of ['id', 'ownerUid', 'name', 'address', 'parkingInfo', 'offerText', 'createdAt']) {
+      if (typeof r[f] !== 'string') fail(`${label}: ${f} must be a string`);
+    }
+    for (const f of ['id', 'ownerUid', 'name', 'address']) if (!r[f]) fail(`${label}: ${f} must not be empty`);
+    if (r.id !== label || !/^fixture-restaurant-\d{2}$/.test(r.id)) fail(`${label}: id must be fixture-restaurant-NN`);
     if (typeof r.offerActive !== 'boolean' || typeof r.validated !== 'boolean') fail(`${label}: offerActive and validated must be booleans`);
+    if (Number.isNaN(Date.parse(r.createdAt)) || new Date(r.createdAt).toISOString() !== r.createdAt) fail(`${label}: createdAt must be an ISO 8601 UTC timestamp`);
+    if (JSON.stringify(Object.keys(r.location)) !== '["geopoint","geohash"]' || JSON.stringify(Object.keys(r.location.geopoint)) !== '["latitude","longitude"]') {
+      fail(`${label}: location must be exactly { geopoint: { latitude, longitude }, geohash }`);
+    }
+    if (typeof r.location.geopoint.latitude !== 'number' || typeof r.location.geopoint.longitude !== 'number') fail(`${label}: geopoint must hold numbers`);
     const { latitude, longitude } = r.location.geopoint;
     if (r.location.geohash !== geohash(latitude, longitude) || r.location.geohash.length > 12) fail(`${label}: wrong geohash`);
     const d = distanceMeters(lat, lng, latitude, longitude);
@@ -464,6 +442,8 @@ export function validateOnDisk(root, { lat, lng }) {
   if (list.every((e) => e.restaurant.offerActive)) fail('no merchant with the offer off');
   if (!list.some((e) => DAYS.some((d) => e.extras.hours[d].length === 0))) fail('no merchant closed on a day');
   if (!list.some((e) => DAYS.some((d) => e.extras.hours[d].some((h) => h.close < h.open)))) fail('no merchant open past midnight');
+  // A driver standing on the center must get a partner, as the app picks it: 200 to 500 m, validated, offer on.
+  if (!selectNearestPartner(list.map((e) => e.restaurant), lat, lng)) fail('no visible partner 200 to 500 m from the center');
 
   // The CSV has the same rows as the JSON.
   const csv = parseCsv(readFileSync(join(root, 'nearby-merchants/merchants.csv'), 'utf8'));
@@ -483,6 +463,13 @@ export function validateOnDisk(root, { lat, lng }) {
 
   const emails = accounts.accounts.map((a) => a.email);
   if (new Set(emails).size !== emails.length) fail('duplicate account email');
+  const byRole = (role) => accounts.accounts.filter((a) => a.role === role).length;
+  if (byRole('driver') !== 8 || byRole('merchant') !== 2 || byRole('admin') !== 1) fail('expected 8 drivers, 2 merchants and 1 admin');
+  for (const a of [...accounts.accounts, ...data.owners]) {
+    if (!['driver', 'merchant', 'admin'].includes(a.role)) fail(`${a.uid}: unknown role ${a.role}`);
+    if (!a.uid || !a.name || !a.email) fail(`${a.uid}: uid, name and email are required`);
+  }
+  for (const o of data.owners) if (o.role !== 'merchant' || !o.email.endsWith('@driverbreak.test')) fail(`${o.uid}: owners are merchants on the .test domain`);
   for (const a of accounts.accounts) {
     if (!a.email.endsWith('@driverbreak.test')) fail(`${a.email}: not on the reserved .test domain`);
     if (!existsSync(join(root, 'test-accounts', a.avatar))) fail(`${a.uid}: missing avatar`);
@@ -534,13 +521,14 @@ export function buildAll({ lat, lng, presetName }) {
 }
 
 function parseArgs(argv) {
-  const args = { preset: 'mountain-view', lat: undefined, lng: undefined, check: false };
+  const args = { preset: 'mountain-view', lat: undefined, lng: undefined, check: false, out: undefined };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--check') args.check = true;
     else if (a === '--lat') args.lat = Number(argv[++i]);
     else if (a === '--lng') args.lng = Number(argv[++i]);
     else if (a === '--preset') args.preset = argv[++i];
+    else if (a === '--out') args.out = argv[++i];
     else throw new Error(`Unknown argument ${a}`);
   }
   if (!PRESETS[args.preset]) throw new Error(`Unknown preset ${args.preset}. Use ${Object.keys(PRESETS).join(' or ')}.`);
@@ -554,8 +542,9 @@ function parseArgs(argv) {
 }
 
 function main() {
-  const root = dirname(fileURLToPath(import.meta.url));
   const args = parseArgs(process.argv.slice(2));
+  // --out writes (or checks) another folder, so a test can regenerate without touching the repository.
+  const root = args.out ? resolve(args.out) : dirname(fileURLToPath(import.meta.url));
   const { files } = buildAll({ lat: args.lat, lng: args.lng, presetName: args.preset });
   if (args.check) {
     // Compares the generated files with the ones on disk, for the same --lat/--lng/--preset.

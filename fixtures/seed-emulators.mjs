@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAX_SEARCH_RADIUS_METERS, geohashQueryBounds, selectNearestPartner } from './geo.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
@@ -91,7 +92,7 @@ function restaurantFields(r) {
 // "Bearer owner" is the emulators' admin token: it bypasses the security rules, like the Admin SDK.
 const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 
-async function call(url, init, what) {
+export async function call(url, init, what) {
   let res;
   try {
     res = await fetch(url, init);
@@ -128,7 +129,11 @@ async function main() {
   if (args.only !== 'restaurants') {
     for (const account of accounts) {
       // Delete then create, so running the seed again gives the same result and resets the password.
-      await call(`${authBase}/projects/${project}/accounts:delete`, { method: 'POST', headers: OWNER, body: JSON.stringify({ localId: account.uid }) }, 'delete account');
+      // An account signed up by hand with the same email, under another uid, is deleted too.
+      const existing = await call(`${authBase}/projects/${project}/accounts:lookup`, { method: 'POST', headers: OWNER, body: JSON.stringify({ email: [account.email], localId: [account.uid] }) }, 'look up account');
+      for (const user of existing.body.users ?? []) {
+        await call(`${authBase}/projects/${project}/accounts:delete`, { method: 'POST', headers: OWNER, body: JSON.stringify({ localId: user.localId }) }, 'delete account');
+      }
       const created = await call(`${authBase}/projects/${project}/accounts`, {
         method: 'POST',
         headers: OWNER,
@@ -150,69 +155,132 @@ async function main() {
   console.log(`Done on project ${project}, Auth ${authHost}, Firestore ${firestoreHost}.`);
 }
 
-/** Signs in for real with each account, reads the profile under the security rules, then replays the driver search. */
-async function verify({ accounts, merchants, authBase, docBase, password, only }) {
-  let failed = 0;
-  const tokens = new Map();
-  if (only !== 'restaurants') {
-    for (const account of accounts) {
-      const login = await call(`${authBase}/accounts:signInWithPassword?key=fake-api-key`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: account.email, password, returnSecureToken: true }),
-      }, `sign in ${account.email}`);
-      const profile = login.ok
-        ? await call(`${docBase}/users/${account.uid}`, { headers: { Authorization: `Bearer ${login.body.idToken}` } }, 'read profile')
-        : undefined;
-      const good = login.ok && login.body.localId === account.uid && profile?.ok && profile.body.fields?.role?.stringValue === account.role;
-      if (login.ok) tokens.set(account.uid, login.body.idToken);
-      console.log(`${good ? 'OK  ' : 'FAIL'} sign-in ${account.email} -> ${account.role}${good ? '' : ` (${login.status} ${JSON.stringify(login.body.error ?? profile?.body)})`}`);
-      if (!good) failed++;
-    }
-  }
-  const driverToken = tokens.get('test-driver-1');
-  if (driverToken && only !== 'accounts') {
-    // The same filters as the app: validated and offerActive true, then a geohash range around the center.
-    const { geohash } = await import('./generate.mjs');
-    const { latitude, longitude } = merchants.reference;
-    const prefix = geohash(latitude, longitude, 5); // about 5 km cells
+/** The fields a `users` profile holds after the seed: exactly what the app writes on first launch. */
+export const PROFILE_FIELDS = ['createdAt', 'email', 'name', 'role', 'uid'];
+
+/** Signs in with email and password through the Auth emulator REST API. Returns { ok, status, body }. */
+export function signIn(authBase, email, password) {
+  return call(`${authBase}/accounts:signInWithPassword?key=fake-api-key`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  }, `sign in ${email}`);
+}
+
+/**
+ * Replays the app's driver search (FirestorePartnerSearchRepository): one query per GeoFire bound of the
+ * circle, each with validated == true, offerActive == true and the geohash range, run with the driver's
+ * token so the security rules apply. Returns the restaurants found, without duplicates, or throws.
+ */
+export async function driverSearch(docBase, idToken, latitude, longitude, radiusMeters) {
+  const byId = new Map();
+  for (const [start, end] of geohashQueryBounds(latitude, longitude, radiusMeters)) {
     const query = {
       structuredQuery: {
         from: [{ collectionId: 'restaurants' }],
         where: { compositeFilter: { op: 'AND', filters: [
           { fieldFilter: { field: { fieldPath: 'validated' }, op: 'EQUAL', value: bool(true) } },
           { fieldFilter: { field: { fieldPath: 'offerActive' }, op: 'EQUAL', value: bool(true) } },
-          { fieldFilter: { field: { fieldPath: 'location.geohash' }, op: 'GREATER_THAN_OR_EQUAL', value: str(prefix) } },
-          { fieldFilter: { field: { fieldPath: 'location.geohash' }, op: 'LESS_THAN_OR_EQUAL', value: str(`${prefix}~`) } },
+          { fieldFilter: { field: { fieldPath: 'location.geohash' }, op: 'GREATER_THAN_OR_EQUAL', value: str(start) } },
+          { fieldFilter: { field: { fieldPath: 'location.geohash' }, op: 'LESS_THAN_OR_EQUAL', value: str(end) } },
         ] } },
       },
     };
-    const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'driver query');
-    const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
-    const expected = merchants.restaurants.filter(({ restaurant: r }) => r.validated && r.offerActive && r.location.geohash.startsWith(prefix)).length;
-    const good = res.ok && found === expected && found > 0;
-    console.log(`${good ? 'OK  ' : 'FAIL'} driver search as driver1 (validated, offer active, geohash ${prefix}*): ${found} found, ${expected} expected`);
+    const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'driver query');
+    if (!res.ok || !Array.isArray(res.body)) throw new Error(`driver query ${start}..${end}: HTTP ${res.status} ${JSON.stringify(res.body)}`);
+    for (const { document } of res.body) if (document) byId.set(document.fields.id.stringValue, fromFirestore(document.fields));
+  }
+  return [...byId.values()];
+}
+
+/** The plain restaurant a Firestore REST document holds, in the shape of merchants.json. */
+function fromFirestore(f) {
+  const location = f.location.mapValue.fields;
+  return {
+    id: f.id.stringValue,
+    ownerUid: f.ownerUid.stringValue,
+    name: f.name.stringValue,
+    validated: f.validated.booleanValue,
+    offerActive: f.offerActive.booleanValue,
+    location: { geopoint: location.geopoint.geoPointValue, geohash: location.geohash.stringValue },
+  };
+}
+
+/** The restaurants of merchants.json a driver search must return: visible, and in one of the query ranges. */
+export function expectedSearch(merchants, latitude, longitude, radiusMeters) {
+  const bounds = geohashQueryBounds(latitude, longitude, radiusMeters);
+  return merchants.restaurants
+    .map((e) => e.restaurant)
+    .filter((r) => r.validated && r.offerActive && bounds.some(([start, end]) => r.location.geohash >= start && r.location.geohash <= end));
+}
+
+/** Signs in for real with each account, reads each profile under the security rules, then replays the searches. */
+async function verify({ accounts, merchants, authBase, docBase, password, only }) {
+  let failed = 0;
+  const report = (good, message) => {
+    console.log(`${good ? 'OK  ' : 'FAIL'} ${message}`);
     if (!good) failed++;
-    // A driver cannot read a pending restaurant: the rules, not the seed, enforce that.
-    const pending = merchants.restaurants.find(({ restaurant: r }) => !r.validated)?.restaurant;
-    if (pending) {
-      const denied = await call(`${docBase}/restaurants/${pending.id}`, { headers: { Authorization: `Bearer ${driverToken}` } }, 'read pending');
-      const ok = denied.status === 403;
-      console.log(`${ok ? 'OK  ' : 'FAIL'} driver cannot read pending ${pending.id} (HTTP ${denied.status})`);
-      if (!ok) failed++;
+  };
+  const tokens = new Map();
+  if (only !== 'restaurants') {
+    for (const account of accounts) {
+      const login = await signIn(authBase, account.email, password);
+      const profile = login.ok
+        ? await call(`${docBase}/users/${account.uid}`, { headers: { Authorization: `Bearer ${login.body.idToken}` } }, 'read profile')
+        : undefined;
+      const fields = profile?.body.fields ?? {};
+      const good = login.ok && login.body.localId === account.uid && profile.ok &&
+        JSON.stringify(Object.keys(fields).sort()) === JSON.stringify(PROFILE_FIELDS) &&
+        fields.uid.stringValue === account.uid && fields.role.stringValue === account.role &&
+        fields.email.stringValue === account.email && fields.name.stringValue === account.name;
+      if (login.ok) tokens.set(account.uid, login.body.idToken);
+      report(good, `sign-in ${account.email} -> uid ${account.uid}, profile ${account.role}${good ? '' : ` (${login.status} ${JSON.stringify(login.body.error ?? profile?.body)})`}`);
     }
   }
-  const merchantToken = tokens.get('test-merchant-1');
-  if (merchantToken && only !== 'accounts') {
-    // A merchant sees all of their own restaurants, validated or not (ARCHITECTURE.md, security rule details).
-    const query = { structuredQuery: { from: [{ collectionId: 'restaurants' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: str('test-merchant-1') } } } };
-    const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${merchantToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'merchant query');
-    const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
-    const expected = merchants.restaurants.filter(({ restaurant: r }) => r.ownerUid === 'test-merchant-1').length;
-    const good = res.ok && found === expected && found > 0;
-    console.log(`${good ? 'OK  ' : 'FAIL'} merchant1 sees their own restaurants, validated or not: ${found} found, ${expected} expected`);
-    if (!good) failed++;
+  if (only === 'accounts') return finish(failed);
+
+  const { latitude, longitude } = merchants.reference;
+  const driverToken = tokens.get('test-driver-1');
+  if (driverToken) {
+    // The app's own search: the GeoFire ranges of a 500 m circle, then the nearest partner 200 to 500 m away.
+    const found = await driverSearch(docBase, driverToken, latitude, longitude, MAX_SEARCH_RADIUS_METERS);
+    const expected = expectedSearch(merchants, latitude, longitude, MAX_SEARCH_RADIUS_METERS);
+    const sameSet = JSON.stringify(found.map((r) => r.id).sort()) === JSON.stringify(expected.map((r) => r.id).sort());
+    report(sameSet && found.length > 0, `driver search as driver1, 500 m around ${latitude}, ${longitude}: ${found.length} found, ${expected.length} expected`);
+    const partner = selectNearestPartner(found, latitude, longitude);
+    const wanted = selectNearestPartner(merchants.restaurants.map((e) => e.restaurant), latitude, longitude);
+    report(partner && partner.id === wanted?.id, `nearest partner 200 to 500 m: ${partner?.id ?? 'none'} at ${partner?.distanceMeters ?? '-'} m, expected ${wanted?.id ?? 'none'}`);
+    // A wider circle returns every visible merchant: none is pending or has its offer off.
+    const wide = await driverSearch(docBase, driverToken, latitude, longitude, 5000);
+    const visible = merchants.restaurants.filter(({ restaurant: r }) => r.validated && r.offerActive).length;
+    report(wide.length === visible && wide.every((r) => r.validated && r.offerActive), `driver search, 5 km: ${wide.length} found, ${visible} visible merchants`);
+    // A driver cannot read a pending restaurant: the rules, not the seed, enforce that.
+    const pending = merchants.restaurants.find(({ restaurant: r }) => !r.validated)?.restaurant;
+    const denied = await call(`${docBase}/restaurants/${pending.id}`, { headers: { Authorization: `Bearer ${driverToken}` } }, 'read pending');
+    report(denied.status === 403, `driver cannot read pending ${pending.id} (HTTP ${denied.status})`);
   }
+  for (const uid of ['test-merchant-1', 'test-merchant-2']) {
+    const token = tokens.get(uid);
+    if (!token) continue;
+    // A merchant sees all of their own restaurants, validated or not (ARCHITECTURE.md, security rule details).
+    const query = { structuredQuery: { from: [{ collectionId: 'restaurants' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: str(uid) } } } };
+    const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'merchant query');
+    const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
+    const expected = merchants.restaurants.filter(({ restaurant: r }) => r.ownerUid === uid).length;
+    report(res.ok && found === expected && found > 0, `${uid} sees their own restaurants, validated or not: ${found} found, ${expected} expected`);
+  }
+  const adminToken = tokens.get('test-admin-1');
+  if (adminToken) {
+    // The admin reads every restaurant, pending ones included, to validate them.
+    const query = { structuredQuery: { from: [{ collectionId: 'restaurants' }] } };
+    const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'admin query');
+    const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
+    report(res.ok && found === merchants.restaurants.length, `admin sees every restaurant: ${found} found, ${merchants.restaurants.length} expected`);
+  }
+  return finish(failed);
+}
+
+function finish(failed) {
   if (failed) {
     console.error(`${failed} check(s) failed.`);
     process.exit(1);

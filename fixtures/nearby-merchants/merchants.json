@@ -12,7 +12,7 @@
     "longitude": -122.084,
     "preset": "mountain-view",
     "city": "Mountain View, CA",
-    "source": "Android emulator Medium_Phone_API_37.0, user-settings.ini (loc\\latitude, loc\\longitude)"
+    "source": "Android emulator Medium_Phone_API_37.0: AVD.conf [perAvd] loc\\latitude, loc\\longitude, confirmed with adb shell dumpsys location on the running emulator (2026-11-18)"
   },
   "owners": [
     {

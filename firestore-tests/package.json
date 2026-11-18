@@ -4,7 +4,8 @@
   "description": "Security rule tests for Driver Break, run against the Firestore emulator.",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-driver-break \"jest --runInBand\"",
-    "test:jest": "jest --runInBand"
+    "test:jest": "jest --runInBand",
+    "test:fixtures": "firebase emulators:exec --only auth,firestore --project demo-driver-break \"node --test ../fixtures/test/fixtures.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

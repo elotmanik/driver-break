@@ -1,0 +1,4298 @@
+{
+  "_warning": "TEST ONLY – NEVER USE IN PRODUCTION. Fictional data for the local Firebase emulators.",
+  "_notes": [
+    "Each entry has `restaurant`, which is exactly a document of the `restaurants` collection (see ARCHITECTURE.md), and `extras`, which is NOT part of the schema.",
+    "The security rules reject unknown fields on `restaurants`, so `extras` is never written to Firestore. It only lives in these files.",
+    "createdAt is an ISO 8601 UTC string here and becomes a Firestore timestamp when seeded.",
+    "A close time earlier than the open time in `extras.hours` means the next day. An empty list means closed.",
+    "`owners` are merchant profiles for the restaurants owned by no test account. They get a `users` profile and no sign-in."
+  ],
+  "reference": {
+    "latitude": 37.422,
+    "longitude": -122.084,
+    "preset": "mountain-view",
+    "city": "Mountain View, CA",
+    "source": "Android emulator Medium_Phone_API_37.0: AVD.conf [perAvd] loc\\latitude, loc\\longitude, confirmed with adb shell dumpsys location on the running emulator (2026-11-18)"
+  },
+  "owners": [
+    {
+      "uid": "fixture-owner-06",
+      "role": "merchant",
+      "name": "Propriétaire 06 (test)",
+      "email": "owner-06@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-07",
+      "role": "merchant",
+      "name": "Propriétaire 07 (test)",
+      "email": "owner-07@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-08",
+      "role": "merchant",
+      "name": "Propriétaire 08 (test)",
+      "email": "owner-08@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-10",
+      "role": "merchant",
+      "name": "Propriétaire 10 (test)",
+      "email": "owner-10@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-12",
+      "role": "merchant",
+      "name": "Propriétaire 12 (test)",
+      "email": "owner-12@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-13",
+      "role": "merchant",
+      "name": "Propriétaire 13 (test)",
+      "email": "owner-13@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-14",
+      "role": "merchant",
+      "name": "Propriétaire 14 (test)",
+      "email": "owner-14@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-15",
+      "role": "merchant",
+      "name": "Propriétaire 15 (test)",
+      "email": "owner-15@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-17",
+      "role": "merchant",
+      "name": "Propriétaire 17 (test)",
+      "email": "owner-17@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-18",
+      "role": "merchant",
+      "name": "Propriétaire 18 (test)",
+      "email": "owner-18@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-19",
+      "role": "merchant",
+      "name": "Propriétaire 19 (test)",
+      "email": "owner-19@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-20",
+      "role": "merchant",
+      "name": "Propriétaire 20 (test)",
+      "email": "owner-20@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-21",
+      "role": "merchant",
+      "name": "Propriétaire 21 (test)",
+      "email": "owner-21@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-22",
+      "role": "merchant",
+      "name": "Propriétaire 22 (test)",
+      "email": "owner-22@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-24",
+      "role": "merchant",
+      "name": "Propriétaire 24 (test)",
+      "email": "owner-24@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-25",
+      "role": "merchant",
+      "name": "Propriétaire 25 (test)",
+      "email": "owner-25@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-26",
+      "role": "merchant",
+      "name": "Propriétaire 26 (test)",
+      "email": "owner-26@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-27",
+      "role": "merchant",
+      "name": "Propriétaire 27 (test)",
+      "email": "owner-27@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-28",
+      "role": "merchant",
+      "name": "Propriétaire 28 (test)",
+      "email": "owner-28@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-29",
+      "role": "merchant",
+      "name": "Propriétaire 29 (test)",
+      "email": "owner-29@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-31",
+      "role": "merchant",
+      "name": "Propriétaire 31 (test)",
+      "email": "owner-31@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-33",
+      "role": "merchant",
+      "name": "Propriétaire 33 (test)",
+      "email": "owner-33@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-34",
+      "role": "merchant",
+      "name": "Propriétaire 34 (test)",
+      "email": "owner-34@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-35",
+      "role": "merchant",
+      "name": "Propriétaire 35 (test)",
+      "email": "owner-35@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-36",
+      "role": "merchant",
+      "name": "Propriétaire 36 (test)",
+      "email": "owner-36@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-37",
+      "role": "merchant",
+      "name": "Propriétaire 37 (test)",
+      "email": "owner-37@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-38",
+      "role": "merchant",
+      "name": "Propriétaire 38 (test)",
+      "email": "owner-38@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-39",
+      "role": "merchant",
+      "name": "Propriétaire 39 (test)",
+      "email": "owner-39@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-40",
+      "role": "merchant",
+      "name": "Propriétaire 40 (test)",
+      "email": "owner-40@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-41",
+      "role": "merchant",
+      "name": "Propriétaire 41 (test)",
+      "email": "owner-41@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-42",
+      "role": "merchant",
+      "name": "Propriétaire 42 (test)",
+      "email": "owner-42@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-43",
+      "role": "merchant",
+      "name": "Propriétaire 43 (test)",
+      "email": "owner-43@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-44",
+      "role": "merchant",
+      "name": "Propriétaire 44 (test)",
+      "email": "owner-44@driverbreak.test"
+    },
+    {
+      "uid": "fixture-owner-45",
+      "role": "merchant",
+      "name": "Propriétaire 45 (test)",
+      "email": "owner-45@driverbreak.test"
+    }
+  ],
+  "restaurants": [
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-01",
+        "ownerUid": "test-merchant-1",
+        "name": "Pétrin Matinal",
+        "address": "423 Hope St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.422457,
+            "longitude": -122.082897
+          },
+          "geohash": "9q9hvutcw7"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Une viennoiserie offerte pour une formule",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T09:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 110,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "07:00",
+              "close": "13:00"
+            }
+          ]
+        },
+        "rating": 4.8,
+        "reviews": [
+          {
+            "author": "Antoine",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-07-06"
+          },
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-07-31"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-01.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-02",
+        "ownerUid": "test-merchant-1",
+        "name": "Boulangerie Les Deux Meules",
+        "address": "264 Moffett Blvd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.421219,
+            "longitude": -122.085586
+          },
+          "geohash": "9q9hvu7frs"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Un café offert pour un sandwich",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-01T10:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 165,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "06:30",
+              "close": "14:00"
+            }
+          ]
+        },
+        "rating": 3.5,
+        "reviews": [
+          {
+            "author": "Mehdi",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-09-14"
+          },
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-19"
+          },
+          {
+            "author": "Hugo",
+            "stars": 3,
+            "comment": "Prix un peu élevés pour ce que c’est.",
+            "date": "2026-08-09"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-02.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-03",
+        "ownerUid": "test-merchant-2",
+        "name": "Le Jardin d'Ysée",
+        "address": "234 Moffett Blvd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.419848,
+            "longitude": -122.084172
+          },
+          "geohash": "9q9hvuj42t"
+        },
+        "parkingInfo": "stationnement souvent disponible",
+        "offerText": "Boisson offerte avec un plat",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T11:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 240,
+        "hours": {
+          "mon": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "03:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3.6,
+        "reviews": [
+          {
+            "author": "Nadia",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-07-21"
+          },
+          {
+            "author": "Mehdi",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-07-27"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-03.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-04",
+        "ownerUid": "test-merchant-2",
+        "name": "Casa Coriandre",
+        "address": "64 Alma St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.420633,
+            "longitude": -122.080816
+          },
+          "geohash": "9q9hvupqyz"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Dessert offert sur présentation du QR code",
+        "offerActive": false,
+        "validated": true,
+        "createdAt": "2026-11-01T12:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 320,
+        "hours": {
+          "mon": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "03:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.8,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-10-29"
+          },
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-09-07"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-09-01"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-04.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-05",
+        "ownerUid": "test-merchant-1",
+        "name": "Tacos Soleil Levant",
+        "address": "433 El Camino Real, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.419314,
+            "longitude": -122.08692
+          },
+          "geohash": "9q9hvggp29"
+        },
+        "parkingInfo": "stationnement souvent disponible",
+        "offerText": "Menu chauffeur à prix réduit",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T13:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 395,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "00:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "23:00"
+            }
+          ]
+        },
+        "rating": 3.6,
+        "reviews": [
+          {
+            "author": "Marine",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-09-23"
+          },
+          {
+            "author": "Paul",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-11"
+          },
+          {
+            "author": "Bastien",
+            "stars": 3,
+            "comment": "Moyen, l’attente était longue.",
+            "date": "2026-07-19"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-05.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-06",
+        "ownerUid": "fixture-owner-06",
+        "name": "Pizzeria Pomodorino",
+        "address": "203 Evelyn Ave, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.422252,
+            "longitude": -122.078693
+          },
+          "geohash": "9q9hyh902m"
+        },
+        "parkingInfo": "parking public à 100 m",
+        "offerText": "Une part offerte pour une pizza entière",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T14:00:00.000Z"
+      },
+      "extras": {
+        "category": "pizzeria",
+        "categoryLabel": "Pizzeria",
+        "distanceFromReferenceMeters": 469,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:30",
+              "close": "00:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ]
+        },
+        "rating": 4.4,
+        "reviews": [
+          {
+            "author": "Camille",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-09-10"
+          },
+          {
+            "author": "Nadia",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-08-22"
+          },
+          {
+            "author": "Paul",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-10-05"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-06.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-07",
+        "ownerUid": "fixture-owner-07",
+        "name": "La Margherita Cachée",
+        "address": "450 Latham St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.427402,
+            "longitude": -122.085561
+          },
+          "geohash": "9q9hvvkn2j"
+        },
+        "parkingInfo": "stationnement limité, prévoir quelques minutes",
+        "offerText": "Une part offerte pour une pizza entière",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T15:00:00.000Z"
+      },
+      "extras": {
+        "category": "pizzeria",
+        "categoryLabel": "Pizzeria",
+        "distanceFromReferenceMeters": 616,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "23:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "18:00",
+              "close": "22:30"
+            }
+          ]
+        },
+        "rating": 4.5,
+        "reviews": [
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-10-10"
+          },
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-22"
+          },
+          {
+            "author": "Paul",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-07-05"
+          },
+          {
+            "author": "Inès",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-10-08"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-07.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-08",
+        "ownerUid": "fixture-owner-08",
+        "name": "Épicerie Les Quatre Vents",
+        "address": "5 Miramonte Ave, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.418909,
+            "longitude": -122.077104
+          },
+          "geohash": "9q9hy5fhvq"
+        },
+        "parkingInfo": "stationnement limité, prévoir quelques minutes",
+        "offerText": "Un fruit de saison offert",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-01T16:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 699,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 5,
+        "reviews": [
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-10-01"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Produits frais et généreux, rien à redire.",
+            "date": "2026-10-23"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-08.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-09",
+        "ownerUid": "test-merchant-2",
+        "name": "Le Grain Doré",
+        "address": "42 California St, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.42699,
+            "longitude": -122.077806
+          },
+          "geohash": "9q9hyj3shb"
+        },
+        "parkingInfo": "parking public à 100 m",
+        "offerText": "Un deuxième café offert",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T17:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 779,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:30",
+              "close": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "08:00",
+              "close": "20:00"
+            }
+          ]
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-10-05"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-08-16"
+          },
+          {
+            "author": "Inès",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-10-01"
+          },
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Produits frais et généreux, rien à redire.",
+            "date": "2026-10-01"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-09.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-10",
+        "ownerUid": "fixture-owner-10",
+        "name": "Maison Pivoine",
+        "address": "146 El Camino Real, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.418519,
+            "longitude": -122.075697
+          },
+          "geohash": "9q9hy5g4wj"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "10 % sur le menu chauffeur",
+        "offerActive": false,
+        "validated": true,
+        "createdAt": "2026-11-01T18:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 829,
+        "hours": {
+          "mon": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "12:00",
+              "close": "23:59"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "22:00"
+            }
+          ]
+        },
+        "rating": 4.7,
+        "reviews": [
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-23"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-08-30"
+          },
+          {
+            "author": "Thomas",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-08-26"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-10.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-11",
+        "ownerUid": "test-merchant-1",
+        "name": "La Mie Dorée d'Anaïs",
+        "address": "350 Moffett Blvd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.429501,
+            "longitude": -122.087316
+          },
+          "geohash": "9q9hvvfdxk"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Une viennoiserie offerte pour une formule",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T19:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 884,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3.5,
+        "reviews": [
+          {
+            "author": "Inès",
+            "stars": 3,
+            "comment": "Accueil sympathique mais cuisine inégale.",
+            "date": "2026-09-05"
+          },
+          {
+            "author": "Camille",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-10-18"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-03"
+          },
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-09-10"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-11.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-12",
+        "ownerUid": "fixture-owner-12",
+        "name": "Le Petit Mistral",
+        "address": "42 Latham St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.42879,
+            "longitude": -122.090621
+          },
+          "geohash": "9q9hvv8qd2"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T20:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 955,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Sofia",
+            "stars": 5,
+            "comment": "Produits frais et généreux, rien à redire.",
+            "date": "2026-09-16"
+          },
+          {
+            "author": "Sarah",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-07-30"
+          },
+          {
+            "author": "Bastien",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-08-26"
+          },
+          {
+            "author": "Marine",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-10-19"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-12.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-13",
+        "ownerUid": "fixture-owner-13",
+        "name": "La Table d'Odile",
+        "address": "33 Villa St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.429388,
+            "longitude": -122.091347
+          },
+          "geohash": "9q9hvtzccr"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-01T21:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 1047,
+        "hours": {
+          "mon": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "12:00",
+              "close": "23:59"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "22:00"
+            }
+          ]
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Nadia",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-07-27"
+          },
+          {
+            "author": "Antoine",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-09-18"
+          },
+          {
+            "author": "Camille",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-07-11"
+          },
+          {
+            "author": "Inès",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-08-23"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-13.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-14",
+        "ownerUid": "fixture-owner-14",
+        "name": "Le Panier d'Hortense",
+        "address": "92 Moffett Blvd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.425813,
+            "longitude": -122.07213
+          },
+          "geohash": "9q9hyjjv1j"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Un fruit de saison offert",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T22:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 1131,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "09:00",
+              "close": "19:30"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Nadia",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-10-03"
+          },
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-10-16"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-09-20"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-14.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-15",
+        "ownerUid": "fixture-owner-15",
+        "name": "Le Fournil de Rose",
+        "address": "338 Alma St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.431685,
+            "longitude": -122.089617
+          },
+          "geohash": "9q9hvy1p3e"
+        },
+        "parkingInfo": "parking public à 100 m",
+        "offerText": "Un café offert pour un sandwich",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-01T23:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 1186,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "06:30",
+              "close": "14:00"
+            }
+          ]
+        },
+        "rating": 4.3,
+        "reviews": [
+          {
+            "author": "Sarah",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-08-24"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-07-04"
+          },
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-09-29"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-15.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-16",
+        "ownerUid": "test-merchant-2",
+        "name": "Café Zéphyr",
+        "address": "393 Whisman Rd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.430386,
+            "longitude": -122.074161
+          },
+          "geohash": "9q9hyjurcc"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Café à 1 € pour les chauffeurs",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T00:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 1275,
+        "hours": {
+          "mon": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "17:00"
+            }
+          ]
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-08-16"
+          },
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-08-17"
+          },
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-07-31"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-16.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-17",
+        "ownerUid": "fixture-owner-17",
+        "name": "Cave & Épicerie Saint-Clair",
+        "address": "63 Alma St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.421064,
+            "longitude": -122.099293
+          },
+          "geohash": "9q9hvs612r"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Une bouteille d’eau offerte",
+        "offerActive": false,
+        "validated": true,
+        "createdAt": "2026-11-02T01:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 1355,
+        "hours": {
+          "mon": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "13:00"
+            }
+          ]
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Mehdi",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-09-07"
+          },
+          {
+            "author": "Hugo",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-08-02"
+          },
+          {
+            "author": "Nadia",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-08-04"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-17.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-18",
+        "ownerUid": "fixture-owner-18",
+        "name": "Espresso Marmotte",
+        "address": "271 Castro St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.425341,
+            "longitude": -122.100016
+          },
+          "geohash": "9q9hvt16rm"
+        },
+        "parkingInfo": "stationnement limité, prévoir quelques minutes",
+        "offerText": "Un deuxième café offert",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T02:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 1462,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:30",
+              "close": "18:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3,
+        "reviews": [
+          {
+            "author": "Camille",
+            "stars": 3,
+            "comment": "Moyen, l’attente était longue.",
+            "date": "2026-10-06"
+          },
+          {
+            "author": "Antoine",
+            "stars": 3,
+            "comment": "Ça manque un peu de saveur, dommage.",
+            "date": "2026-09-17"
+          },
+          {
+            "author": "Bastien",
+            "stars": 3,
+            "comment": "Accueil sympathique mais cuisine inégale.",
+            "date": "2026-09-21"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-18.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-19",
+        "ownerUid": "fixture-owner-19",
+        "name": "Supérette Mille Pommes",
+        "address": "275 San Antonio Rd, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.435393,
+            "longitude": -122.079331
+          },
+          "geohash": "9q9hynbscr"
+        },
+        "parkingInfo": "arrêt minute devant la porte",
+        "offerText": "Un fruit de saison offert",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T03:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 1545,
+        "hours": {
+          "mon": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "13:00"
+            }
+          ]
+        },
+        "rating": 4.3,
+        "reviews": [
+          {
+            "author": "Mehdi",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-17"
+          },
+          {
+            "author": "Nadia",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-07-07"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-19.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-20",
+        "ownerUid": "fixture-owner-20",
+        "name": "Boulangerie Pain d'Épi",
+        "address": "312 Dana St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.436691,
+            "longitude": -122.088681
+          },
+          "geohash": "9q9hvz1sx9"
+        },
+        "parkingInfo": "stationnement souvent disponible",
+        "offerText": "10 % sur les sandwichs",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-02T04:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 1685,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "06:30",
+              "close": "19:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "07:00",
+              "close": "13:00"
+            }
+          ]
+        },
+        "rating": 4.5,
+        "reviews": [
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-08-24"
+          },
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-09-27"
+          },
+          {
+            "author": "Sarah",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-10-27"
+          },
+          {
+            "author": "Paul",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-08-12"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-20.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-21",
+        "ownerUid": "fixture-owner-21",
+        "name": "Bowl Minute",
+        "address": "308 El Camino Real, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.417713,
+            "longitude": -122.102668
+          },
+          "geohash": "9q9hv7xtcx"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Boisson offerte avec un menu",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T05:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 1716,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "00:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "23:00"
+            }
+          ]
+        },
+        "rating": 3.3,
+        "reviews": [
+          {
+            "author": "Lucas",
+            "stars": 3,
+            "comment": "Accueil sympathique mais cuisine inégale.",
+            "date": "2026-10-08"
+          },
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-07-08"
+          },
+          {
+            "author": "Paul",
+            "stars": 3,
+            "comment": "Ça manque un peu de saveur, dommage.",
+            "date": "2026-08-06"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-21.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-22",
+        "ownerUid": "fixture-owner-22",
+        "name": "Il Forno di Luca",
+        "address": "360 San Antonio Rd, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.405703,
+            "longitude": -122.089706
+          },
+          "geohash": "9q9hvc8bp8"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "10 % sur les pizzas à emporter",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T06:00:00.000Z"
+      },
+      "extras": {
+        "category": "pizzeria",
+        "categoryLabel": "Pizzeria",
+        "distanceFromReferenceMeters": 1881,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:30",
+              "close": "14:00"
+            },
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "23:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "18:00",
+              "close": "22:30"
+            }
+          ]
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Lucas",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-07-13"
+          },
+          {
+            "author": "Nadia",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-09-16"
+          },
+          {
+            "author": "Inès",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-07-03"
+          },
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-07-24"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-22.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-23",
+        "ownerUid": "test-merchant-1",
+        "name": "Au Croissant Pressé",
+        "address": "328 Alma St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.415471,
+            "longitude": -122.104553
+          },
+          "geohash": "9q9hv7q0vt"
+        },
+        "parkingInfo": "stationnement souvent disponible",
+        "offerText": "10 % sur les sandwichs",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T07:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 1955,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "06:00",
+              "close": "20:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "06:30",
+              "close": "14:00"
+            }
+          ]
+        },
+        "rating": 4.8,
+        "reviews": [
+          {
+            "author": "Paul",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-09-06"
+          },
+          {
+            "author": "Élise",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-10-20"
+          },
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-09-25"
+          },
+          {
+            "author": "Antoine",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-10-05"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-23.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-24",
+        "ownerUid": "fixture-owner-24",
+        "name": "Café du Coin Tranquille",
+        "address": "376 Bryant St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.415619,
+            "longitude": -122.061791
+          },
+          "geohash": "9q9hy7m3f0"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Viennoiserie offerte pour une boisson chaude",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T08:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 2086,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:30",
+              "close": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "08:00",
+              "close": "20:00"
+            }
+          ]
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Élise",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-11-01"
+          },
+          {
+            "author": "Bastien",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-09-02"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-24.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-25",
+        "ownerUid": "fixture-owner-25",
+        "name": "Chez Marcelline",
+        "address": "75 Shoreline Blvd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.439588,
+            "longitude": -122.094971
+          },
+          "geohash": "9q9hvxtjkv"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-02T09:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 2182,
+        "hours": {
+          "mon": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "03:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-07-24"
+          },
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-09-29"
+          },
+          {
+            "author": "Lucas",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-07-16"
+          },
+          {
+            "author": "Camille",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-09-04"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-25.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-26",
+        "ownerUid": "fixture-owner-26",
+        "name": "Le Comptoir des Cigales",
+        "address": "193 Miramonte Ave, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.440693,
+            "longitude": -122.073968
+          },
+          "geohash": "9q9hypu7y7"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T10:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 2259,
+        "hours": {
+          "mon": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "03:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Marine",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-08-04"
+          },
+          {
+            "author": "Julien",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-07-10"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-26.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-27",
+        "ownerUid": "fixture-owner-27",
+        "name": "Épicerie Fine Bergamote",
+        "address": "271 Castro St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.423133,
+            "longitude": -122.111053
+          },
+          "geohash": "9q9hvk9mw1"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Une bouteille d’eau offerte",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T11:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 2392,
+        "hours": {
+          "mon": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:30",
+              "close": "22:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "08:00",
+              "close": "22:00"
+            }
+          ]
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Inès",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-09-04"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-10-26"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-19"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-27.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-28",
+        "ownerUid": "fixture-owner-28",
+        "name": "Wrap Express Tamaris",
+        "address": "105 Evelyn Ave, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.400722,
+            "longitude": -122.076118
+          },
+          "geohash": "9q9hy0dfur"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Boisson offerte avec un menu",
+        "offerActive": false,
+        "validated": true,
+        "createdAt": "2026-11-02T12:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 2466,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-07-08"
+          },
+          {
+            "author": "Hugo",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-07-30"
+          },
+          {
+            "author": "Inès",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-10-24"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-28.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-29",
+        "ownerUid": "fixture-owner-29",
+        "name": "Pizza Napolina Express",
+        "address": "360 Bryant St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.399275,
+            "longitude": -122.09304
+          },
+          "geohash": "9q9hv8qd9f"
+        },
+        "parkingInfo": "stationnement souvent disponible",
+        "offerText": "Une part offerte pour une pizza entière",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T13:00:00.000Z"
+      },
+      "extras": {
+        "category": "pizzeria",
+        "categoryLabel": "Pizzeria",
+        "distanceFromReferenceMeters": 2650,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:30",
+              "close": "23:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:30",
+              "close": "00:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "18:00",
+              "close": "23:00"
+            }
+          ]
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Paul",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-10-20"
+          },
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-08-21"
+          },
+          {
+            "author": "Camille",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-07-20"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-29.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-30",
+        "ownerUid": "test-merchant-2",
+        "name": "Salon de Thé Jasmin",
+        "address": "234 Miramonte Ave, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.404613,
+            "longitude": -122.105326
+          },
+          "geohash": "9q9hv3m9et"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Un thé offert avec une pâtisserie",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T14:00:00.000Z"
+      },
+      "extras": {
+        "category": "tea_room",
+        "categoryLabel": "Salon de thé",
+        "distanceFromReferenceMeters": 2699,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "10:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "11:00",
+              "close": "18:00"
+            }
+          ]
+        },
+        "rating": 4.6,
+        "reviews": [
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-08-26"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-07-20"
+          },
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-09-27"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-30.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-31",
+        "ownerUid": "fixture-owner-31",
+        "name": "Torréfaction Lucioles",
+        "address": "144 Evelyn Ave, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.39678,
+            "longitude": -122.077262
+          },
+          "geohash": "9q9hwpfh19"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Café à 1 € pour les chauffeurs",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-02T15:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 2867,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:30",
+              "close": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "08:00",
+              "close": "20:00"
+            }
+          ]
+        },
+        "rating": 4,
+        "reviews": [
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-10-22"
+          },
+          {
+            "author": "Paul",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-10-26"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-10-29"
+          },
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-08-27"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-31.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-32",
+        "ownerUid": "test-merchant-1",
+        "name": "La Cantine des Mouettes",
+        "address": "249 Bryant St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.421434,
+            "longitude": -122.050809
+          },
+          "geohash": "9q9hysm7dh"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "10 % sur le menu chauffeur",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T16:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 2932,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3.6,
+        "reviews": [
+          {
+            "author": "Camille",
+            "stars": 3,
+            "comment": "Ça manque un peu de saveur, dommage.",
+            "date": "2026-08-30"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-08-07"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-32.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-33",
+        "ownerUid": "fixture-owner-33",
+        "name": "Kebab Étoile du Sud",
+        "address": "420 San Antonio Rd, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.420904,
+            "longitude": -122.049438
+          },
+          "geohash": "9q9hysq29f"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Menu chauffeur à prix réduit",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T17:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 3055,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-10-18"
+          },
+          {
+            "author": "Inès",
+            "stars": 5,
+            "comment": "Produits frais et généreux, rien à redire.",
+            "date": "2026-08-24"
+          },
+          {
+            "author": "Sofia",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-10-24"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-33.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-34",
+        "ownerUid": "fixture-owner-34",
+        "name": "Café Quatre Saisons",
+        "address": "137 Hope St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.39668,
+            "longitude": -122.100108
+          },
+          "geohash": "9q9htxc7mq"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Viennoiserie offerte pour une boisson chaude",
+        "offerActive": false,
+        "validated": true,
+        "createdAt": "2026-11-02T18:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 3155,
+        "hours": {
+          "mon": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "06:30",
+              "close": "22:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:30",
+              "close": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "08:00",
+              "close": "20:00"
+            }
+          ]
+        },
+        "rating": 3.9,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-07-06"
+          },
+          {
+            "author": "Camille",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-08-09"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 3,
+            "comment": "Prix un peu élevés pour ce que c’est.",
+            "date": "2026-10-04"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-34.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-35",
+        "ownerUid": "fixture-owner-35",
+        "name": "Thé & Gaufres Cannelle",
+        "address": "322 Rengstorff Ave, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.425822,
+            "longitude": -122.046472
+          },
+          "geohash": "9q9hyv0mpn"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Un petit gâteau offert",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T19:00:00.000Z"
+      },
+      "extras": {
+        "category": "tea_room",
+        "categoryLabel": "Salon de thé",
+        "distanceFromReferenceMeters": 3341,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "10:00",
+              "close": "18:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "10:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "11:00",
+              "close": "18:00"
+            }
+          ]
+        },
+        "rating": 3.8,
+        "reviews": [
+          {
+            "author": "Mehdi",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-28"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-07-05"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-08-29"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-35.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-36",
+        "ownerUid": "fixture-owner-36",
+        "name": "Maison Levain & Fils",
+        "address": "44 Church St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.402608,
+            "longitude": -122.115363
+          },
+          "geohash": "9q9hv0ymcz"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Un café offert pour un sandwich",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T20:00:00.000Z"
+      },
+      "extras": {
+        "category": "bakery",
+        "categoryLabel": "Boulangerie",
+        "distanceFromReferenceMeters": 3510,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3.3,
+        "reviews": [
+          {
+            "author": "Bastien",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-10-01"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 3,
+            "comment": "Accueil sympathique mais cuisine inégale.",
+            "date": "2026-08-14"
+          },
+          {
+            "author": "Sofia",
+            "stars": 3,
+            "comment": "Moyen, l’attente était longue.",
+            "date": "2026-08-10"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-36.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-37",
+        "ownerUid": "fixture-owner-37",
+        "name": "Poulet Croustillant Maya",
+        "address": "16 Hope St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.447277,
+            "longitude": -122.111713
+          },
+          "geohash": "9q9jj30fny"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Frites offertes sur présentation du QR code",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T21:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 3727,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "23:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "00:30"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "23:00"
+            }
+          ]
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Rapide, propre et délicieux.",
+            "date": "2026-07-11"
+          },
+          {
+            "author": "Marine",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-08-11"
+          },
+          {
+            "author": "Paul",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-07-09"
+          },
+          {
+            "author": "Sarah",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-10-02"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-37.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-38",
+        "ownerUid": "fixture-owner-38",
+        "name": "Le Moka Rieur",
+        "address": "3 Whisman Rd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.442877,
+            "longitude": -122.049054
+          },
+          "geohash": "9q9jn8q8df"
+        },
+        "parkingInfo": "stationnement difficile aux heures de pointe",
+        "offerText": "Viennoiserie offerte pour une boisson chaude",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-02T22:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 3861,
+        "hours": {
+          "mon": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "17:00"
+            }
+          ]
+        },
+        "rating": 3.3,
+        "reviews": [
+          {
+            "author": "Élise",
+            "stars": 3,
+            "comment": "Prix un peu élevés pour ce que c’est.",
+            "date": "2026-08-14"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 3,
+            "comment": "Accueil sympathique mais cuisine inégale.",
+            "date": "2026-08-15"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-38.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-39",
+        "ownerUid": "fixture-owner-39",
+        "name": "Primeur du Petit Marché",
+        "address": "198 Castro St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.437049,
+            "longitude": -122.043588
+          },
+          "geohash": "9q9hyz4wd7"
+        },
+        "parkingInfo": "stationnement limité, prévoir quelques minutes",
+        "offerText": "5 % sur les plats préparés",
+        "offerActive": true,
+        "validated": false,
+        "createdAt": "2026-11-02T23:00:00.000Z"
+      },
+      "extras": {
+        "category": "grocery",
+        "categoryLabel": "Épicerie",
+        "distanceFromReferenceMeters": 3941,
+        "hours": {
+          "mon": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "21:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "13:00"
+            }
+          ]
+        },
+        "rating": 3.9,
+        "reviews": [
+          {
+            "author": "Élise",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-09-19"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-08-23"
+          },
+          {
+            "author": "Hugo",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-09-09"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-39.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-40",
+        "ownerUid": "fixture-owner-40",
+        "name": "Burger Fabrique",
+        "address": "398 Rengstorff Ave, Mountain View, CA 94040",
+        "location": {
+          "geopoint": {
+            "latitude": 37.386166,
+            "longitude": -122.074473
+          },
+          "geohash": "9q9hwjun4w"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Boisson offerte avec un menu",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T00:00:00.000Z"
+      },
+      "extras": {
+        "category": "fast_food",
+        "categoryLabel": "Restauration rapide",
+        "distanceFromReferenceMeters": 4072,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:00",
+              "close": "15:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 5,
+        "reviews": [
+          {
+            "author": "Yasmine",
+            "stars": 5,
+            "comment": "Accueil chaleureux et service rapide, je recommande.",
+            "date": "2026-10-25"
+          },
+          {
+            "author": "Élise",
+            "stars": 5,
+            "comment": "Équipe souriante, tout est savoureux.",
+            "date": "2026-09-01"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-40.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-41",
+        "ownerUid": "fixture-owner-41",
+        "name": "L'Heure Bleue Café",
+        "address": "468 Whisman Rd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.388256,
+            "longitude": -122.05912
+          },
+          "geohash": "9q9hwqr62k"
+        },
+        "parkingInfo": "stationnement possible en face, quelques minutes",
+        "offerText": "Viennoiserie offerte pour une boisson chaude",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T01:00:00.000Z"
+      },
+      "extras": {
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "distanceFromReferenceMeters": 4348,
+        "hours": {
+          "mon": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:00",
+              "close": "19:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:00",
+              "close": "19:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "09:00",
+              "close": "17:00"
+            }
+          ]
+        },
+        "rating": 4.5,
+        "reviews": [
+          {
+            "author": "Hugo",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-10-25"
+          },
+          {
+            "author": "Camille",
+            "stars": 5,
+            "comment": "Très bon rapport qualité-prix, on y revient chaque semaine.",
+            "date": "2026-09-16"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-41.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-42",
+        "ownerUid": "fixture-owner-42",
+        "name": "L'Atelier du Basilic",
+        "address": "210 Whisman Rd, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.384564,
+            "longitude": -122.065309
+          },
+          "geohash": "9q9hwmdub5"
+        },
+        "parkingInfo": "stationnement limité, prévoir quelques minutes",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T02:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 4478,
+        "hours": {
+          "mon": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "tue": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "18:00",
+              "close": "02:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:00",
+              "close": "03:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.9,
+        "reviews": [
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-29"
+          },
+          {
+            "author": "Paul",
+            "stars": 5,
+            "comment": "Parfait pour une pause entre deux courses.",
+            "date": "2026-08-03"
+          },
+          {
+            "author": "Camille",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-09-16"
+          },
+          {
+            "author": "Thomas",
+            "stars": 4,
+            "comment": "Bonne cuisine, les portions pourraient être plus grandes.",
+            "date": "2026-10-24"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-42.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-43",
+        "ownerUid": "fixture-owner-43",
+        "name": "Auberge Belle-Étoile",
+        "address": "343 Ellis St, Mountain View, CA 94043",
+        "location": {
+          "geopoint": {
+            "latitude": 37.384769,
+            "longitude": -122.060707
+          },
+          "geohash": "9q9hwmwn56"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "10 % sur le menu chauffeur",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T03:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 4623,
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 4.8,
+        "reviews": [
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-09-27"
+          },
+          {
+            "author": "Sarah",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-29"
+          },
+          {
+            "author": "Sofia",
+            "stars": 5,
+            "comment": "Excellente découverte, l'offre du jour est un vrai plus.",
+            "date": "2026-07-19"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-43.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-44",
+        "ownerUid": "fixture-owner-44",
+        "name": "Chez Tonton Armand",
+        "address": "174 Dana St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.420722,
+            "longitude": -122.138032
+          },
+          "geohash": "9q9husjz98"
+        },
+        "parkingInfo": "parking public à 100 m",
+        "offerText": "Café offert pour tout menu du midi",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T04:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 4774,
+        "hours": {
+          "mon": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "18:30",
+              "close": "23:00"
+            }
+          ],
+          "sun": [
+            {
+              "open": "11:45",
+              "close": "14:30"
+            },
+            {
+              "open": "18:30",
+              "close": "22:30"
+            }
+          ]
+        },
+        "rating": 4.1,
+        "reviews": [
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Service un peu lent, mais le plat était très bon.",
+            "date": "2026-07-30"
+          },
+          {
+            "author": "Élise",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-07-14"
+          },
+          {
+            "author": "Lucas",
+            "stars": 5,
+            "comment": "Produits frais et généreux, rien à redire.",
+            "date": "2026-08-22"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-44.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-restaurant-45",
+        "ownerUid": "fixture-owner-45",
+        "name": "Le Tournesol Bleu",
+        "address": "337 Castro St, Mountain View, CA 94041",
+        "location": {
+          "geopoint": {
+            "latitude": 37.465389,
+            "longitude": -122.089774
+          },
+          "geohash": "9q9jju2gwn"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Dessert offert sur présentation du QR code",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-03T05:00:00.000Z"
+      },
+      "extras": {
+        "category": "restaurant",
+        "categoryLabel": "Restaurant",
+        "distanceFromReferenceMeters": 4851,
+        "hours": {
+          "mon": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "tue": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "wed": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "thu": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "fri": [
+            {
+              "open": "12:00",
+              "close": "23:30"
+            }
+          ],
+          "sat": [
+            {
+              "open": "12:00",
+              "close": "23:59"
+            }
+          ],
+          "sun": [
+            {
+              "open": "12:00",
+              "close": "22:00"
+            }
+          ]
+        },
+        "rating": 4.4,
+        "reviews": [
+          {
+            "author": "Julien",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-07-26"
+          },
+          {
+            "author": "Lucas",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-10-11"
+          },
+          {
+            "author": "Antoine",
+            "stars": 4,
+            "comment": "Sympa, mais le stationnement est compliqué à l’heure de pointe.",
+            "date": "2026-09-21"
+          }
+        ],
+        "avatar": "avatars/fixture-restaurant-45.svg"
+      }
+    }
+  ]
+}

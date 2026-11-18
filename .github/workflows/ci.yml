@@ -59,6 +59,12 @@ jobs:
         working-directory: firestore-tests
       - run: npm test
         working-directory: firestore-tests
+      # The sample data of fixtures/ (#65, #66): generator check, seed refusals,
+      # then the seed against the Auth and Firestore emulators, a sign-in for each
+      # test account and the driver search replayed under the rules.
+      - name: Test the emulator fixtures and their seed
+        run: npm run test:fixtures
+        working-directory: firestore-tests
       - name: Clean up the self-hosted runner
         # Only what the job started, even after a timeout or a cancellation.
         if: always() && runner.environment == 'self-hosted'

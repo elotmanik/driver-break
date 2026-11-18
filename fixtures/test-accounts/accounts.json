@@ -1,0 +1,120 @@
+{
+  "_warning": "TEST ONLY – NEVER USE IN PRODUCTION. Fictional data for the local Firebase emulators.",
+  "_notes": [
+    "The shared password is in fixtures/README.md and in seed-emulators.mjs. It can be replaced with TEST_ACCOUNTS_PASSWORD.",
+    "A profile holds only the real `users` fields: uid, role, name, email, createdAt. avatar* fields are for the files only, never written to Firestore.",
+    "The admin role is only ever created by the emulator seed, never from the app."
+  ],
+  "accounts": [
+    {
+      "uid": "test-driver-1",
+      "role": "driver",
+      "name": "Alice Renard",
+      "email": "driver1@driverbreak.test",
+      "avatar": "avatars/driver1.svg",
+      "avatarText": "R",
+      "avatarLabel": "Renard",
+      "avatarColor": "#e67e22"
+    },
+    {
+      "uid": "test-driver-2",
+      "role": "driver",
+      "name": "Bruno Panda",
+      "email": "driver2@driverbreak.test",
+      "avatar": "avatars/driver2.svg",
+      "avatarText": "P",
+      "avatarLabel": "Panda",
+      "avatarColor": "#2c3e50"
+    },
+    {
+      "uid": "test-driver-3",
+      "role": "driver",
+      "name": "Chloé Hibou",
+      "email": "driver3@driverbreak.test",
+      "avatar": "avatars/driver3.svg",
+      "avatarText": "H",
+      "avatarLabel": "Hibou",
+      "avatarColor": "#8e6e53"
+    },
+    {
+      "uid": "test-driver-4",
+      "role": "driver",
+      "name": "David Koala",
+      "email": "driver4@driverbreak.test",
+      "avatar": "avatars/driver4.svg",
+      "avatarText": "K",
+      "avatarLabel": "Koala",
+      "avatarColor": "#7f8c8d"
+    },
+    {
+      "uid": "test-driver-5",
+      "role": "driver",
+      "name": "Emma Loutre",
+      "email": "driver5@driverbreak.test",
+      "avatar": "avatars/driver5.svg",
+      "avatarText": "L",
+      "avatarLabel": "Loutre",
+      "avatarColor": "#2980b9"
+    },
+    {
+      "uid": "test-driver-6",
+      "role": "driver",
+      "name": "Farid Zèbre",
+      "email": "driver6@driverbreak.test",
+      "avatar": "avatars/driver6.svg",
+      "avatarText": "Z",
+      "avatarLabel": "Zèbre",
+      "avatarColor": "#34495e"
+    },
+    {
+      "uid": "test-driver-7",
+      "role": "driver",
+      "name": "Gaëlle Toucan",
+      "email": "driver7@driverbreak.test",
+      "avatar": "avatars/driver7.svg",
+      "avatarText": "T",
+      "avatarLabel": "Toucan",
+      "avatarColor": "#16a085"
+    },
+    {
+      "uid": "test-driver-8",
+      "role": "driver",
+      "name": "Hugo Girafe",
+      "email": "driver8@driverbreak.test",
+      "avatar": "avatars/driver8.svg",
+      "avatarText": "G",
+      "avatarLabel": "Girafe",
+      "avatarColor": "#d4ac0d"
+    },
+    {
+      "uid": "test-merchant-1",
+      "role": "merchant",
+      "name": "Manon Boulanger",
+      "email": "merchant1@driverbreak.test",
+      "avatar": "avatars/merchant1.svg",
+      "avatarText": "M1",
+      "avatarLabel": "Commerçant",
+      "avatarColor": "#c0392b"
+    },
+    {
+      "uid": "test-merchant-2",
+      "role": "merchant",
+      "name": "Nicolas Marchand",
+      "email": "merchant2@driverbreak.test",
+      "avatar": "avatars/merchant2.svg",
+      "avatarText": "M2",
+      "avatarLabel": "Commerçant",
+      "avatarColor": "#27ae60"
+    },
+    {
+      "uid": "test-admin-1",
+      "role": "admin",
+      "name": "Admin Test",
+      "email": "admin@driverbreak.test",
+      "avatar": "avatars/admin.svg",
+      "avatarText": "A",
+      "avatarLabel": "Admin",
+      "avatarColor": "#111827"
+    }
+  ]
+}

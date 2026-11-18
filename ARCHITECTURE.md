@@ -8,7 +8,8 @@ Update this file in the same pull request whenever the structure changes.
 app/                  Android app (Kotlin, Jetpack Compose)
 functions/            Cloud Functions (TypeScript)
 web/                  Web dashboard for the admin and merchants (React, TypeScript)
-firestore-tests/      Security rule tests (Jest)
+firestore-tests/      Security rule tests (Jest), and the npm scripts that test fixtures/
+fixtures/             TEST ONLY sample data and seed for the local emulators (#65, #66)
 firestore.rules       Firestore security rules
 firestore.indexes.json
 firebase.json         Firebase and emulator configuration
@@ -18,6 +19,8 @@ gradle/               Gradle wrapper and version catalog (libs.versions.toml)
 .github/scripts/      CI helper scripts for the self-hosted Mac runner
 docs/                 Product documentation
 ```
+
+`fixtures/` is not part of the app. It holds fictional merchants around the Android emulator's position and test accounts, with a seed that only writes to the local emulators of a `demo-*` project. It follows the Firestore structure below without adding fields: the extra sample data (category, hours, rating, reviews, avatars) stays in its files. See [fixtures/README.md](fixtures/README.md).
 
 The default Firebase project is `demo-driver-break`. A `demo-` project only ever reaches the local emulators, so nothing in the repository points at a real project. The real project and its `app/google-services.json` are set up outside git.
 

@@ -1,0 +1,142 @@
+# Sample data for the local emulators
+
+> **TEST ONLY – NEVER USE IN PRODUCTION.**
+> Everything here is fictional. The accounts have a dummy shared password that is written in this repository. Never load this data into a real Firebase project and never reuse these emails or this password anywhere else. The seed script refuses to run against anything but the local emulators.
+
+This folder holds two sets of fixtures, one generator and one seed script. No dependency: Node.js 22 or newer.
+
+| Path | Content |
+| --- | --- |
+| `nearby-merchants/merchants.json` | 45 fictional merchants around the reference point |
+| `nearby-merchants/merchants.csv` | The same merchants, one row each |
+| `nearby-merchants/avatars/*.svg` | One generated avatar per merchant: initials on a color per category |
+| `test-accounts/accounts.json` | 8 drivers, 2 merchants and 1 admin |
+| `test-accounts/avatars/*.svg` | One generated avatar per account |
+| `generate.mjs` | Regenerates every file above, from a fixed seed |
+| `geo.mjs` | Geohash, distance, query bounds and partner choice, ported from the app's `core/geo/Geo.kt` and `driver/search/PartnerSelection.kt` |
+| `seed-emulators.mjs` | Loads the accounts and merchants into the Auth and Firestore emulators |
+| `test/fixtures.test.mjs` | Integration tests of the generator and the seed, run in CI |
+
+## Reference point
+
+The merchants are placed from about 100 m to 4.9 km around **37.422, -122.084** (altitude 5 m, Mountain View, California, the emulator's default "Googleplex" point). That is the position the Android emulator `Medium_Phone_API_37.0` reports.
+
+How it was established, on 2026-11-18:
+
+1. **Saved setting.** The AVD keeps its location in `~/.android/avd/Medium_Phone.avd/AVD.conf`, section `[perAvd]`: `loc\latitude=37.422`, `loc\longitude=-122.084`, `loc\altitude=5`. (`user-settings.ini`, named in issue #65, holds no location.)
+2. **Read on the running emulator.** Started as usual, with its window (here `emulator -avd Medium_Phone_API_37.0 -qt-hide-window -no-snapshot-save`), it reports `Location[gps 37.421998,-122.084000 ... alt=5.0]` in `adb shell dumpsys location`, a fresh fix every 10 seconds. The small difference is float rounding.
+
+One caveat: started **without a window** (`-no-window`), the same AVD reported another point, **39.237255, -123.150032**, kept in its `default_boot` snapshot. The extended controls' Location page, which sends the `AVD.conf` point at start, only runs with the window. If you run the emulator headless, send the point yourself (below).
+
+If you moved the emulator with the Location panel or `adb emu geo fix`, check where it is now (`adb shell dumpsys location | grep 'last location'`) and pass that point to the generator.
+
+The coordinates are exact offsets from the point, so the distances are right. The addresses are plausible street names of the area with random numbers. They were not geocoded, so a number may not exist on the street.
+
+Six merchants are within 500 m (the driver search looks 200 to 500 m away), several are beyond 3 km, so the sort by distance has something to sort.
+
+### Another center
+
+```sh
+node fixtures/generate.mjs --lat 45.7640 --lng 4.8357            # any point, Mountain View street names
+node fixtures/generate.mjs --preset paris                         # Place de la République, Paris street names
+node fixtures/generate.mjs --preset paris --lat 48.8566 --lng 2.3522
+```
+
+`--lat` and `--lng` move the center. `--preset` only chooses the street names and the address format (`mountain-view`, the default, or `paris`). Run the seed again afterwards.
+
+### Put the emulator on the same point
+
+```sh
+adb -s emulator-5554 emu geo fix -122.084 37.422     # longitude first, then latitude
+```
+
+Or open the emulator's **Extended controls** (`...`) > **Location**, enter the latitude and longitude, and press **Set location**. Replace the numbers with your own center if you changed it.
+
+## Merchant fields
+
+Each entry of `merchants.json` has two parts.
+
+- `restaurant` is exactly a document of the `restaurants` collection, as defined in [ARCHITECTURE.md](../ARCHITECTURE.md): `id`, `ownerUid`, `name`, `address`, `location` (`geopoint` and `geohash`, precision 10 like the app), `parkingInfo`, `offerText`, `offerActive`, `validated`, `createdAt`. This is what the seed writes.
+- `extras` is **not part of the schema**, and the rules reject unknown fields, so it is never written to Firestore. It holds the category, the distance from the center, the opening hours, the rating, 2 to 4 short reviews in French by fictional first names, and the avatar file.
+
+Opening hours are per weekday (`mon` to `sun`), as a list of `open` and `close` times. An empty list means closed. A `close` earlier than `open` means the next day (open past midnight). Some merchants are closed on Monday, some open late.
+
+Statuses are mixed on purpose: 38 validated, 7 waiting for validation (`validated` false, drivers cannot see them) and 5 with the offer off (`offerActive` false).
+
+Categories: restaurant 12, café 8, bakery 7, grocery 6, fast food 6, pizzeria 4, tea room 2.
+
+Two merchant accounts own some of them: `merchant1` six (one pending) and `merchant2` five (one with the offer off). The others belong to extra owner profiles (`fixture-owner-NN`, with a profile and no sign-in), so the admin page can show an owner.
+
+## Photos and avatars
+
+No photo of a real person and no external service. Every avatar is a small SVG generated locally by `generate.mjs`: a colored disc with initials (merchants, one color per category) or with the first letter and the name of an animal (drivers). The file name is in `extras.avatar` and in `accounts.json`. The `users` and `restaurants` schemas have no photo field, so avatars are not in Firestore.
+
+## Test accounts
+
+Shared password for every account: **`driverbreak-test`**. It is a dummy value for the emulators only. To use another one, set `TEST_ACCOUNTS_PASSWORD` (6 characters or more) when you run the seed.
+
+| Email | Role | Name | Avatar |
+| --- | --- | --- | --- |
+| `driver1@driverbreak.test` | driver | Alice Renard | R, fox |
+| `driver2@driverbreak.test` | driver | Bruno Panda | P, panda |
+| `driver3@driverbreak.test` | driver | Chloé Hibou | H, owl |
+| `driver4@driverbreak.test` | driver | David Koala | K, koala |
+| `driver5@driverbreak.test` | driver | Emma Loutre | L, otter |
+| `driver6@driverbreak.test` | driver | Farid Zèbre | Z, zebra |
+| `driver7@driverbreak.test` | driver | Gaëlle Toucan | T, toucan |
+| `driver8@driverbreak.test` | driver | Hugo Girafe | G, giraffe |
+| `merchant1@driverbreak.test` | merchant | Manon Boulanger | M1 |
+| `merchant2@driverbreak.test` | merchant | Nicolas Marchand | M2 |
+| `admin@driverbreak.test` | admin | Admin Test | A |
+
+Emails use the reserved `.test` domain, so they can never be real. Each profile has only the fields the app writes: `uid`, `role`, `name`, `email`, `createdAt`. A driver has no `qrToken`: `issueQrToken` creates it the first time the QR code screen opens (the Functions emulator must be running). The admin is a normal `users` document with `role` set to `admin`, which is what the rules read, so no custom claim is needed. It can only be created here, in the emulator. The app never creates an admin.
+
+## Load the data into the emulators
+
+Start the emulators, for example `firestore-tests/node_modules/.bin/firebase emulators:start --only auth,firestore,functions --project demo-driver-break` from the repository root (see [TESTING.md](../TESTING.md)), then:
+
+```sh
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+node fixtures/seed-emulators.mjs --verify
+```
+
+Or in one command, which starts the emulators, seeds, checks and stops them (the data is gone afterwards, so this is a check, not a session):
+
+```sh
+firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "node fixtures/seed-emulators.mjs --verify"
+```
+
+Safety checks, before anything is written. The seed stops with exit code 2 when:
+
+- `FIREBASE_AUTH_EMULATOR_HOST` or `FIRESTORE_EMULATOR_HOST` is not set, has no port, or does not point to `localhost`, `127.0.0.1` or `::1` (written with brackets, `[::1]:9099`);
+- the project (`--project`, `GCLOUD_PROJECT`, default `demo-driver-break`) does not start with `demo-`.
+
+It talks to the emulators' REST APIs with the emulators' admin token, so it needs no credential and cannot reach a real project.
+
+Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--verify`. Running it again gives the same result: accounts are deleted and created again (an account signed up by hand with the same email too), documents are replaced. Emulator data is lost when the emulators stop (unless you export it), so run it after each start.
+
+`--verify` signs in with every account through the Auth emulator REST API and reads each profile under the security rules (exactly the five fields). It then replays the driver search as `driver1`, the way the app runs it: one query per geohash range of a 500 m circle, each with `validated == true` and `offerActive == true`, then the nearest partner 200 to 500 m away (`fixture-restaurant-03`, 240 m). It also checks a 5 km search returns the 33 visible merchants, that a driver cannot read a pending restaurant, that each merchant sees all their own restaurants and that the admin sees all 45.
+
+## Tests
+
+`test/fixtures.test.mjs` runs in CI, in the *Firestore security rules* job, and locally with:
+
+```sh
+cd firestore-tests && npm ci && npm run test:fixtures
+```
+
+It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 45 restaurants, no duplicate; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password.
+
+## Regenerate and check
+
+```sh
+node fixtures/generate.mjs           # rewrites every file, always the same output for the same center
+node fixtures/generate.mjs --check   # fails if the files differ from the generator or are inconsistent
+```
+
+`--check` also checks the schema fields, the geohashes, the distances, the ratings and reviews, that the CSV matches the JSON, and that every avatar and owner exists. Pass the same `--lat`, `--lng` and `--preset` as when you generated.
+
+## Passwords and SECURITY.md
+
+[SECURITY.md](../SECURITY.md) forbids passwords in the code. The shared password here is a dummy for the local emulators, like the `password123` already used by `web/e2e/support/seed.ts`. It protects nothing: the emulators hold no real data and the seed cannot run elsewhere. The lead developer confirms this reading in the pull request. If you prefer no password in git, set `TEST_ACCOUNTS_PASSWORD` and drop the default from `seed-emulators.mjs`.

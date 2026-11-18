@@ -64,6 +64,10 @@ The Firebase emulators need Node.js 22 and Java 21.
 
 `npm test` starts the emulators, runs Jest and stops them. Instrumented tests skip themselves unless the app is built in emulator mode.
 
+## Sample data for the emulators
+
+`fixtures/` holds fictional merchants around the Android emulator's default position and test accounts (drivers, merchants and an admin) with an easy shared password, for signing in by hand on the local emulators. `fixtures/seed-emulators.mjs` loads them and refuses to run unless both emulator hosts are local and the project starts with `demo-`. **Test only, never use in production.** See [fixtures/README.md](fixtures/README.md). The automated tests do not use it: each test sets up its own data.
+
 ## Web dashboard end-to-end tests
 
 Specs in `web/e2e/` import `test` and `expect` from `web/e2e/support/fixtures.ts`, not from `@playwright/test`. That `test` clears the Auth and Firestore emulators before each test and fails a test when the page throws an uncaught error. `web/e2e/support/seed.ts` creates users, with an Auth account and a `users` profile, and restaurants with the Admin SDK, which bypasses the security rules. The tests share the emulators, so they run one at a time. Run `npm run e2e:playwright` instead of `npm run e2e` when the emulators are already running. In CI, a failed run uploads the `playwright-report` artifact, with the HTML report and traces.

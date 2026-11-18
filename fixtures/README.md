@@ -101,9 +101,15 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 node fixtures/seed-emulators.mjs --verify
 ```
 
+Or in one command, which starts the emulators, seeds, checks and stops them (the data is gone afterwards, so this is a check, not a session):
+
+```sh
+firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break "node fixtures/seed-emulators.mjs --verify"
+```
+
 Safety checks, before anything is written. The seed stops with exit code 2 when:
 
-- `FIREBASE_AUTH_EMULATOR_HOST` or `FIRESTORE_EMULATOR_HOST` is not set, or does not point to `localhost`, `127.0.0.1` or `::1`;
+- `FIREBASE_AUTH_EMULATOR_HOST` or `FIRESTORE_EMULATOR_HOST` is not set, has no port, or does not point to `localhost`, `127.0.0.1` or `::1` (written with brackets, `[::1]:9099`);
 - the project (`--project`, `GCLOUD_PROJECT`, default `demo-driver-break`) does not start with `demo-`.
 
 It talks to the emulators' REST APIs with the emulators' admin token, so it needs no credential and cannot reach a real project.

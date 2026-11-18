@@ -55,6 +55,7 @@ The Firebase emulators need Node.js 22 and Java 21.
 | Tests | Command |
 | --- | --- |
 | Security rules | `cd firestore-tests && npm ci && npm test` |
+| Emulator fixtures and their seed | `cd firestore-tests && npm ci && npm run test:fixtures`. Starts the Auth and Firestore emulators and runs `node --test` |
 | Cloud Functions | `cd functions && npm ci && npm test`. Starts the Firestore emulator and runs Jest |
 | Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
 | Android instrumented tests | With an Android emulator running and the functions built (`cd functions && npm run build`): `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
@@ -66,7 +67,7 @@ The Firebase emulators need Node.js 22 and Java 21.
 
 ## Sample data for the emulators
 
-`fixtures/` holds fictional merchants around the Android emulator's default position and test accounts (drivers, merchants and an admin) with an easy shared password, for signing in by hand on the local emulators. `fixtures/seed-emulators.mjs` loads them and refuses to run unless both emulator hosts are local and the project starts with `demo-`. **Test only, never use in production.** See [fixtures/README.md](fixtures/README.md). The automated tests do not use it: each test sets up its own data.
+`fixtures/` holds fictional merchants around the Android emulator's default position and test accounts (drivers, merchants and an admin) with an easy shared password, for signing in by hand on the local emulators. `fixtures/seed-emulators.mjs` loads them and refuses to run unless both emulator hosts are local and the project starts with `demo-`. **Test only, never use in production.** See [fixtures/README.md](fixtures/README.md). The app, rules, functions and web tests do not use it: each test sets up its own data. The fixtures have their own integration test, `fixtures/test/fixtures.test.mjs` (`cd firestore-tests && npm run test:fixtures`), which CI runs in the security rules job: generator check, seed refusals, seed run twice, a sign-in for each account through the Auth emulator REST API with its profile read back, and the driver search replayed under the rules.
 
 ## Web dashboard end-to-end tests
 
@@ -74,7 +75,7 @@ Specs in `web/e2e/` import `test` and `expect` from `web/e2e/support/fixtures.ts
 
 ## Automatic runs
 
-All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the Cloud Functions build and tests, the web dashboard checks, unit tests, build and end-to-end tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37. Where the jobs run is described in [CI runners](#ci-runners).
+All tests run automatically on every pull request, and a pull request cannot be accepted while they fail. The workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml). It runs the security rule tests, the emulator fixtures test, the Cloud Functions build and tests, the web dashboard checks, unit tests, build and end-to-end tests, the Android build, unit tests and lint, and the instrumented tests against the Firebase emulators on Android emulators at API 30 and API 37. Where the jobs run is described in [CI runners](#ci-runners).
 
 ## CI runners
 

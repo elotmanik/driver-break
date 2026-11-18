@@ -6,6 +6,15 @@
 - `google-services.json`, service account files and `.env` files stay out of git.
 - If a secret is committed, treat it as leaked: revoke it and tell the lead developer. Deleting the file is not enough.
 
+### Test accounts for the local emulators
+
+`fixtures/` has test accounts (8 drivers, 2 merchants, 1 admin) with one shared password written in the repository, `driverbreak-test`, and a README that lists them. This is not an exception to the rule above, because that password protects nothing:
+
+- It is a dummy value for the local emulators, like `password123` in `web/e2e/support/seed.ts`. The emulators hold only fictional data and forget it when they stop.
+- `fixtures/seed-emulators.mjs` refuses to run unless `FIREBASE_AUTH_EMULATOR_HOST` and `FIRESTORE_EMULATOR_HOST` are set and point to `localhost`, `127.0.0.1` or `::1`, and the project starts with `demo-`, which never reaches a real project. It uses the emulators' `owner` token and no credential. CI tests these refusals.
+- The emails use the reserved `.test` domain. The admin account is only ever created by this seed, in the emulator, never from the app.
+- `TEST_ACCOUNTS_PASSWORD` replaces the password. Never create these accounts or reuse this password in a real project.
+
 ## Firestore rules
 
 Access is denied by default. Each rule below has tests for both allowed and denied cases.

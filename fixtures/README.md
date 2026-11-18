@@ -13,11 +13,22 @@ This folder holds two sets of fixtures, one generator and one seed script. No de
 | `test-accounts/accounts.json` | 8 drivers, 2 merchants and 1 admin |
 | `test-accounts/avatars/*.svg` | One generated avatar per account |
 | `generate.mjs` | Regenerates every file above, from a fixed seed |
+| `geo.mjs` | Geohash, distance, query bounds and partner choice, ported from the app's `core/geo/Geo.kt` and `driver/search/PartnerSelection.kt` |
 | `seed-emulators.mjs` | Loads the accounts and merchants into the Auth and Firestore emulators |
+| `test/fixtures.test.mjs` | Integration tests of the generator and the seed, run in CI |
 
 ## Reference point
 
-The merchants are placed from about 100 m to 4.9 km around **37.422, -122.084** (Mountain View, California, the "Googleplex"). That is the position the Android emulator `Medium_Phone_API_37.0` reports. It comes from the AVD's saved settings, `~/.android/avd/Medium_Phone.avd/user-settings.ini` (`loc\latitude=37.422`, `loc\longitude=-122.084`, `loc\altitude=5`), which is also the emulator's default location. It was read from that file, not from a running emulator. If you moved the emulator with the Location panel or `adb emu geo fix`, check where it is now and pass that point to the generator.
+The merchants are placed from about 100 m to 4.9 km around **37.422, -122.084** (altitude 5 m, Mountain View, California, the emulator's default "Googleplex" point). That is the position the Android emulator `Medium_Phone_API_37.0` reports.
+
+How it was established, on 2026-11-18:
+
+1. **Saved setting.** The AVD keeps its location in `~/.android/avd/Medium_Phone.avd/AVD.conf`, section `[perAvd]`: `loc\latitude=37.422`, `loc\longitude=-122.084`, `loc\altitude=5`. (`user-settings.ini`, named in issue #65, holds no location.)
+2. **Read on the running emulator.** Started as usual, with its window (here `emulator -avd Medium_Phone_API_37.0 -qt-hide-window -no-snapshot-save`), it reports `Location[gps 37.421998,-122.084000 ... alt=5.0]` in `adb shell dumpsys location`, a fresh fix every 10 seconds. The small difference is float rounding.
+
+One caveat: started **without a window** (`-no-window`), the same AVD reported another point, **39.237255, -123.150032**, kept in its `default_boot` snapshot. The extended controls' Location page, which sends the `AVD.conf` point at start, only runs with the window. If you run the emulator headless, send the point yourself (below).
+
+If you moved the emulator with the Location panel or `adb emu geo fix`, check where it is now (`adb shell dumpsys location | grep 'last location'`) and pass that point to the generator.
 
 The coordinates are exact offsets from the point, so the distances are right. The addresses are plausible street names of the area with random numbers. They were not geocoded, so a number may not exist on the street.
 
@@ -97,9 +108,19 @@ Safety checks, before anything is written. The seed stops with exit code 2 when:
 
 It talks to the emulators' REST APIs with the emulators' admin token, so it needs no credential and cannot reach a real project.
 
-Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--verify`. Running it again gives the same result: accounts are deleted and created again, documents are replaced. Emulator data is lost when the emulators stop (unless you export it), so run it after each start.
+Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--verify`. Running it again gives the same result: accounts are deleted and created again (an account signed up by hand with the same email too), documents are replaced. Emulator data is lost when the emulators stop (unless you export it), so run it after each start.
 
-`--verify` signs in with every account through the Auth emulator REST API, reads each profile under the security rules, replays the driver search as `driver1` (validated, offer active, geohash range), checks that a driver cannot read a pending restaurant, and that `merchant1` sees all their own restaurants.
+`--verify` signs in with every account through the Auth emulator REST API and reads each profile under the security rules (exactly the five fields). It then replays the driver search as `driver1`, the way the app runs it: one query per geohash range of a 500 m circle, each with `validated == true` and `offerActive == true`, then the nearest partner 200 to 500 m away (`fixture-restaurant-03`, 240 m). It also checks a 5 km search returns the 33 visible merchants, that a driver cannot read a pending restaurant, that each merchant sees all their own restaurants and that the admin sees all 45.
+
+## Tests
+
+`test/fixtures.test.mjs` runs in CI, in the *Firestore security rules* job, and locally with:
+
+```sh
+cd firestore-tests && npm ci && npm run test:fixtures
+```
+
+It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 45 restaurants, no duplicate; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password.
 
 ## Regenerate and check
 

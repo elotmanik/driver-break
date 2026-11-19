@@ -18,6 +18,7 @@ import com.elotmanik.driverbreak.driver.bubble.toBubblePartner
 import com.elotmanik.driverbreak.driver.location.ElapsedClock
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.NotificationPermission
 import com.elotmanik.driverbreak.driver.location.PositionLimits
 import com.elotmanik.driverbreak.driver.location.SearchForeground
 import com.elotmanik.driverbreak.driver.navigation.NavigationDestination
@@ -47,11 +48,14 @@ sealed interface DriverHomeUiState {
      * Permissions are needed. [requestShown] is true once the system dialog was launched.
      * [location] gates the search. [microphone] only lets the driver answer an offer
      * by voice: refusing it still starts the search, with the buttons as the answer.
+     * [notifications] only shows the search notification on API 33 and up: refusing
+     * it still starts the search, with the notification hidden.
      */
     data class AskingPermission(
         val requestShown: Boolean = false,
         val location: Boolean = true,
         val microphone: Boolean = false,
+        val notifications: Boolean = false,
     ) : DriverHomeUiState
 
     data class Searching(
@@ -121,6 +125,7 @@ class DriverHomeViewModel(
     private val clock: ElapsedClock = ElapsedClock.SYSTEM,
     private val positionLimits: PositionLimits = PositionLimits(),
     private val searchForeground: SearchForeground = SearchForeground.NONE,
+    private val notificationPermission: NotificationPermission = NotificationPermission.NOT_NEEDED,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
@@ -141,6 +146,9 @@ class DriverHomeViewModel(
 
     /** The microphone is asked at most once per session, so a refusal is not asked again on every tap. */
     private var microphoneAsked = false
+
+    /** Same for notifications, which only show the search notification on API 33 and up (#64). */
+    private var notificationsAsked = false
 
     /** Partners the driver declined or let expire in this search, so they are not offered again. */
     private val answeredPartnerIds = mutableSetOf<String>()
@@ -175,9 +183,14 @@ class DriverHomeViewModel(
         answeredPartnerIds.clear()
         val needsLocation = !locationTracker.hasPermission()
         val needsMicrophone = !microphoneAsked && voiceInput.shouldRequestMicrophone()
+        val needsNotifications = !notificationsAsked && notificationPermission.shouldRequest()
         setState(
-            if (needsLocation || needsMicrophone) {
-                DriverHomeUiState.AskingPermission(location = needsLocation, microphone = needsMicrophone)
+            if (needsLocation || needsMicrophone || needsNotifications) {
+                DriverHomeUiState.AskingPermission(
+                    location = needsLocation,
+                    microphone = needsMicrophone,
+                    notifications = needsNotifications,
+                )
             } else {
                 currentSearching(SearchPhase.FindingPosition)
             },
@@ -187,10 +200,11 @@ class DriverHomeViewModel(
     fun onPermissionRequestShown() {
         val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
         if (state.microphone) microphoneAsked = true
+        if (state.notifications) notificationsAsked = true
         setState(state.copy(requestShown = true))
     }
 
-    /** [granted] is the precise location result. The microphone result never gates the search. */
+    /** [granted] is the precise location result. The microphone and notification results never gate the search. */
     fun onPermissionResult(granted: Boolean) {
         val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
         val canSearch = !state.location || granted
@@ -482,6 +496,7 @@ class DriverHomeViewModel(
                 it.bubbleOverlay,
                 it.navigationHandoff,
                 searchForeground = it.searchLocation,
+                notificationPermission = it.notificationPermission,
             )
         }
     }

@@ -32,6 +32,7 @@
     <string name="driver_looking_for_food">Je cherche à manger</string>
     <string name="driver_location_hint">Votre position n\'est utilisée qu\'après avoir appuyé sur ce bouton, pour trouver un restaurant proche. Elle n\'est pas enregistrée.</string>
     <string name="driver_microphone_hint">Le micro sert seulement à entendre « oui » ou « non » quand une offre est annoncée. Sans lui, répondez avec les boutons.</string>
+    <string name="driver_notification_hint">La notification montre que votre position est utilisée, jusqu\'à la fin de la recherche.</string>
     <string name="driver_open_settings">Ouvrir les réglages</string>
     <string name="driver_finding_position">Recherche de votre position…</string>
     <string name="driver_searching_partner">Recherche d\'un restaurant partenaire…</string>

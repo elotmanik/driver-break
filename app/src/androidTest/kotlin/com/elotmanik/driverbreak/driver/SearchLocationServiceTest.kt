@@ -1,14 +1,11 @@
 package com.elotmanik.driverbreak.driver
 
-import android.app.ActivityManager
-import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -23,15 +20,16 @@ import com.elotmanik.driverbreak.core.geo.Geo
 import com.elotmanik.driverbreak.driver.home.DriverHomeUiState
 import com.elotmanik.driverbreak.driver.home.DriverHomeViewModel
 import com.elotmanik.driverbreak.driver.home.SearchPhase
+import com.elotmanik.driverbreak.driver.location.AndroidNotificationPermission
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
-import com.elotmanik.driverbreak.driver.location.SearchLocationService
-import com.elotmanik.driverbreak.driver.location.SearchNotification
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
 import com.elotmanik.driverbreak.testing.MockLocation
 import com.elotmanik.driverbreak.testing.OverlayPermissionShell
+import com.elotmanik.driverbreak.testing.SearchServiceProbe
 import com.elotmanik.driverbreak.testing.SystemDialogs
+import com.elotmanik.driverbreak.testing.allowNotifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,6 +75,9 @@ class SearchLocationServiceTest {
         SystemDialogs.dismissNotResponding(device)
         // No overlay: only the location service can keep the search running.
         OverlayPermissionShell.setAllowed(false)
+        // From API 33 the notification only shows once the driver allows notifications (#64).
+        // DriverHomeFlowTest covers the search with notifications refused.
+        allowNotifications()
         mockLocation.start()
         // The driver activates the search on screen, as in the app.
         foreground = ActivityScenario.launch(ComponentActivity::class.java)
@@ -144,6 +145,8 @@ class SearchLocationServiceTest {
                         container.overlayPermission,
                         container.bubbleOverlay,
                         searchForeground = container.searchLocation,
+                        // Allowed above, so the search does not ask.
+                        notificationPermission = AndroidNotificationPermission(context),
                     ) as T
                 }
             },
@@ -152,6 +155,9 @@ class SearchLocationServiceTest {
         screen = scope.launch { viewModel.uiState.collect {} }
         waitForMain()
         onMain { viewModel.onLookingForFood() }
+        check(viewModel.uiState.value is DriverHomeUiState.Searching) {
+            "The search did not start on activation: ${viewModel.uiState.value}"
+        }
         waitUntil("the location service to start on activation") { serviceRunning() }
         return viewModel
     }
@@ -195,28 +201,17 @@ class SearchLocationServiceTest {
         )
     }
 
+    /** On every API level: notifications are allowed in [denyTheBubbleAndMockLocation]. */
     private fun assertServiceWithNotification() {
         check(serviceRunning()) { "The location service is not in the foreground" }
-        // From API 33 the notification only shows once the driver allows notifications.
-        // Android then still lists the service in the task manager.
-        if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            check(notificationShown()) { "The search notification is missing" }
+        check(notificationShown()) {
+            "The search notification is missing on API ${Build.VERSION.SDK_INT} with notifications allowed"
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun serviceRunning(): Boolean {
-        val manager = context.getSystemService(ActivityManager::class.java) ?: return false
-        // getRunningServices still returns the caller's own services.
-        return manager.getRunningServices(Int.MAX_VALUE).any {
-            it.service.className == SearchLocationService::class.java.name && it.foreground
-        }
-    }
+    private fun serviceRunning(): Boolean = SearchServiceProbe.serviceRunning()
 
-    private fun notificationShown(): Boolean {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
-        return manager.activeNotifications.any { it.id == SearchNotification.ID }
-    }
+    private fun notificationShown(): Boolean = SearchServiceProbe.notificationShown()
 
     private fun waitUntil(description: String, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS

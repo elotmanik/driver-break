@@ -47,6 +47,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- Shows that service's notification, which tells the driver location is in use until
+         the search ends (#64). A runtime permission from API 33 only, asked when the driver
+         starts a search, at most once per session. Refusing it still starts the search,
+         with the notification hidden. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".DriverBreakApplication"
         android:allowBackup="false"

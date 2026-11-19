@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 
 /**
  * Android hides other apps' overlay windows, the bubble among them, while a
@@ -46,6 +47,26 @@ object SystemDialogs {
             ).use { it.readBytes() }
         }
     }
+
+    /**
+     * Answers this app's runtime permission dialog, the notification request
+     * (#64) among them, and returns false when no dialog came up in time. The
+     * dialog belongs to `com.android.permissioncontroller`, or
+     * `com.google.android.permissioncontroller` on images with Play services.
+     * After a first refusal, Android shows "don't ask again" in place of "deny".
+     */
+    fun answerPermissionDialog(device: UiDevice, allow: Boolean): Boolean {
+        val button = if (allow) allowButton else denyButton
+        val found = device.wait(Until.findObject(button), EmulatorTestSupport.TIMEOUT_MILLIS) ?: return false
+        found.click()
+        device.wait(Until.gone(button), EmulatorTestSupport.TIMEOUT_MILLIS)
+        return true
+    }
+
+    private val allowButton = By.res(Pattern.compile(".*permissioncontroller:id/permission_allow_button"))
+    private val denyButton = By.res(
+        Pattern.compile(".*permissioncontroller:id/permission_deny(_and_dont_ask_again)?_button"),
+    )
 
     /** Several apps can stop responding at once on a slow boot. */
     private const val MAX_DIALOGS = 5

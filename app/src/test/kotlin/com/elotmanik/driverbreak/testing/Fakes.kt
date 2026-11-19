@@ -12,6 +12,7 @@ import com.elotmanik.driverbreak.core.model.UserProfile
 import com.elotmanik.driverbreak.core.model.UserRole
 import com.elotmanik.driverbreak.driver.location.LocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationUpdate
+import com.elotmanik.driverbreak.driver.location.NotificationPermission
 import com.elotmanik.driverbreak.driver.location.SearchForeground
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -152,4 +153,9 @@ class FakeSearchForeground(var refuse: Boolean = false) : SearchForeground {
     override fun stop(owner: Any) {
         if (this.owner === owner) this.owner = null
     }
+}
+
+/** The notification permission check (#64), with the answer the system dialog would leave. */
+class FakeNotificationPermission(var granted: Boolean = false) : NotificationPermission {
+    override fun shouldRequest(): Boolean = !granted
 }

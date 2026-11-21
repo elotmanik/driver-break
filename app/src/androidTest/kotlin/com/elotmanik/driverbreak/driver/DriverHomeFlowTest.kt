@@ -179,11 +179,19 @@ class DriverHomeFlowTest {
         }
     }
 
-    /** Fails with what was on screen and the permission's state when no dialog came up. */
+    /**
+     * The v2 Compose rules run effects only when the test syncs with Compose, and
+     * UI Automator does not: waiting for idle lets the screen launch the request
+     * before the dialog is looked for. Fails with what was on screen and the
+     * permission's state when no dialog came up.
+     */
     private fun answerNotificationRequest(allow: Boolean) {
+        composeRule.waitForIdle()
         if (SystemDialogs.answerPermissionDialog(device, allow)) return
-        val searching = composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.STOP_SEARCH))
-            .fetchSemanticsNodes().isNotEmpty()
+        // No Compose hierarchy is found while another window covers the app.
+        val searching = runCatching {
+            composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.STOP_SEARCH)).fetchSemanticsNodes().isNotEmpty()
+        }.getOrElse { "unknown, the app is covered" }
         val hierarchy = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
             .lineSequence()
             .mapNotNull { PACKAGE_ATTRIBUTE.find(it)?.groupValues?.get(1) }

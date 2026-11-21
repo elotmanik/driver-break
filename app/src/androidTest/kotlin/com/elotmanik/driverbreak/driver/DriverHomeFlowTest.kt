@@ -2,6 +2,7 @@ package com.elotmanik.driverbreak.driver
 
 import android.Manifest
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
+import java.io.ByteArrayOutputStream
 import java.util.regex.Pattern
 
 /**
@@ -89,10 +91,7 @@ class DriverHomeFlowTest {
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
 
             // Location and the microphone are granted, so the dialog asks for notifications only.
-            assertTrue(
-                "No notification request on API ${Build.VERSION.SDK_INT}",
-                SystemDialogs.answerPermissionDialog(device, allow = false),
-            )
+            answerNotificationRequest(allow = false)
             waitForNoPartner()
             assertTrue("Notifications were allowed", notificationsNotAllowedYet())
             waitUntil("the location service to run with notifications refused") { SearchServiceProbe.serviceRunning() }
@@ -111,10 +110,7 @@ class DriverHomeFlowTest {
             composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).performClick()
 
             // A new session: the refusal in the test before is asked again once.
-            assertTrue(
-                "No notification request on API ${Build.VERSION.SDK_INT}",
-                SystemDialogs.answerPermissionDialog(device, allow = true),
-            )
+            answerNotificationRequest(allow = true)
             waitForNoPartner()
             assertFalse("Notifications were not allowed", notificationsNotAllowedYet())
             waitUntil("the search notification to show") { SearchServiceProbe.notificationShown() }
@@ -183,6 +179,27 @@ class DriverHomeFlowTest {
         }
     }
 
+    /** Fails with what was on screen and the permission's state when no dialog came up. */
+    private fun answerNotificationRequest(allow: Boolean) {
+        if (SystemDialogs.answerPermissionDialog(device, allow)) return
+        val searching = composeRule.onAllNodes(hasTestTag(DriverHomeTestTags.STOP_SEARCH))
+            .fetchSemanticsNodes().isNotEmpty()
+        val hierarchy = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+            .lineSequence()
+            .mapNotNull { PACKAGE_ATTRIBUTE.find(it)?.groupValues?.get(1) }
+            .toSet()
+        throw AssertionError(
+            "No notification request on API ${Build.VERSION.SDK_INT}: searching=$searching, " +
+                "notAllowedYet=${notificationsNotAllowedYet()}, packages on screen=$hierarchy, " +
+                "permission state=${shell("dumpsys package ${BuildConfig.APPLICATION_ID}").lineSequence()
+                    .filter { "POST_NOTIFICATIONS" in it }.joinToString(" | ") { it.trim() }}",
+        )
+    }
+
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command),
+    ).use { it.readBytes().decodeToString() }
+
     /** On API 33 and up, with notifications neither allowed nor refused for good. */
     private fun assumeNotificationsCanBeAsked() {
         assumeTrue(
@@ -219,5 +236,6 @@ class DriverHomeFlowTest {
 
     private companion object {
         val PERMISSION_CONTROLLER: Pattern = Pattern.compile(".*permissioncontroller")
+        val PACKAGE_ATTRIBUTE = Regex("package=\"([^\"]+)\"")
     }
 }

@@ -4,9 +4,10 @@
 // Generates the fictional sample data in this folder, from a fixed seed, with no dependency:
 //   nearby-merchants/merchants.json, merchants.csv, avatars/*.svg
 //   test-accounts/accounts.json, avatars/*.svg
+//   ile-de-france-merchants/merchants.json, merchants.csv, merchants-map.html, avatars/*.svg (fixed, #69)
 //
-//   node fixtures/generate.mjs                          center = emulator default position
-//   node fixtures/generate.mjs --lat 48.8674 --lng 2.3637 --preset paris
+//   node fixtures/generate.mjs                          nearby center = emulator default position
+//   node fixtures/generate.mjs --lat 48.8674 --lng 2.3637 --preset paris   moves only the nearby set
 //   node fixtures/generate.mjs --check                  generates in memory and checks the files on disk
 //   node fixtures/generate.mjs --out /tmp/fixtures      writes (or with --check, checks) another folder
 //
@@ -101,7 +102,7 @@ const pick = (items, rng) => items[Math.floor(rng() * items.length)];
 // ---------- Avatars ----------
 
 function initials(name) {
-  const skip = new Set(['le', 'la', 'les', 'l', 'chez', 'au', 'aux', 'de', 'du', 'des', 'd', 'et', '&', 'il', 'di']);
+  const skip = new Set(['le', 'la', 'les', 'l', 'chez', 'au', 'aux', 'de', 'du', 'des', 'd', 'et', '&', 'il', 'di', 'à']);
   const words = name.split(/[\s'’\-]+/).filter((w) => w && !skip.has(w.toLowerCase()));
   const letters = (words.length >= 2 ? [words[0], words[1]] : [words[0] ?? name]).map((w) => w[0].toUpperCase());
   return letters.join('');
@@ -386,7 +387,313 @@ export function buildAccounts() {
     accounts: [...drivers, ...merchants, admin],
   };
 }
+// ---------- Île-de-France merchants (#69) ----------
 
+/**
+ * A second, fixed set of 110 fictional merchants in Arcueil, Gentilly, Cachan and Paris, for a real-phone
+ * check of the driver search (#31). --lat, --lng and --preset never move it.
+ *
+ * `osmBox` is each commune's axis-aligned administrative bounding box from OpenStreetMap / Nominatim,
+ * read on 2026-11-21 (south, north, west, east). These rectangles overlap near shared borders, so the
+ * small communes place their points in `innerBox` instead: a rectangle inside `osmBox`, disjoint from the
+ * other inner boxes, whose every point was checked against the commune's OSM boundary polygon on
+ * 2026-11-21. Paris places its points in clusters (`PARIS_CLUSTERS`), each a disc that stays inside its
+ * arrondissement, away from the Bois de Boulogne and the Bois de Vincennes. See fixtures/README.md.
+ */
+export const IDF_CITIES = [
+  {
+    key: 'arcueil', name: 'Arcueil', postcode: '94110', count: 20,
+    osmBox: { south: 48.7968847, north: 48.8137846, west: 2.3178747, east: 2.3477147 },
+    innerBox: { south: 48.8020, north: 48.8075, west: 2.3290, east: 2.3400 },
+    streets: ['avenue Paul Doumer', 'rue Émile Raspail', 'avenue Laplace', 'rue Marius Sidobre', 'rue Cauchy', 'avenue de la Convention'],
+  },
+  {
+    key: 'gentilly', name: 'Gentilly', postcode: '94250', count: 20,
+    osmBox: { south: 48.8053916, north: 48.8185339, west: 2.3290690, east: 2.3566126 },
+    innerBox: { south: 48.8110, north: 48.8152, west: 2.3415, east: 2.3495 },
+    streets: ['avenue Paul Vaillant-Couturier', 'rue Gabriel Péri', 'rue Charles Frérot', 'avenue Jean Jaurès', 'rue Victor Marquigny', 'rue Benoît Malon'],
+  },
+  {
+    key: 'cachan', name: 'Cachan', postcode: '94230', count: 20,
+    osmBox: { south: 48.7812240, north: 48.8015527, west: 2.3186757, east: 2.3449625 },
+    innerBox: { south: 48.7890, north: 48.7970, west: 2.3240, east: 2.3400 },
+    streets: ['avenue Carnot', 'rue Camille Desmoulins', 'avenue du Président Wilson', 'rue Gallieni', 'avenue Aristide Briand', 'rue Guichard'],
+  },
+  {
+    key: 'paris', name: 'Paris', postcode: undefined, count: 50,
+    osmBox: { south: 48.8155755, north: 48.9021560, west: 2.2241220, east: 2.4697602 },
+    innerBox: undefined,
+    streets: undefined,
+  },
+];
+
+/** Bounding boxes of the two woods inside Paris (OpenStreetMap / Nominatim, 2026-11-21). No Paris point may fall in them. */
+export const PARIS_WOODS = {
+  'Bois de Boulogne': { south: 48.8480378, north: 48.8803177, west: 2.2252095, east: 2.2791689 },
+  'Bois de Vincennes': { south: 48.8170927, north: 48.8459165, west: 2.3997573, east: 2.4696743 },
+};
+
+/**
+ * Paris clusters in built-up arrondissements. Every point is at most `radiusMeters` from the center, and
+ * each center is farther than that from its arrondissement's OSM boundary (checked on 2026-11-21), so the
+ * postcode matches. The 13th and 14th border Gentilly and Arcueil, for a drive into Paris.
+ */
+export const PARIS_CLUSTERS = [
+  { key: '14-alesia', label: '14e, Alésia', postcode: '75014', lat: 48.8282, lng: 2.3265, count: 7, streets: ['avenue du Général Leclerc', "rue d'Alésia", 'rue Didot', 'rue de la Tombe-Issoire', 'avenue Jean Moulin'] },
+  { key: '13-italie', label: "13e, Place d'Italie", postcode: '75013', lat: 48.8305, lng: 2.3560, count: 7, streets: ["avenue d'Italie", 'boulevard Auguste Blanqui', 'rue Bobillot', 'avenue de Choisy', 'rue de Tolbiac'] },
+  { key: '13-maison-blanche', label: '13e, Maison-Blanche', postcode: '75013', lat: 48.8215, lng: 2.3590, count: 6, streets: ["avenue d'Italie", 'rue Damesme', 'rue du Moulin de la Pointe', 'rue Brillat-Savarin', 'rue de la Colonie'] },
+  { key: '05-mouffetard', label: '5e, Mouffetard', postcode: '75005', lat: 48.8425, lng: 2.3500, count: 6, streets: ['rue Mouffetard', 'rue Monge', 'rue Lacépède', 'rue Censier', 'rue du Cardinal Lemoine'] },
+  { key: '11-oberkampf', label: '11e, Oberkampf', postcode: '75011', lat: 48.8645, lng: 2.3770, count: 6, streets: ['rue Oberkampf', 'rue Saint-Maur', 'rue Jean-Pierre Timbaud', 'avenue Parmentier'] },
+  { key: '15-commerce', label: '15e, Commerce', postcode: '75015', lat: 48.8445, lng: 2.2960, count: 6, streets: ['rue du Commerce', 'avenue Émile Zola', 'rue de la Croix-Nivert', 'rue Letellier', 'rue Violet'] },
+  { key: '09-martyrs', label: '9e, Martyrs', postcode: '75009', lat: 48.8780, lng: 2.3395, count: 6, streets: ['rue des Martyrs', 'rue de Navarin', 'rue Condorcet', 'rue Lamartine', 'rue Notre-Dame-de-Lorette'] },
+  { key: '18-marx-dormoy', label: '18e, Marx-Dormoy', postcode: '75018', lat: 48.8905, lng: 2.3600, count: 6, streets: ['rue Marx Dormoy', 'rue Ordener', 'rue de la Chapelle', 'rue Riquet', 'rue Pajol'] },
+];
+export const PARIS_CLUSTER_MIN_METERS = 60;
+export const PARIS_CLUSTER_RADIUS_METERS = 380;
+
+const IDF_SEED = 20261121;
+const IDF_BASE_DATE = Date.UTC(2026, 10, 2, 9, 0, 0); // 2026-11-02T09:00:00Z
+
+/** Categories per city: cafés and restaurants first, then a minority of other food shops. */
+const IDF_CATEGORY_MIX = {
+  arcueil: { restaurant: 8, cafe: 8, bakery: 2, pizzeria: 1, tea_room: 1 },
+  gentilly: { restaurant: 8, cafe: 8, bakery: 2, fast_food: 1, pizzeria: 1 },
+  cachan: { restaurant: 8, cafe: 8, bakery: 2, fast_food: 1, tea_room: 1 },
+  paris: { restaurant: 20, cafe: 18, bakery: 4, pizzeria: 3, fast_food: 3, tea_room: 2 },
+};
+
+// Invented names: a shop word, then an animal and an invariable color. No real brand or chain.
+const IDF_PREFIXES = {
+  restaurant: ['Bistrot', 'La Table', 'Le Comptoir', 'La Cantine', "L'Auberge"],
+  cafe: ['Café', 'Le Petit Café', 'Kiosque à café'],
+  bakery: ['Fournil', 'Boulangerie'],
+  pizzeria: ['Pizzeria'],
+  fast_food: ['Snack'],
+  tea_room: ['Salon de thé'],
+};
+const IDF_ANIMALS = ['du Héron', 'de la Loutre', 'du Renard', "de l'Écureuil", 'du Hibou', 'de la Mésange', 'du Blaireau', 'de la Tortue', 'du Castor', 'de la Baleine', 'du Pélican', 'de la Libellule', 'du Lynx', 'de la Grue', 'du Bison', 'de la Cigogne', 'du Chamois', 'de la Salamandre', 'du Martin-Pêcheur', 'de la Gazelle', 'du Flamant', 'de la Chouette'];
+const IDF_COLORS = ['Mauve', 'Céladon', 'Safran', 'Indigo', 'Turquoise', 'Ocre', 'Grenat', 'Cerise'];
+
+// Offers: one base line per category and a condition, so every offer is unique.
+const IDF_OFFER_BASES = {
+  restaurant: ['Café offert avec le menu du midi', 'Dessert offert avec un plat', '10 % sur le menu chauffeur', 'Boisson offerte avec un plat', 'Entrée offerte avec un menu complet', 'Thé ou café offert après le repas'],
+  cafe: ['Un deuxième café offert', 'Viennoiserie offerte avec une boisson chaude', 'Café à 1 €', 'Jus de fruits pressé à moitié prix', 'Cookie maison offert avec un café', 'Grand café au prix du petit'],
+  bakery: ['Café offert avec un sandwich', 'Viennoiserie offerte avec une formule', '10 % sur les sandwichs'],
+  pizzeria: ['Boisson offerte avec une pizza', 'Une part offerte pour une pizza entière'],
+  fast_food: ['Boisson offerte avec un menu', 'Frites offertes avec un burger'],
+  tea_room: ['Thé offert avec une pâtisserie', 'Petit gâteau offert avec un thé'],
+};
+const IDF_OFFER_CONDITIONS = ['pour les chauffeurs', 'avant 11 h', 'entre 14 h et 17 h', 'du lundi au jeudi', 'après 21 h', 'le week-end', 'sur présentation du QR code', 'pour une commande à emporter'];
+
+// Index inside each city (0-based). A few pending and offer-off rows, as in #65, away from the search points.
+const IDF_PENDING = { arcueil: [5], gentilly: [9], cachan: [14], paris: [3, 20, 41] };
+const IDF_OFFER_OFF = { arcueil: [12], gentilly: [16], cachan: [7], paris: [10, 33, 47] };
+// The two merchant accounts own a few, one pending and one with the offer off. The others get an owner profile.
+const IDF_OWNED = { 'test-merchant-1': ['arcueil-01', 'paris-01', 'paris-04'], 'test-merchant-2': ['gentilly-01', 'cachan-01', 'paris-11'] };
+
+/** The center of a small commune's inner box: where a driver search from that commune is checked. */
+const boxCenter = (b) => ({ latitude: round((b.south + b.north) / 2, 6), longitude: round((b.west + b.east) / 2, 6) });
+
+/** Search points: one per small commune (its inner box center) and one per Paris cluster (its center). */
+export function idfSearchPoints() {
+  return [
+    ...IDF_CITIES.filter((c) => c.innerBox).map((c) => ({ city: c.key, label: c.name, ...boxCenter(c.innerBox) })),
+    ...PARIS_CLUSTERS.map((k) => ({ city: 'paris', cluster: k.key, label: `Paris ${k.label}`, latitude: k.lat, longitude: k.lng })),
+  ];
+}
+
+/** A jittered 4 x 5 grid over the inner box, so a 500 m search anywhere in the box finds shops around. */
+function gridPoints(box, count, rng) {
+  const rows = 4;
+  const cols = Math.ceil(count / rows);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const lat = box.south + ((r + 0.1 + rng() * 0.8) / rows) * (box.north - box.south);
+    const lng = box.west + ((c + 0.1 + rng() * 0.8) / cols) * (box.east - box.west);
+    out.push({ latitude: round(lat, 6), longitude: round(lng, 6) });
+  }
+  return shuffle(out, rng);
+}
+
+/** Points of a Paris cluster: spread from 60 to 380 m of the center, on a golden-angle spiral. */
+function clusterPoints(cluster, rng) {
+  const out = [];
+  const start = rng() * 2 * Math.PI;
+  for (let k = 0; k < cluster.count; k++) {
+    const slot = (PARIS_CLUSTER_RADIUS_METERS - PARIS_CLUSTER_MIN_METERS - 20) / cluster.count;
+    const d = PARIS_CLUSTER_MIN_METERS + 10 + slot * k + rng() * slot * 0.8;
+    const bearing = start + k * 2.39996323;
+    const lat = cluster.lat + (d * Math.cos(bearing)) / 111320;
+    const lng = cluster.lng + (d * Math.sin(bearing)) / (111320 * Math.cos((cluster.lat * Math.PI) / 180));
+    out.push({ latitude: round(lat, 6), longitude: round(lng, 6), cluster });
+  }
+  return out;
+}
+
+export function buildIdfMerchants() {
+  const rng = mulberry32(IDF_SEED);
+  const pairs = shuffle(IDF_ANIMALS.flatMap((a) => IDF_COLORS.map((c) => `${a} ${c}`)), rng);
+  const offerPools = Object.fromEntries(Object.entries(IDF_OFFER_BASES).map(([cat, bases]) => [cat, shuffle(bases.flatMap((b) => IDF_OFFER_CONDITIONS.map((c) => `${b}, ${c}`)), rng)]));
+  const owned = new Map(Object.entries(IDF_OWNED).flatMap(([uid, ids]) => ids.map((id) => [`fixture-idf-${id}`, uid])));
+  const entries = [];
+  for (const city of IDF_CITIES) {
+    const categories = shuffle(Object.entries(IDF_CATEGORY_MIX[city.key]).flatMap(([cat, n]) => Array(n).fill(cat)), rng);
+    if (categories.length !== city.count) throw new Error(`${city.key}: category mix has ${categories.length} entries, expected ${city.count}`);
+    const points = city.innerBox ? gridPoints(city.innerBox, city.count, rng) : PARIS_CLUSTERS.flatMap((k) => clusterPoints(k, rng));
+    for (let i = 0; i < city.count; i++) {
+      const category = categories[i];
+      const { latitude, longitude, cluster } = points[i];
+      const id = `fixture-idf-${city.key}-${pad(i + 1)}`;
+      const name = `${pick(IDF_PREFIXES[category], rng)} ${pairs[entries.length]}`;
+      const streets = cluster ? cluster.streets : city.streets;
+      const postcode = cluster ? cluster.postcode : city.postcode;
+      const address = `${1 + Math.floor(rng() * 120)} ${pick(streets, rng)}, ${postcode} ${city.name}`;
+      const target = round(Math.min(5, 3 + Math.pow(rng(), 0.6) * 2), 1);
+      const reviewCount = 2 + Math.floor(rng() * 3);
+      const reviews = shuffle(AUTHORS, rng).slice(0, reviewCount).map((author, k) => {
+        const stars = Math.max(3, Math.min(5, Math.round(target + (rng() - 0.5) * 1.4)));
+        const bucket = stars === 5 ? 'high' : stars === 4 ? 'mid' : 'low';
+        const day = Math.floor(rng() * 120);
+        const date = new Date(IDF_BASE_DATE - (day + k) * 86400000).toISOString().slice(0, 10);
+        return { author, stars, comment: pick(COMMENTS[stars === 5 && target < 4 ? 'mid' : bucket], rng), date };
+      });
+      entries.push({
+        restaurant: {
+          id,
+          ownerUid: owned.get(id) ?? `fixture-idf-owner-${city.key}-${pad(i + 1)}`,
+          name,
+          address,
+          location: { geopoint: { latitude, longitude }, geohash: geohash(latitude, longitude) },
+          parkingInfo: pick(PARKING, rng),
+          offerText: offerPools[category].shift(),
+          offerActive: !IDF_OFFER_OFF[city.key].includes(i),
+          validated: !IDF_PENDING[city.key].includes(i),
+          createdAt: new Date(IDF_BASE_DATE + entries.length * 3600000).toISOString(),
+        },
+        extras: {
+          city: city.name,
+          area: cluster ? cluster.label : city.name,
+          category,
+          categoryLabel: CATEGORIES[category].label,
+          hours: hoursFor(category, rng),
+          rating: target,
+          reviews,
+          avatar: `avatars/${id}.svg`,
+        },
+      });
+    }
+  }
+  const owners = entries
+    .map((e) => e.restaurant.ownerUid)
+    .filter((uid) => uid.startsWith('fixture-idf-owner-'))
+    .map((uid) => {
+      const suffix = uid.slice('fixture-idf-owner-'.length);
+      return { uid, role: 'merchant', name: `Propriétaire ${suffix} (test)`, email: `owner-idf-${suffix}@driverbreak.test` };
+    });
+  return {
+    _warning: WARNING,
+    _notes: [
+      'A fixed set of fictional merchants in Arcueil, Gentilly, Cachan and Paris (#69). --lat, --lng and --preset never move it.',
+      'Each entry has `restaurant`, which is exactly a document of the `restaurants` collection (see ARCHITECTURE.md), and `extras`, which is NOT part of the schema and is never written to Firestore.',
+      'createdAt is an ISO 8601 UTC string here and becomes a Firestore timestamp when seeded.',
+      '`cities[].osmBox` is the OpenStreetMap / Nominatim bounding box of the commune (2026-11-21). Small communes place points in `innerBox`, checked against the commune boundary. Paris places them in `parisClusters`.',
+      '`searchPoints` are the points the tests run the driver search from.',
+      '`owners` are merchant profiles for the restaurants owned by no test account. They get a `users` profile and no sign-in.',
+    ],
+    cities: IDF_CITIES.map(({ key, name, postcode, count, osmBox, innerBox }) => ({ key, name, postcode: postcode ?? '75001-75020', count, osmBox, innerBox: innerBox ?? null })),
+    parisClusters: PARIS_CLUSTERS.map(({ key, label, postcode, lat, lng, count }) => ({ key, label, postcode, center: { latitude: lat, longitude: lng }, count, radiusMeters: PARIS_CLUSTER_RADIUS_METERS })),
+    parisWoods: PARIS_WOODS,
+    searchPoints: idfSearchPoints(),
+    owners,
+    restaurants: entries,
+  };
+}
+
+const IDF_CSV_COLUMNS = ['id', 'ownerUid', 'name', 'address', 'latitude', 'longitude', 'geohash', 'parkingInfo', 'offerText', 'offerActive', 'validated', 'createdAt', 'city', 'area', 'category', 'rating', 'reviewCount', 'hours', 'reviews', 'avatar'];
+
+function csvCell(v) {
+  const s = String(v);
+  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+const hoursText = (hours) => DAYS.map((d) => `${d} ${hours[d].length ? hours[d].map((h) => `${h.open}-${h.close}`).join('/') : 'closed'}`).join('; ');
+const reviewsText = (reviews) => reviews.map((v) => `${v.author} (${v.stars}/5): ${v.comment}`).join(' | ');
+
+/** The CSV row of an Île-de-France entry, as strings, in IDF_CSV_COLUMNS order. */
+function idfCsvValues({ restaurant: r, extras: x }) {
+  return [r.id, r.ownerUid, r.name, r.address, r.location.geopoint.latitude, r.location.geopoint.longitude, r.location.geohash, r.parkingInfo, r.offerText, r.offerActive, r.validated, r.createdAt, x.city, x.area, x.category, x.rating, x.reviews.length, hoursText(x.hours), reviewsText(x.reviews), x.avatar].map(String);
+}
+
+export function idfMerchantsCsv(data) {
+  return [IDF_CSV_COLUMNS.join(','), ...data.restaurants.map((e) => idfCsvValues(e).map(csvCell).join(','))].join('\n') + '\n';
+}
+
+/** Google Maps link that opens one exact position. */
+export const googleMapsUrl = (latitude, longitude) => `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+
+/** A static, self-contained HTML index of the set, grouped by city: no script, no external file. */
+export function idfMapHtml(data) {
+  const sections = IDF_CITIES.map((city) => {
+    const rows = data.restaurants.filter((e) => e.extras.city === city.name).map(({ restaurant: r, extras: x }) => {
+      const { latitude, longitude } = r.location.geopoint;
+      const status = [r.validated ? 'validé' : 'en attente', r.offerActive ? 'offre active' : 'offre coupée'].join(', ');
+      return `        <tr>
+          <td><code>${xml(r.id)}</code></td>
+          <td>${xml(r.name)}</td>
+          <td>${xml(x.categoryLabel)}</td>
+          <td>${xml(x.area)}</td>
+          <td>${xml(r.address)}</td>
+          <td>${xml(r.offerText)}</td>
+          <td>${status}</td>
+          <td><a href="${xml(googleMapsUrl(latitude, longitude))}" target="_blank" rel="noopener noreferrer">${latitude.toFixed(6)}, ${longitude.toFixed(6)}</a></td>
+        </tr>`;
+    });
+    const where = city.innerBox
+      ? `Points in the inner box ${city.innerBox.south}–${city.innerBox.north} N, ${city.innerBox.west}–${city.innerBox.east} E.`
+      : `Points in ${PARIS_CLUSTERS.length} clusters, at most ${PARIS_CLUSTER_RADIUS_METERS} m from their center.`;
+    return `  <section id="${city.key}" data-city="${city.name}">
+    <h2>${city.name} (${rows.length})</h2>
+    <p>${where}</p>
+    <table>
+      <thead>
+        <tr><th>id</th><th>Nom</th><th>Catégorie</th><th>Secteur</th><th>Adresse</th><th>Offre</th><th>Statut</th><th>Coordonnées (Google Maps)</th></tr>
+      </thead>
+      <tbody>
+${rows.join('\n')}
+      </tbody>
+    </table>
+  </section>`;
+  });
+  const points = data.searchPoints.map((p) => `      <li>${xml(p.label)}: ${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)}</li>`).join('\n');
+  return `<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Île-de-France test merchants</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; color: #111; background: #fff; }
+    .warning { background: #b91c1c; color: #fff; padding: 8px 12px; font-weight: 700; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+  <p class="warning">${xml(WARNING)}</p>
+  <h1>Île-de-France test merchants (${data.restaurants.length})</h1>
+  <p>Generated by <code>fixtures/generate.mjs</code> from <code>merchants.json</code>. Each link opens that exact position in Google Maps, in a new tab.</p>
+  <p>Driver search points used by the tests:</p>
+  <ul>
+${points}
+  </ul>
+${sections.join('\n')}
+</body>
+</html>
+`;
+}
 
 // ---------- Semantic checks (used by --check) ----------
 
@@ -476,7 +783,143 @@ export function validateOnDisk(root, { lat, lng }) {
   }
   const owners = new Set([...accounts.accounts.map((a) => a.uid), ...data.owners.map((o) => o.uid)]);
   for (const { restaurant: r } of list) if (!owners.has(r.ownerUid)) fail(`${r.id}: owner ${r.ownerUid} has no profile`);
+  problems.push(...validateIdfOnDisk(root, { nearby: data, accounts: accounts.accounts }));
   return problems;
+}
+
+export const RESTAURANT_SCHEMA = ['id', 'ownerUid', 'name', 'address', 'location', 'parkingInfo', 'offerText', 'offerActive', 'validated', 'createdAt'];
+
+/** Problems with one `restaurants` document: exact fields, types, rule lengths and geohash. */
+export function restaurantProblems(r) {
+  const out = [];
+  if (JSON.stringify(Object.keys(r)) !== JSON.stringify(RESTAURANT_SCHEMA)) out.push('fields are not exactly the restaurants schema');
+  for (const f of ['id', 'ownerUid', 'name', 'address', 'parkingInfo', 'offerText', 'createdAt']) if (typeof r[f] !== 'string') out.push(`${f} must be a string`);
+  if (out.length) return out;
+  for (const f of ['id', 'ownerUid', 'name', 'address']) if (!r[f]) out.push(`${f} must not be empty`);
+  if (r.name.length > 100 || r.address.length > 300 || r.parkingInfo.length > 200 || r.offerText.length > 200) out.push('a text is longer than the rules allow');
+  if (typeof r.offerActive !== 'boolean' || typeof r.validated !== 'boolean') out.push('offerActive and validated must be booleans');
+  if (Number.isNaN(Date.parse(r.createdAt)) || new Date(r.createdAt).toISOString() !== r.createdAt) out.push('createdAt must be an ISO 8601 UTC timestamp');
+  const loc = r.location ?? {};
+  if (JSON.stringify(Object.keys(loc)) !== '["geopoint","geohash"]' || JSON.stringify(Object.keys(loc.geopoint ?? {})) !== '["latitude","longitude"]') {
+    out.push('location must be exactly { geopoint: { latitude, longitude }, geohash }');
+    return out;
+  }
+  const { latitude, longitude } = loc.geopoint;
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') out.push('geopoint must hold numbers');
+  else if (loc.geohash !== geohash(latitude, longitude) || loc.geohash.length !== 10) out.push('wrong geohash');
+  return out;
+}
+
+export const inBox = (b, latitude, longitude) => latitude >= b.south && latitude <= b.north && longitude >= b.west && longitude <= b.east;
+const boxesOverlap = (a, b) => a.south < b.north && b.south < a.north && a.west < b.east && b.west < a.east;
+
+/** Checks of the Île-de-France set (#69). `nearby` is the #65 data, for the id and name collisions. */
+export function validateIdfOnDisk(root, { nearby, accounts }) {
+  const problems = [];
+  const fail = (m) => problems.push(m);
+  const dir = join(root, 'ile-de-france-merchants');
+  const data = JSON.parse(readFileSync(join(dir, 'merchants.json'), 'utf8'));
+  const list = data.restaurants;
+  if (list.length !== 110) fail(`Île-de-France: expected 110 merchants, got ${list.length}`);
+  const cities = Object.fromEntries(IDF_CITIES.map((c) => [c.name, c]));
+  const nearbyNames = new Set(nearby.restaurants.map((e) => e.restaurant.name));
+  const nearbyIds = new Set(nearby.restaurants.map((e) => e.restaurant.id));
+  const ids = new Set();
+  const names = new Set();
+  const offers = new Set();
+  const counts = {};
+  const categoriesByCity = {};
+  for (const { restaurant: r, extras: x } of list) {
+    const label = r.id;
+    for (const p of restaurantProblems(r)) fail(`${label}: ${p}`);
+    if (ids.has(r.id) || nearbyIds.has(r.id)) fail(`${label}: duplicate id`);
+    ids.add(r.id);
+    if (names.has(r.name) || nearbyNames.has(r.name)) fail(`${label}: duplicate name ${r.name}`);
+    names.add(r.name);
+    if (offers.has(r.offerText)) fail(`${label}: duplicate offer ${r.offerText}`);
+    offers.add(r.offerText);
+    const city = cities[x.city];
+    if (!city) { fail(`${label}: unknown city ${x.city}`); continue; }
+    counts[city.key] = (counts[city.key] ?? 0) + 1;
+    (categoriesByCity[city.key] ??= new Set()).add(x.category);
+    if (!new RegExp(`^fixture-idf-${city.key}-\\d{2}$`).test(r.id)) fail(`${label}: id must be fixture-idf-${city.key}-NN`);
+    if (!CATEGORIES[x.category]) fail(`${label}: unknown category ${x.category}`);
+    const { latitude, longitude } = r.location.geopoint;
+    if (!inBox(city.osmBox, latitude, longitude)) fail(`${label}: outside the ${city.name} OSM bounding box`);
+    if (city.innerBox) {
+      if (!inBox(city.innerBox, latitude, longitude)) fail(`${label}: outside the ${city.name} inner box`);
+      if (!r.address.endsWith(`, ${city.postcode} ${city.name}`)) fail(`${label}: address must end with ${city.postcode} ${city.name}`);
+    } else {
+      const cluster = PARIS_CLUSTERS.find((k) => k.label === x.area);
+      if (!cluster) fail(`${label}: unknown Paris cluster ${x.area}`);
+      else {
+        const d = distanceMeters(cluster.lat, cluster.lng, latitude, longitude);
+        if (d > PARIS_CLUSTER_RADIUS_METERS) fail(`${label}: ${Math.round(d)} m from the ${cluster.label} center`);
+        if (!r.address.endsWith(`, ${cluster.postcode} Paris`)) fail(`${label}: address must end with ${cluster.postcode} Paris`);
+      }
+      for (const [wood, box] of Object.entries(PARIS_WOODS)) if (inBox(box, latitude, longitude)) fail(`${label}: in the ${wood}`);
+    }
+    if (!(x.rating >= 3 && x.rating <= 5)) fail(`${label}: rating out of 3.0 to 5.0`);
+    if (x.reviews.length < 2 || x.reviews.length > 4) fail(`${label}: expected 2 to 4 reviews`);
+    for (const day of DAYS) if (!Array.isArray(x.hours[day])) fail(`${label}: no hours for ${day}`);
+    if (!existsSync(join(dir, x.avatar))) fail(`${label}: missing avatar ${x.avatar}`);
+  }
+  for (const c of IDF_CITIES) {
+    if (counts[c.key] !== c.count) fail(`${c.name}: expected ${c.count} merchants, got ${counts[c.key] ?? 0}`);
+    if (!categoriesByCity[c.key]?.has('cafe') || !categoriesByCity[c.key]?.has('restaurant')) fail(`${c.name}: needs both cafés and restaurants`);
+    if (c.innerBox && !(inBox(c.osmBox, c.innerBox.south, c.innerBox.west) && inBox(c.osmBox, c.innerBox.north, c.innerBox.east))) fail(`${c.name}: inner box is not inside the OSM box`);
+  }
+  const inner = IDF_CITIES.filter((c) => c.innerBox);
+  for (let i = 0; i < inner.length; i++) {
+    for (let j = i + 1; j < inner.length; j++) if (boxesOverlap(inner[i].innerBox, inner[j].innerBox)) fail(`${inner[i].name} and ${inner[j].name} inner boxes overlap`);
+  }
+  const restaurants = list.map((e) => e.restaurant);
+  if (restaurants.every((r) => r.validated)) fail('Île-de-France: no pending merchant');
+  if (restaurants.every((r) => r.offerActive)) fail('Île-de-France: no merchant with the offer off');
+  // A driver at each search point gets a partner of that city, as the app picks it.
+  for (const p of data.searchPoints) {
+    const partner = selectNearestPartner(restaurants, p.latitude, p.longitude);
+    if (!partner) fail(`${p.label}: no visible partner 200 to 500 m away`);
+    else if (!partner.id.startsWith(`fixture-idf-${p.city}-`)) fail(`${p.label}: nearest partner ${partner.id} is not in ${p.city}`);
+  }
+  if (data.searchPoints.length !== IDF_CITIES.length - 1 + PARIS_CLUSTERS.length) fail('Île-de-France: wrong number of search points');
+
+  const [header, ...rows] = parseCsv(readFileSync(join(dir, 'merchants.csv'), 'utf8'));
+  if (JSON.stringify(header) !== JSON.stringify(IDF_CSV_COLUMNS)) fail('Île-de-France CSV: wrong header');
+  if (rows.length !== list.length) fail(`Île-de-France CSV has ${rows.length} rows, JSON has ${list.length}`);
+  rows.forEach((row, i) => {
+    if (list[i] && JSON.stringify(row) !== JSON.stringify(idfCsvValues(list[i]))) fail(`Île-de-France CSV row ${i + 1} (${list[i].restaurant.id}) differs from the JSON`);
+  });
+
+  const map = readFileSync(join(dir, 'merchants-map.html'), 'utf8');
+  if (/<script|<link|@import|url\(/i.test(map)) fail('merchants-map.html must have no script and no external resource');
+  const links = mapLinks(map);
+  if ((map.match(/google\.com\/maps/g) ?? []).length !== links.length) fail('merchants-map.html has a Google Maps link in another form');
+  if (links.length !== list.length) fail(`merchants-map.html has ${links.length} Google Maps links, expected ${list.length}`);
+  links.forEach((l, i) => {
+    const r = list[i]?.restaurant;
+    if (r && (l.latitude !== r.location.geopoint.latitude || l.longitude !== r.location.geopoint.longitude || l.city !== list[i].extras.city)) {
+      fail(`merchants-map.html link ${i + 1} does not match ${r.id}`);
+    }
+  });
+
+  const profiles = new Set([...accounts.map((a) => a.uid), ...data.owners.map((o) => o.uid)]);
+  for (const o of data.owners) if (o.role !== 'merchant' || !o.email.endsWith('@driverbreak.test')) fail(`${o.uid}: owners are merchants on the .test domain`);
+  for (const r of restaurants) if (!profiles.has(r.ownerUid)) fail(`${r.id}: owner ${r.ownerUid} has no profile`);
+  return problems;
+}
+
+/** The Google Maps links of merchants-map.html, in order, with the city section each one is in. */
+export function mapLinks(html) {
+  const out = [];
+  const sections = html.split(/<section /).slice(1);
+  for (const section of sections) {
+    const city = /data-city="([^"]+)"/.exec(section)?.[1];
+    for (const m of section.matchAll(/<a href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=(-?\d+\.\d{6}),(-?\d+\.\d{6})" target="_blank" rel="noopener noreferrer">/g)) {
+      out.push({ city, latitude: Number(m[1]), longitude: Number(m[2]) });
+    }
+  }
+  return out;
 }
 
 /** Minimal RFC 4180 reader: quotes, doubled quotes, commas and newlines inside quotes. */
@@ -517,7 +960,14 @@ export function buildAll({ lat, lng, presetName }) {
   for (const a of accounts.accounts) {
     files.set(`test-accounts/${a.avatar}`, avatarSvg({ text: a.avatarText, color: a.avatarColor, label: a.avatarLabel }));
   }
-  return { files, merchants, accounts };
+  const idf = buildIdfMerchants();
+  files.set('ile-de-france-merchants/merchants.json', json(idf));
+  files.set('ile-de-france-merchants/merchants.csv', idfMerchantsCsv(idf));
+  files.set('ile-de-france-merchants/merchants-map.html', idfMapHtml(idf));
+  for (const { restaurant, extras } of idf.restaurants) {
+    files.set(`ile-de-france-merchants/${extras.avatar}`, avatarSvg({ text: initials(restaurant.name), color: CATEGORIES[extras.category].color }));
+  }
+  return { files, merchants, accounts, idf };
 }
 
 function parseArgs(argv) {
@@ -563,16 +1013,16 @@ function main() {
       console.error(`Fixtures are inconsistent:\n  ${semantic.join('\n  ')}`);
       process.exit(1);
     }
-    console.log(`OK: ${files.size} files match the generator, and the JSON, the CSV, the schema and the distances are consistent.`);
+    console.log(`OK: ${files.size} files match the generator, and the JSON, the CSV, the map index, the schema, the distances and the city boxes are consistent.`);
     return;
   }
-  for (const dir of ['nearby-merchants/avatars', 'test-accounts/avatars']) {
+  for (const dir of ['nearby-merchants/avatars', 'test-accounts/avatars', 'ile-de-france-merchants/avatars']) {
     const full = join(root, dir);
     mkdirSync(full, { recursive: true });
     for (const f of readdirSync(full)) if (f.endsWith('.svg')) rmSync(join(full, f));
   }
   for (const [path, content] of files) writeFileSync(join(root, path), content);
-  console.log(`Wrote ${files.size} files, centered on ${args.lat}, ${args.lng} (${args.preset}).`);
+  console.log(`Wrote ${files.size} files: nearby merchants centered on ${args.lat}, ${args.lng} (${args.preset}), and the fixed Île-de-France set.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="CG">
+  <title>CG (test avatar)</title>
+  <circle cx="64" cy="64" r="64" fill="#c0392b"/>
+  <text x="64" y="82" font-family="Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" text-anchor="middle">CG</text>
+  
+</svg>

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // TEST ONLY – NEVER USE IN PRODUCTION.
 //
-// Loads the fictional test accounts and nearby merchants into the LOCAL Firebase emulators (Auth and
-// Firestore). It talks to the emulators' REST APIs, so it needs no dependency and no credentials.
+// Loads the fictional test accounts, the nearby merchants (#65) and the Île-de-France merchants (#69)
+// into the LOCAL Firebase emulators (Auth and Firestore). It talks to the emulators' REST APIs, so it needs no dependency and no credentials.
 //
 //   FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 //     node fixtures/seed-emulators.mjs [--project demo-driver-break] [--only accounts|restaurants] [--verify]
@@ -113,6 +113,8 @@ async function main() {
 
   const accounts = JSON.parse(readFileSync(join(ROOT, 'test-accounts/accounts.json'), 'utf8')).accounts;
   const merchants = JSON.parse(readFileSync(join(ROOT, 'nearby-merchants/merchants.json'), 'utf8'));
+  const idf = JSON.parse(readFileSync(join(ROOT, 'ile-de-france-merchants/merchants.json'), 'utf8'));
+  const owners = [...merchants.owners, ...idf.owners];
   const authBase = `http://${authHost}/identitytoolkit.googleapis.com/v1`;
   const docBase = `http://${firestoreHost}/v1/projects/${project}/databases/(default)/documents`;
   const createdAt = merchants.restaurants[0].restaurant.createdAt;
@@ -142,16 +144,18 @@ async function main() {
       if (!created.ok) throw new Error(`create ${account.email}: HTTP ${created.status} ${JSON.stringify(created.body)}`);
       await writeDoc('users', account.uid, userFields(account, createdAt));
     }
-    for (const owner of merchants.owners) await writeDoc('users', owner.uid, userFields(owner, createdAt));
-    console.log(`Accounts: ${accounts.length} sign-ins with profiles, ${merchants.owners.length} extra owner profiles (no sign-in).`);
+    for (const owner of owners) await writeDoc('users', owner.uid, userFields(owner, createdAt));
+    console.log(`Accounts: ${accounts.length} sign-ins with profiles, ${owners.length} extra owner profiles (no sign-in).`);
   }
 
   if (args.only !== 'accounts') {
     for (const { restaurant } of merchants.restaurants) await writeDoc('restaurants', restaurant.id, restaurantFields(restaurant));
     console.log(`Restaurants: ${merchants.restaurants.length} written, around ${merchants.reference.latitude}, ${merchants.reference.longitude}.`);
+    for (const { restaurant } of idf.restaurants) await writeDoc('restaurants', restaurant.id, restaurantFields(restaurant));
+    console.log(`Restaurants: ${idf.restaurants.length} written in Arcueil, Gentilly, Cachan and Paris.`);
   }
 
-  if (args.verify) await verify({ accounts, merchants, authBase, docBase, password, project, only: args.only });
+  if (args.verify) await verify({ accounts, merchants, idf, authBase, docBase, password, project, only: args.only });
   console.log(`Done on project ${project}, Auth ${authHost}, Firestore ${firestoreHost}.`);
 }
 
@@ -215,7 +219,8 @@ export function expectedSearch(merchants, latitude, longitude, radiusMeters) {
 }
 
 /** Signs in for real with each account, reads each profile under the security rules, then replays the searches. */
-async function verify({ accounts, merchants, authBase, docBase, password, only }) {
+async function verify({ accounts, merchants, idf, authBase, docBase, password, only }) {
+  const all = { restaurants: [...merchants.restaurants, ...idf.restaurants] };
   let failed = 0;
   const report = (good, message) => {
     console.log(`${good ? 'OK  ' : 'FAIL'} ${message}`);
@@ -246,7 +251,7 @@ async function verify({ accounts, merchants, authBase, docBase, password, only }
     const found = await driverSearch(docBase, driverToken, latitude, longitude, MAX_SEARCH_RADIUS_METERS);
     const expected = expectedSearch(merchants, latitude, longitude, MAX_SEARCH_RADIUS_METERS);
     const sameSet = JSON.stringify(found.map((r) => r.id).sort()) === JSON.stringify(expected.map((r) => r.id).sort());
-    report(sameSet && found.length > 0, `driver search as driver1, 500 m around ${latitude}, ${longitude}: ${found.length} found, ${expected.length} expected`);
+    report(sameSet && found.length > 0 && !found.some((r) => r.id.startsWith('fixture-idf-')), `driver search as driver1, 500 m around ${latitude}, ${longitude}: ${found.length} found, ${expected.length} expected, none in Île-de-France`);
     const partner = selectNearestPartner(found, latitude, longitude);
     const wanted = selectNearestPartner(merchants.restaurants.map((e) => e.restaurant), latitude, longitude);
     report(partner && partner.id === wanted?.id, `nearest partner 200 to 500 m: ${partner?.id ?? 'none'} at ${partner?.distanceMeters ?? '-'} m, expected ${wanted?.id ?? 'none'}`);
@@ -258,6 +263,14 @@ async function verify({ accounts, merchants, authBase, docBase, password, only }
     const pending = merchants.restaurants.find(({ restaurant: r }) => !r.validated)?.restaurant;
     const denied = await call(`${docBase}/restaurants/${pending.id}`, { headers: { Authorization: `Bearer ${driverToken}` } }, 'read pending');
     report(denied.status === 403, `driver cannot read pending ${pending.id} (HTTP ${denied.status})`);
+    // The same search from each Île-de-France search point finds partners of that city.
+    for (const p of idf.searchPoints) {
+      const near = await driverSearch(docBase, driverToken, p.latitude, p.longitude, MAX_SEARCH_RADIUS_METERS);
+      const want = expectedSearch(all, p.latitude, p.longitude, MAX_SEARCH_RADIUS_METERS);
+      const same = JSON.stringify(near.map((r) => r.id).sort()) === JSON.stringify(want.map((r) => r.id).sort());
+      const nearest = selectNearestPartner(near, p.latitude, p.longitude);
+      report(same && nearest?.id.startsWith(`fixture-idf-${p.city}-`), `driver search, 500 m around ${p.label} (${p.latitude}, ${p.longitude}): ${near.length} found, ${want.length} expected, nearest partner ${nearest?.id ?? 'none'} at ${nearest?.distanceMeters ?? '-'} m`);
+    }
   }
   for (const uid of ['test-merchant-1', 'test-merchant-2']) {
     const token = tokens.get(uid);
@@ -266,7 +279,7 @@ async function verify({ accounts, merchants, authBase, docBase, password, only }
     const query = { structuredQuery: { from: [{ collectionId: 'restaurants' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: str(uid) } } } };
     const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'merchant query');
     const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
-    const expected = merchants.restaurants.filter(({ restaurant: r }) => r.ownerUid === uid).length;
+    const expected = all.restaurants.filter(({ restaurant: r }) => r.ownerUid === uid).length;
     report(res.ok && found === expected && found > 0, `${uid} sees their own restaurants, validated or not: ${found} found, ${expected} expected`);
   }
   const adminToken = tokens.get('test-admin-1');
@@ -275,7 +288,7 @@ async function verify({ accounts, merchants, authBase, docBase, password, only }
     const query = { structuredQuery: { from: [{ collectionId: 'restaurants' }] } };
     const res = await call(`${docBase}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(query) }, 'admin query');
     const found = Array.isArray(res.body) ? res.body.filter((r) => r.document).length : -1;
-    report(res.ok && found === merchants.restaurants.length, `admin sees every restaurant: ${found} found, ${merchants.restaurants.length} expected`);
+    report(res.ok && found === all.restaurants.length, `admin sees every restaurant: ${found} found, ${all.restaurants.length} expected`);
   }
   return finish(failed);
 }

@@ -30,6 +30,7 @@ import com.elotmanik.driverbreak.testing.EmulatorTestSupport
 import com.elotmanik.driverbreak.testing.FakeNavigationActivity
 import com.elotmanik.driverbreak.testing.MockLocation
 import com.elotmanik.driverbreak.testing.SeedRestaurant
+import com.elotmanik.driverbreak.testing.allowNotifications
 import com.elotmanik.driverbreak.testing.grantRuntimePermission
 import com.elotmanik.driverbreak.testing.waitForTagOrFailOnError
 import org.junit.After
@@ -75,8 +76,10 @@ class NavigationHandoffJourneyTest {
         forgetNavigationChoice()
         restaurant = seedPartner()
         mockLocation.start()
-        // The search asks for the microphone too. Granted, so no dialog covers the app.
+        // The search asks for the microphone and, from API 33, notifications too (#64).
+        // Granted, so no dialog covers the app.
         grantRuntimePermission(Manifest.permission.RECORD_AUDIO)
+        allowNotifications()
     }
 
     @After

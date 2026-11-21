@@ -3,6 +3,7 @@ package com.elotmanik.driverbreak.driver.home
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,12 +69,16 @@ private val LOCATION_PERMISSIONS = listOf(
 
 /**
  * What the dialog asks for. The microphone is asked when the search starts, so
- * no dialog opens later while an offer is announced.
+ * no dialog opens later while an offer is announced. Notifications are a runtime
+ * permission from API 33 only, and show the search notification while location is in use.
  */
-private fun DriverHomeUiState.AskingPermission.permissions(): Array<String> =
-    (if (location) LOCATION_PERMISSIONS else emptyList())
-        .plus(if (microphone) listOf(Manifest.permission.RECORD_AUDIO) else emptyList())
-        .toTypedArray()
+private fun DriverHomeUiState.AskingPermission.permissions(): Array<String> = buildList {
+    if (location) addAll(LOCATION_PERMISSIONS)
+    if (microphone) add(Manifest.permission.RECORD_AUDIO)
+    if (notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}.toTypedArray()
 
 @Composable
 fun DriverHomeScreen(
@@ -88,7 +93,8 @@ fun DriverHomeScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { results ->
         // A partner 200 to 500 meters away cannot be found with an approximate location.
-        // Only location gates the search: without the microphone, the driver answers with the buttons.
+        // Only location gates the search: without the microphone, the driver answers with the buttons,
+        // and without notifications, the search runs with its notification hidden.
         viewModel.onPermissionResult(granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true)
     }
 
@@ -227,6 +233,11 @@ private fun ActivationContent(
     )
     Text(
         text = stringResource(R.string.driver_microphone_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        text = stringResource(R.string.driver_notification_hint),
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )

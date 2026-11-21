@@ -15,9 +15,11 @@ import com.elotmanik.driverbreak.driver.bubble.BubbleSession
 import com.elotmanik.driverbreak.driver.bubble.ForegroundBubbleOverlay
 import com.elotmanik.driverbreak.driver.bubble.OverlayPermission
 import com.elotmanik.driverbreak.driver.bubble.SettingsOverlayPermission
+import com.elotmanik.driverbreak.driver.location.AndroidNotificationPermission
 import com.elotmanik.driverbreak.driver.location.ForegroundSearchLocation
 import com.elotmanik.driverbreak.driver.location.FusedLocationTracker
 import com.elotmanik.driverbreak.driver.location.LocationTracker
+import com.elotmanik.driverbreak.driver.location.NotificationPermission
 import com.elotmanik.driverbreak.driver.navigation.AndroidNavigationAppRepository
 import com.elotmanik.driverbreak.driver.navigation.IntentNavigationHandoff
 import com.elotmanik.driverbreak.driver.navigation.NavigationAppRepository
@@ -56,6 +58,9 @@ class AppContainer(context: Context) {
 
     /** The foreground service that keeps an activated search running behind a navigation app (#30). */
     val searchLocation: ForegroundSearchLocation = ForegroundSearchLocation(context)
+
+    /** Asked when the search starts, so that service's notification shows on API 33 and up (#64). */
+    val notificationPermission: NotificationPermission = AndroidNotificationPermission(context)
 
     val bubbleSession: BubbleSession = BubbleSession()
 

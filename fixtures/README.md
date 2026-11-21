@@ -98,7 +98,7 @@ The bounding boxes of the communes, from OpenStreetMap / Nominatim on 2026-11-21
 
 Those rectangles overlap near the borders, so a point in one is not always in that commune. Each small commune therefore places its 20 points on a jittered 4 x 5 grid in its **inner box**: a rectangle inside the OSM box, disjoint from the other inner boxes, whose whole area was checked against the commune's OSM boundary polygon on 2026-11-21. All 110 points were also checked one by one against those polygons, and the Paris points against their arrondissement's polygon.
 
-Paris has 50 points in 8 clusters, each from 60 to 380 m of its center. Each center is more than 380 m from its arrondissement's boundary, so the postcode matches, and none is in the Bois de Boulogne or the Bois de Vincennes:
+Paris has 50 points in 8 clusters, each from 60 to 380 m of its center. Each center is more than 380 m from its arrondissement's boundary, so the postcode matches, and none is in the Bois de Boulogne or the Bois de Vincennes. The closest to the city limit is the Maison-Blanche cluster, next to Gentilly and Le Kremlin-Bicêtre: its center is 579 m from the Paris boundary, and its southernmost point (`paris-20`, 48.818943) is still 321 m inside Paris, measured on the OSM polygon on 2026-11-21.
 
 | Cluster | Center | Merchants |
 | --- | --- | --- |

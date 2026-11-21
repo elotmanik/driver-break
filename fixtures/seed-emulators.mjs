@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // TEST ONLY – NEVER USE IN PRODUCTION.
 //
-// Loads the fictional test accounts, the nearby merchants (#65) and the Île-de-France merchants (#69)
-// into the LOCAL Firebase emulators (Auth and Firestore). It talks to the emulators' REST APIs, so it needs no dependency and no credentials.
+// Loads the fictional test accounts, the nearby merchants (#65) and the Île-de-France
+// merchants (#69) into the LOCAL Firebase emulators (Auth and Firestore). It talks to the
+// emulators' REST APIs, so it needs no dependency and no credentials.
 //
 //   FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
 //     node fixtures/seed-emulators.mjs [--project demo-driver-break] [--only accounts|restaurants] [--verify]

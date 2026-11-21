@@ -387,6 +387,7 @@ export function buildAccounts() {
     accounts: [...drivers, ...merchants, admin],
   };
 }
+
 // ---------- Île-de-France merchants (#69) ----------
 
 /**

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST ONLY – NEVER USE IN PRODUCTION. Fictional drives over fictional merchants, for automated tests. -->
+<gpx version="1.1" creator="driver-break fixtures/generate-routes.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>ineligible-merchants</name>
+    <desc>Points where the nearest merchant in the band is not validated or has its offer off, and points where it is alone (fixture-idf-paris-11, fixture-idf-paris-04), and one with only a merchant under 200 m (fixture-idf-paris-37).</desc>
+    <time>2026-11-23T11:30:00.000Z</time>
+  </metadata>
+  <trk>
+    <name>ineligible-merchants</name>
+    <trkseg>
+      <trkpt lat="48.8305" lon="2.356">
+        <time>2026-11-23T11:30:00.000Z</time>
+        <name>offer-off-nearest</name>
+        <desc>expected: fixture-idf-paris-12 at 269 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8282" lon="2.3265">
+        <time>2026-11-23T11:30:10.000Z</time>
+        <name>pending-nearest</name>
+        <desc>expected: fixture-idf-paris-05 at 247 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8356118" lon="2.3553466">
+        <time>2026-11-23T11:30:20.000Z</time>
+        <name>offer-off-alone</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8335483" lon="2.327138">
+        <time>2026-11-23T11:30:30.000Z</time>
+        <name>pending-alone</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8488248" lon="2.296217">
+        <time>2026-11-23T11:30:40.000Z</time>
+        <name>only-too-close</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

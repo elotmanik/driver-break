@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST ONLY – NEVER USE IN PRODUCTION. Fictional drives over fictional merchants, for automated tests. -->
+<gpx version="1.1" creator="driver-break fixtures/generate-routes.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>bounds</name>
+    <desc>Exactly 200.0 and 500.0 m from fixture-idf-arcueil-02 (in), then 199.9 and 500.1 m (out). Positions are not rounded.</desc>
+    <time>2026-11-23T11:30:00.000Z</time>
+  </metadata>
+  <trk>
+    <name>bounds</name>
+    <trkseg>
+      <trkpt lat="48.81143424499299" lon="2.331330609879501">
+        <time>2026-11-23T11:30:00.000Z</time>
+        <name>bound-500.1</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.808827353770134" lon="2.330269865819975">
+        <time>2026-11-23T11:30:10.000Z</time>
+        <name>bound-200.0</name>
+        <desc>expected: fixture-idf-arcueil-02 at 200 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.80535351058926" lon="2.3288565365548024">
+        <time>2026-11-23T11:30:20.000Z</time>
+        <name>bound-199.9</name>
+        <desc>expected: fixture-idf-arcueil-04 at 270 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.81143337631956" lon="2.3313302563972407">
+        <time>2026-11-23T11:30:30.000Z</time>
+        <name>bound-500.0</name>
+        <desc>expected: fixture-idf-arcueil-02 at 500 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

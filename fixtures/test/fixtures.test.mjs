@@ -1,12 +1,12 @@
 // TEST ONLY – NEVER USE IN PRODUCTION.
 //
-// Integration tests of the fixtures (#65, #66, #69), against the local Auth and Firestore emulators:
+// Integration tests of the fixtures (#65, #66, #69) and of the routes over them (#71), against the local Auth and Firestore emulators:
 //   firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-driver-break \
 //     "node --test fixtures/test/fixtures.test.mjs"
 // or `npm run test:fixtures` in firestore-tests/, which CI runs. The tests clear both emulators.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -268,6 +268,95 @@ describe('Île-de-France merchants (#69)', () => {
       assert.equal(l.longitude, r.location.geopoint.longitude, r.id);
       assert.ok(html.includes(`<code>${r.id}</code>`), r.id);
     });
+  });
+});
+
+describe('routes over the Île-de-France merchants (#71)', () => {
+  const ROUTES_DIR = join(FIXTURES, 'ile-de-france-routes');
+  const routes = JSON.parse(readFileSync(join(ROUTES_DIR, 'routes.json'), 'utf8'));
+  const dirs = [];
+  /** A temp folder with a copy of merchants.json, as the route generator's --out expects. */
+  const tempDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'routes-'));
+    dirs.push(dir);
+    mkdirSync(join(dir, 'ile-de-france-merchants'));
+    writeFileSync(join(dir, 'ile-de-france-merchants/merchants.json'), readFileSync(join(IDF_DIR, 'merchants.json')));
+    return dir;
+  };
+  const files = (dir) => readdirSync(join(dir, 'ile-de-france-routes')).sort();
+  after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+  test('the route files in the repository match the generator', () => {
+    const res = run('generate-routes.mjs', ['--check']);
+    assert.equal(res.status, 0, res.stderr);
+  });
+
+  test('two runs give identical files, equal to the repository', () => {
+    const [a, b] = [tempDir(), tempDir()];
+    assert.equal(run('generate-routes.mjs', ['--out', a]).status, 0);
+    assert.equal(run('generate-routes.mjs', ['--out', b]).status, 0);
+    assert.deepEqual(files(a), files(b));
+    assert.deepEqual(files(a), readdirSync(ROUTES_DIR).sort());
+    for (const f of files(a)) {
+      assert.equal(readFileSync(join(a, 'ile-de-france-routes', f), 'utf8'), readFileSync(join(b, 'ile-de-france-routes', f), 'utf8'), f);
+      assert.equal(readFileSync(join(a, 'ile-de-france-routes', f), 'utf8'), readFileSync(join(ROUTES_DIR, f), 'utf8'), `${f} differs from the repository`);
+    }
+  });
+
+  test('--check fails when a route file is edited, added, or the merchants change', () => {
+    for (const [file, from, to] of [
+      ['routes.json', '"speedMetersPerSecond": 25', '"speedMetersPerSecond": 26'],
+      ['south-to-north.gpx', '<trkpt lat="48.', '<trkpt lat="47.'],
+    ]) {
+      const dir = tempDir();
+      assert.equal(run('generate-routes.mjs', ['--out', dir]).status, 0);
+      const path = join(dir, 'ile-de-france-routes', file);
+      writeFileSync(path, readFileSync(path, 'utf8').replace(from, to));
+      const res = run('generate-routes.mjs', ['--out', dir, '--check']);
+      assert.equal(res.status, 1, file);
+      assert.match(res.stderr, new RegExp(`differs ile-de-france-routes/${file.replace('.', '\\.')}`));
+    }
+    const extra = tempDir();
+    assert.equal(run('generate-routes.mjs', ['--out', extra]).status, 0);
+    writeFileSync(join(extra, 'ile-de-france-routes/old.gpx'), '');
+    assert.match(run('generate-routes.mjs', ['--out', extra, '--check']).stderr, /unexpected ile-de-france-routes\/old\.gpx/);
+    // A partner of the south-to-north drive loses its offer: the expected partners change.
+    const changed = tempDir();
+    assert.equal(run('generate-routes.mjs', ['--out', changed]).status, 0);
+    const path = join(changed, 'ile-de-france-merchants/merchants.json');
+    const data = JSON.parse(readFileSync(path, 'utf8'));
+    data.restaurants.find((e) => e.restaurant.id === 'fixture-idf-arcueil-09').restaurant.offerActive = false;
+    writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+    assert.match(run('generate-routes.mjs', ['--out', changed, '--check']).stderr, /differs ile-de-france-routes\/routes\.json/);
+  });
+
+  test('each expected partner is the nearest eligible merchant 200 to 500 m away, and the bounds are on the bound', () => {
+    const plain = idf.restaurants.map((e) => e.restaurant);
+    let points = 0;
+    for (const r of routes.routes) {
+      for (const p of r.points) {
+        assert.deepEqual(p.expectedPartner, selectNearestPartner(plain, p.latitude, p.longitude) ?? null, `${r.name}#${p.index}`);
+        points++;
+      }
+    }
+    assert.ok(points > 100);
+    const isolated = plain.find((r) => r.id === routes.facts.isolatedMerchant);
+    const bounds = routes.routes.find((r) => r.name === 'bounds').points;
+    for (const [label, nominal] of [['bound-200.0', 200], ['bound-500.0', 500], ['bound-199.9', 199.9], ['bound-500.1', 500.1]]) {
+      const p = bounds.find((q) => q.label === label);
+      const d = distanceMeters(p.latitude, p.longitude, isolated.location.geopoint.latitude, isolated.location.geopoint.longitude);
+      assert.ok(Math.abs(d - nominal) <= 1e-7, `${label}: ${d}`);
+    }
+    assert.deepEqual(bounds.map((p) => p.expectedPartner?.id === isolated.id), [false, true, false, true]);
+  });
+
+  test('each GPX track has the route points that are not late fixes, in order', () => {
+    for (const r of routes.routes) {
+      const gpx = readFileSync(join(ROUTES_DIR, `${r.name}.gpx`), 'utf8');
+      const track = [...gpx.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)">/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      assert.deepEqual(track, r.points.filter((p) => p.fixedAtMillis === undefined).map((p) => [p.latitude, p.longitude]), r.name);
+      assert.match(gpx, /TEST ONLY/);
+    }
   });
 });
 

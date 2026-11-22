@@ -3,7 +3,7 @@
 > **TEST ONLY – NEVER USE IN PRODUCTION.**
 > Everything here is fictional. The accounts have a dummy shared password that is written in this repository. Never load this data into a real Firebase project and never reuse these emails or this password anywhere else. The seed script refuses to run against anything but the local emulators.
 
-This folder holds three sets of fixtures, one generator and one seed script. No dependency: Node.js 22 or newer.
+This folder holds three sets of fixtures, simulated drives over the Île-de-France set, two generators and one seed script. No dependency: Node.js 22 or newer.
 
 | Path | Content |
 | --- | --- |
@@ -16,10 +16,13 @@ This folder holds three sets of fixtures, one generator and one seed script. No 
 | `ile-de-france-merchants/avatars/*.svg` | One generated avatar per merchant |
 | `test-accounts/accounts.json` | 8 drivers, 2 merchants and 1 admin |
 | `test-accounts/avatars/*.svg` | One generated avatar per account |
-| `generate.mjs` | Regenerates every file above, from a fixed seed |
+| `ile-de-france-routes/routes.json` | 7 simulated drives over the Île-de-France merchants, with the partner expected at each point (#71) |
+| `ile-de-france-routes/*.gpx` | The same drives as GPX tracks |
+| `generate.mjs` | Regenerates the merchants and accounts above, from a fixed seed |
+| `generate-routes.mjs` | Regenerates the routes from `ile-de-france-merchants/merchants.json` |
 | `geo.mjs` | Geohash, distance, query bounds and partner choice, ported from the app's `core/geo/Geo.kt` and `driver/search/PartnerSelection.kt` |
 | `seed-emulators.mjs` | Loads the accounts and merchants into the Auth and Firestore emulators |
-| `test/fixtures.test.mjs` | Integration tests of the generator and the seed, run in CI |
+| `test/fixtures.test.mjs` | Integration tests of the generators and the seed, run in CI |
 
 ## Reference point
 
@@ -119,6 +122,37 @@ Open `ile-de-france-merchants/merchants-map.html` in a browser. It is a static f
 
 To put a phone or the emulator on a search point: `adb emu geo fix 2.3345 48.80475` (longitude first) for Arcueil, for example.
 
+## Simulated drives over the Île-de-France merchants
+
+> **TEST ONLY – NEVER USE IN PRODUCTION.** Fictional drives over fictional merchants (#71).
+
+`generate-routes.mjs` reads `ile-de-france-merchants/merchants.json` and writes `ile-de-france-routes/`. No randomness and no clock: the same merchants give the same files.
+
+```sh
+node fixtures/generate-routes.mjs           # rewrites routes.json and the GPX tracks
+node fixtures/generate-routes.mjs --check   # fails if they differ from the generator or the merchants changed
+```
+
+Run it again after changing the Île-de-France merchants: the expected partners follow them.
+
+`routes.json` lists the drives. Each point is a fix in delivery order: `atMillis` (when it is delivered, from the start of the drive), `fixedAtMillis` when it is a late or cached fix fixed earlier, the position, `speedMetersPerSecond`, an optional `label` the tests refer to, and `expectedPartner`: the nearest validated merchant with an active offer 200 to 500 m away, both bounds included, the smaller id on a tie, or `null`. That is computed from the fixtures with `geo.mjs`, a port of the app's search. `appConstants` holds the app values the drives were built around, `facts` the merchants the generator picked.
+
+| Route | What it drives through |
+| --- | --- |
+| `south-to-north` | Cachan, Arcueil, Gentilly, then Paris at Maison-Blanche and Place d'Italie, through the search points: 100 m every 10 s, across the commune borders |
+| `band-in-out` | Toward `arcueil-02` on a side where no other eligible merchant is within 500 m: into the band, out, and in again |
+| `bounds` | Exactly 200.0 and 500.0 m from `arcueil-02`, then 199.9 and 500.1 m. Not rounded: each point is on its distance to 1e-7 m, on the side named, with the app's haversine |
+| `alesia-stop-and-jitter` | The Alésia cluster: arrive, stop (0 and 0.99 m/s), GPS jitter under 50 m, back to 1 m/s, a fix delivered out of order, then a 60 m and a 400 m jump |
+| `fast-italie-to-mouffetard` | Place d'Italie to Mouffetard at 25 m/s, a fix every 1.5 s. The first fix arrives 30 s after it was fixed |
+| `tunnel-maison-blanche` | Arrive at Maison-Blanche, 60 s without a fix, back at the same place, then no fix at all |
+| `ineligible-merchants` | Where the nearest in the band has its offer off (`paris-11`) or is pending (`paris-04`), where one of them is alone in the band, and where only an eligible merchant under 200 m is near (`paris-37`) |
+
+Positions are rounded to 1e-7 degree (about 1 cm), except the bound points. The commune names are waypoints only: the app knows nothing of cities.
+
+Each GPX track has the same points with their time (from 2026-11-23T11:30:00Z), speed and expected partner, except a late fix, which a track played by time cannot express. To drive one by hand, import it with the GPX/KML import of the emulator's **Extended controls** > **Location** page, or on a phone with a mock-location app.
+
+The tests that replay these drives are described in [TESTING.md](../TESTING.md#route-tests).
+
 ## Photos and avatars
 
 No photo of a real person and no external service. Every avatar is a small SVG generated locally by `generate.mjs`: a colored disc with initials (merchants, one color per category) or with the first letter and the name of an animal (drivers). The file name is in `extras.avatar` and in `accounts.json`. The `users` and `restaurants` schemas have no photo field, so avatars are not in Firestore.
@@ -178,7 +212,7 @@ Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--ver
 cd firestore-tests && npm ci && npm run test:fixtures
 ```
 
-It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset, which leave the Île-de-France files unchanged, and `--check` fails when an Île-de-France file is edited; the Île-de-France set: 20 / 20 / 20 / 50, schema, rule lengths and geohashes, every point in its city's box and inner box (or Paris cluster, away from the woods), unique names and offers, cafés and restaurants in each city, CSV equal to the JSON, the map index with its 110 Google Maps links matching the JSON; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 155 restaurants (45 + 110), no duplicate, and `--only restaurants` writes the 155; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner around the Mountain View point (and no Île-de-France merchant), and a partner of the right city from Arcueil, Gentilly, Cachan and each Paris cluster; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password.
+It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset, which leave the Île-de-France files unchanged, and `--check` fails when an Île-de-France file is edited; the Île-de-France set: 20 / 20 / 20 / 50, schema, rule lengths and geohashes, every point in its city's box and inner box (or Paris cluster, away from the woods), unique names and offers, cafés and restaurants in each city, CSV equal to the JSON, the map index with its 110 Google Maps links matching the JSON; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 155 restaurants (45 + 110), no duplicate, and `--only restaurants` writes the 155; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner around the Mountain View point (and no Île-de-France merchant), and a partner of the right city from Arcueil, Gentilly, Cachan and each Paris cluster; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password; the routes match `generate-routes.mjs`, two runs give identical files, `--check` fails on an edited, an extra file or changed merchants, every expected partner is the nearest eligible merchant in the band, the bound points are on their bound and each GPX track has the route's points.
 
 ## Regenerate and check
 

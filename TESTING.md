@@ -55,7 +55,9 @@ The Firebase emulators need Node.js 22 and Java 21.
 | Tests | Command |
 | --- | --- |
 | Security rules | `cd firestore-tests && npm ci && npm test` |
-| Emulator fixtures and their seed | `cd firestore-tests && npm ci && npm run test:fixtures`. Starts the Auth and Firestore emulators and runs `node --test` |
+| Emulator fixtures, their seed and the routes | `cd firestore-tests && npm ci && npm run test:fixtures`. Starts the Auth and Firestore emulators and runs `node --test` |
+| Route tests, JVM | `./gradlew testDebugUnitTest --tests '*IdfRouteReplayTest'`. See [Route tests](#route-tests) |
+| Route tests, instrumented | As the instrumented tests, with `-Pandroid.testInstrumentationRunnerArguments.class=com.elotmanik.driverbreak.driver.IdfRouteFlowTest`. The functions are not needed: `--only auth,firestore` is enough |
 | Cloud Functions | `cd functions && npm ci && npm test`. Starts the Firestore emulator and runs Jest |
 | Android unit tests and lint | `./gradlew testDebugUnitTest lintDebug` |
 | Android instrumented tests | With an Android emulator running and the functions built (`cd functions && npm run build`): `firestore-tests/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-driver-break "./gradlew connectedDebugAndroidTest -Pdriverbreak.useFirebaseEmulator=true"` |
@@ -67,7 +69,7 @@ The Firebase emulators need Node.js 22 and Java 21.
 
 ## Sample data for the emulators
 
-`fixtures/` holds fictional merchants around the Android emulator's default position, a fixed set of 110 fictional merchants in Arcueil, Gentilly, Cachan and Paris for real-phone checks (with a static map index, `fixtures/ile-de-france-merchants/merchants-map.html`), and test accounts (drivers, merchants and an admin) with an easy shared password, for signing in by hand on the local emulators. `fixtures/seed-emulators.mjs` loads them and refuses to run unless both emulator hosts are local and the project starts with `demo-`. **Test only, never use in production.** See [fixtures/README.md](fixtures/README.md). The app, rules, functions and web tests do not use it: each test sets up its own data. The fixtures have their own integration test, `fixtures/test/fixtures.test.mjs` (`cd firestore-tests && npm run test:fixtures`), which CI runs in the security rules job: generator check, seed refusals, seed run twice, a sign-in for each account through the Auth emulator REST API with its profile read back, and the driver search replayed under the rules, from the Mountain View point and from each Île-de-France search point.
+`fixtures/` holds fictional merchants around the Android emulator's default position, a fixed set of 110 fictional merchants in Arcueil, Gentilly, Cachan and Paris for real-phone checks (with a static map index, `fixtures/ile-de-france-merchants/merchants-map.html`), and test accounts (drivers, merchants and an admin) with an easy shared password, for signing in by hand on the local emulators. `fixtures/seed-emulators.mjs` loads them and refuses to run unless both emulator hosts are local and the project starts with `demo-`. **Test only, never use in production.** See [fixtures/README.md](fixtures/README.md). The other app tests, and the rules, functions and web tests, do not use it: each test sets up its own data. The [route tests](#route-tests) read the Île-de-France merchants and the routes built over them. The fixtures have their own integration test, `fixtures/test/fixtures.test.mjs` (`cd firestore-tests && npm run test:fixtures`), which CI runs in the security rules job: generator check, route generator check, seed refusals, seed run twice, a sign-in for each account through the Auth emulator REST API with its profile read back, and the driver search replayed under the rules, from the Mountain View point and from each Île-de-France search point.
 
 ## Web dashboard end-to-end tests
 
@@ -129,6 +131,32 @@ The harness allows notifications before each test (#64), so the notification is 
 - **API 37:** the same classes ran once. Two failures: `BubbleBackgroundLocationTest`, fixed in the same change, and `BubbleOverlayTest.acceptSitsAboveTheIconAndDeclineSitsBelowIt`. A second run of `SearchLocationServiceTest`, `BubbleBackgroundLocationTest` and `BubbleOverlayTest` then passed, 10 tests.
 
 The tests that need the Firebase emulators were left to CI.
+
+## Route tests
+
+Simulated drives over the 110 fictional Île-de-France merchants (#71). `fixtures/generate-routes.mjs` builds them from `fixtures/ile-de-france-merchants/merchants.json` into `fixtures/ile-de-france-routes/` (`routes.json` and one GPX track per drive), with the partner expected at each point. See [fixtures/README.md](fixtures/README.md#simulated-drives-over-the-île-de-france-merchants). A Gradle task, `syncRouteFixtures`, copies `merchants.json` and `routes.json` into the JVM test resources and the test APK's assets, so the tests read the files of the repository. No real GPS, no network and no real Firebase project.
+
+`IdfRouteReplayTest` (JVM, in the Android unit test job) replays every drive into `DriverHomeViewModel` through `FakeLocationTracker`. The partner search is the app's own `PartnerSearch` over the 110 merchants in memory (`FixturePartnerSearchRepository`), with the geohash ranges and the `validated` and `offerActive` filters of the Firestore query. Time is the test scheduler's, so the 30 s and 180 s position limits pass without waiting. It checks:
+
+- The routes were built around the app's constants (`PartnerSearchLimits`, `PositionFreshness`, `CarMotion`), and the app's search finds the generator's expected partner at every route point.
+- Across Cachan, Arcueil, Gentilly and Paris, every fix shows the nearest eligible partner 200 to 500 m away, with its name, offer and parking, or no partner. Where merchants of two communes are in the band, the nearest wins.
+- Entering the band announces the partner once; closer or farther in the band keeps the same offer; leaving shows no partner. Coming back into the band unanswered announces it again; declined or expired, it comes back silent for the rest of the search, and a new search offers it again.
+- In the Alésia cluster, one partner, the nearest in the band (`paris-05`), with three eligible merchants under 200 m and a pending one ignored. At a strictly equal distance, a twin at the same position, the smaller id wins.
+- 200.0 and 500.0 m are in the band, 199.9 and 500.1 m are not. The points are on their bound to 1e-7 m, not to the last bit of a double, so the `<` against `<=` comparison at exactly 200.0 is left to `PartnerSearchTest.includesTheEdgesOfTheBand`, which injects the distance.
+- At 25 m/s the search goes on: a query every second fix (50 m or more), each offer announced once while it stays the result, and a first fix 30 s old is not searched from.
+- Stopped (0 and 0.99 m/s, under `CarMotion`'s 1 m/s) and GPS jitter under 50 m: no new query, the same offer, the search goes on. A fix fixed before the one in use is ignored. A 60 m jump queries again and the result follows.
+- A 60 s tunnel goes back to finding the position after 30 s and queries again at the same place when fixes return. With no fix for 180 s, the search ends with the timeout message.
+- Without the precise location permission the search does not start and says why; losing it during the drive ends the search.
+- A merchant with its offer off or not validated is never proposed, even when it is the nearest in the band; alone in the band, or with only an eligible merchant under 200 m, there is no partner.
+
+`IdfRouteFlowTest` (instrumented, in the existing instrumented jobs) seeds the Firestore emulator with every fixture merchant within 600 m of its points, whatever their status: more than the 500 m radius, so the same as seeding all 110 for those points, and shorter on the self-hosted runner. It sends the points with `MockLocation`:
+
+- On the driver home: the Arcueil search point shows its partner with its offer and parking, a point where only `paris-11` (offer off) is in the band shows no partner, and the Alésia center shows `paris-05` and none of the closer or pending merchants.
+- With the app behind Waze, Google Maps or Home and no bubble (#30), without background location: the search finds the Maison-Blanche partner, then no partner, from new fixes, and the location service stops with the search.
+
+A real phone, real GPS and car noise stay in the manual checklist (#31). The accuracy of a fix is not read by `FusedLocationTracker`, so no test filters on it, and there is no speed mode or result limit to test.
+
+On the local emulators, `IdfRouteFlowTest` and `PartnerSearchFlowTest` passed once on API 30 (`ci_api30`) and once on API 37 (`Medium_Phone_API_37.0`), 3 tests each, against the Auth and Firestore emulators.
 
 ## Diagnosing instrumented test failures in CI
 

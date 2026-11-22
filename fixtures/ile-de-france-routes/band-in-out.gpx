@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST ONLY – NEVER USE IN PRODUCTION. Fictional drives over fictional merchants, for automated tests. -->
+<gpx version="1.1" creator="driver-break fixtures/generate-routes.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>band-in-out</name>
+    <desc>Toward fixture-idf-arcueil-02 on a side where no other eligible merchant is within 500 m: in, out, then in again.</desc>
+    <time>2026-11-23T11:30:00.000Z</time>
+  </metadata>
+  <trk>
+    <name>band-in-out</name>
+    <trkseg>
+      <trkpt lat="48.8149081" lon="2.3327443">
+        <time>2026-11-23T11:30:00.000Z</time>
+        <name>outside-start</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8140394" lon="2.3323908">
+        <time>2026-11-23T11:30:10.000Z</time>
+        <name>#1</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8131707" lon="2.3320372">
+        <time>2026-11-23T11:30:20.000Z</time>
+        <name>#2</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.812302" lon="2.3316837">
+        <time>2026-11-23T11:30:30.000Z</time>
+        <name>#3</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8116505" lon="2.3314186">
+        <time>2026-11-23T11:30:40.000Z</time>
+        <name>#4</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.810999" lon="2.3311535">
+        <time>2026-11-23T11:30:50.000Z</time>
+        <name>enter</name>
+        <desc>expected: fixture-idf-arcueil-02 at 450 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8101304" lon="2.3308">
+        <time>2026-11-23T11:31:00.000Z</time>
+        <name>closest</name>
+        <desc>expected: fixture-idf-arcueil-02 at 350 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.810999" lon="2.3311535">
+        <time>2026-11-23T11:31:10.000Z</time>
+        <name>#7</name>
+        <desc>expected: fixture-idf-arcueil-02 at 450 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8116505" lon="2.3314186">
+        <time>2026-11-23T11:31:20.000Z</time>
+        <name>leave</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.812302" lon="2.3316837">
+        <time>2026-11-23T11:31:30.000Z</time>
+        <name>#9</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8131707" lon="2.3320372">
+        <time>2026-11-23T11:31:40.000Z</time>
+        <name>#10</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.812302" lon="2.3316837">
+        <time>2026-11-23T11:31:50.000Z</time>
+        <name>#11</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8116505" lon="2.3314186">
+        <time>2026-11-23T11:32:00.000Z</time>
+        <name>#12</name>
+        <desc>expected: no partner in range</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.810999" lon="2.3311535">
+        <time>2026-11-23T11:32:10.000Z</time>
+        <name>enter-again</name>
+        <desc>expected: fixture-idf-arcueil-02 at 450 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8101304" lon="2.3308">
+        <time>2026-11-23T11:32:20.000Z</time>
+        <name>closest-again</name>
+        <desc>expected: fixture-idf-arcueil-02 at 350 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

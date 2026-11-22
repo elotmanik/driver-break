@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 
 plugins {
@@ -108,6 +109,44 @@ android {
     }
 }
 
+/**
+ * Copies the Île-de-France merchants (#69) and the routes generated over them (#71) for the route
+ * tests: JVM unit tests read them as resources, instrumented tests as assets of the test APK.
+ * Only these two JSON files, not the avatars or the GPX tracks.
+ */
+abstract class SyncRouteFixtures @Inject constructor(private val fileSystem: FileSystemOperations) : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val fixtureFiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun sync() {
+        fileSystem.sync {
+            from(fixtureFiles) { into("fixtures/ile-de-france") }
+            into(outputDirectory)
+        }
+    }
+}
+
+val syncRouteFixtures by tasks.registering(SyncRouteFixtures::class) {
+    val fixtures = rootProject.layout.projectDirectory.dir("fixtures")
+    fixtureFiles.from(
+        fixtures.file("ile-de-france-merchants/merchants.json"),
+        fixtures.file("ile-de-france-routes/routes.json"),
+    )
+    outputDirectory.set(layout.buildDirectory.dir("generated/routeFixtures"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.unitTest?.sources?.resources?.addGeneratedSourceDirectory(syncRouteFixtures, SyncRouteFixtures::outputDirectory)
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(syncRouteFixtures, SyncRouteFixtures::outputDirectory)
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -160,6 +199,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)

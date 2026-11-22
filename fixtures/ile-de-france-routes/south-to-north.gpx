@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST ONLY – NEVER USE IN PRODUCTION. Fictional drives over fictional merchants, for automated tests. -->
+<gpx version="1.1" creator="driver-break fixtures/generate-routes.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>south-to-north</name>
+    <desc>Cachan, Arcueil and Gentilly, into Paris at Maison-Blanche and on to Place d'Italie: 100 m every 10 s, across the commune borders.</desc>
+    <time>2026-11-23T11:30:00.000Z</time>
+  </metadata>
+  <trk>
+    <name>south-to-north</name>
+    <trkseg>
+      <trkpt lat="48.793" lon="2.332">
+        <time>2026-11-23T11:30:00.000Z</time>
+        <name>cachan</name>
+        <desc>expected: fixture-idf-cachan-20 at 248 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7938393" lon="2.3321786">
+        <time>2026-11-23T11:30:10.000Z</time>
+        <name>#1</name>
+        <desc>expected: fixture-idf-cachan-20 at 225 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7946786" lon="2.3323571">
+        <time>2026-11-23T11:30:20.000Z</time>
+        <name>#2</name>
+        <desc>expected: fixture-idf-cachan-20 at 241 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7955179" lon="2.3325357">
+        <time>2026-11-23T11:30:30.000Z</time>
+        <name>#3</name>
+        <desc>expected: fixture-idf-cachan-14 at 257 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7963571" lon="2.3327143">
+        <time>2026-11-23T11:30:40.000Z</time>
+        <name>#4</name>
+        <desc>expected: fixture-idf-cachan-18 at 345 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7971964" lon="2.3328929">
+        <time>2026-11-23T11:30:50.000Z</time>
+        <name>#5</name>
+        <desc>expected: fixture-idf-cachan-13 at 223 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7980357" lon="2.3330714">
+        <time>2026-11-23T11:31:00.000Z</time>
+        <name>#6</name>
+        <desc>expected: fixture-idf-cachan-13 at 313 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.798875" lon="2.33325">
+        <time>2026-11-23T11:31:10.000Z</time>
+        <name>#7</name>
+        <desc>expected: fixture-idf-cachan-13 at 406 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.7997143" lon="2.3334286">
+        <time>2026-11-23T11:31:20.000Z</time>
+        <name>#8</name>
+        <desc>expected: fixture-idf-arcueil-17 at 374 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8005536" lon="2.3336071">
+        <time>2026-11-23T11:31:30.000Z</time>
+        <name>#9</name>
+        <desc>expected: fixture-idf-arcueil-10 at 284 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8013929" lon="2.3337857">
+        <time>2026-11-23T11:31:40.000Z</time>
+        <name>#10</name>
+        <desc>expected: fixture-idf-arcueil-07 at 202 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8022321" lon="2.3339643">
+        <time>2026-11-23T11:31:50.000Z</time>
+        <name>#11</name>
+        <desc>expected: fixture-idf-arcueil-16 at 207 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8030714" lon="2.3341429">
+        <time>2026-11-23T11:32:00.000Z</time>
+        <name>#12</name>
+        <desc>expected: fixture-idf-arcueil-14 at 230 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8039107" lon="2.3343214">
+        <time>2026-11-23T11:32:10.000Z</time>
+        <name>#13</name>
+        <desc>expected: fixture-idf-arcueil-04 at 218 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.80475" lon="2.3345">
+        <time>2026-11-23T11:32:20.000Z</time>
+        <name>arcueil</name>
+        <desc>expected: fixture-idf-arcueil-09 at 204 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8053923" lon="2.3353462">
+        <time>2026-11-23T11:32:30.000Z</time>
+        <name>#15</name>
+        <desc>expected: fixture-idf-arcueil-04 at 206 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8060346" lon="2.3361923">
+        <time>2026-11-23T11:32:40.000Z</time>
+        <name>#16</name>
+        <desc>expected: fixture-idf-arcueil-14 at 206 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8066769" lon="2.3370385">
+        <time>2026-11-23T11:32:50.000Z</time>
+        <name>#17</name>
+        <desc>expected: fixture-idf-arcueil-05 at 206 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8073192" lon="2.3378846">
+        <time>2026-11-23T11:33:00.000Z</time>
+        <name>#18</name>
+        <desc>expected: fixture-idf-arcueil-01 at 213 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8079615" lon="2.3387308">
+        <time>2026-11-23T11:33:10.000Z</time>
+        <name>#19</name>
+        <desc>expected: fixture-idf-arcueil-05 at 263 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8086038" lon="2.3395769">
+        <time>2026-11-23T11:33:20.000Z</time>
+        <name>#20</name>
+        <desc>expected: fixture-idf-arcueil-12 at 249 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8092462" lon="2.3404231">
+        <time>2026-11-23T11:33:30.000Z</time>
+        <name>#21</name>
+        <desc>expected: fixture-idf-arcueil-03 at 282 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8098885" lon="2.3412692">
+        <time>2026-11-23T11:33:40.000Z</time>
+        <name>#22</name>
+        <desc>expected: fixture-idf-gentilly-20 at 203 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8105308" lon="2.3421154">
+        <time>2026-11-23T11:33:50.000Z</time>
+        <name>#23</name>
+        <desc>expected: fixture-idf-gentilly-13 at 260 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8111731" lon="2.3429615">
+        <time>2026-11-23T11:34:00.000Z</time>
+        <name>#24</name>
+        <desc>expected: fixture-idf-gentilly-09 at 222 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8118154" lon="2.3438077">
+        <time>2026-11-23T11:34:10.000Z</time>
+        <name>#25</name>
+        <desc>expected: fixture-idf-gentilly-08 at 204 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8124577" lon="2.3446538">
+        <time>2026-11-23T11:34:20.000Z</time>
+        <name>#26</name>
+        <desc>expected: fixture-idf-gentilly-11 at 202 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8131" lon="2.3455">
+        <time>2026-11-23T11:34:30.000Z</time>
+        <name>gentilly</name>
+        <desc>expected: fixture-idf-gentilly-18 at 212 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8137" lon="2.3464643">
+        <time>2026-11-23T11:34:40.000Z</time>
+        <name>#28</name>
+        <desc>expected: fixture-idf-gentilly-16 at 204 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8143" lon="2.3474286">
+        <time>2026-11-23T11:34:50.000Z</time>
+        <name>#29</name>
+        <desc>expected: fixture-idf-gentilly-08 at 205 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8149" lon="2.3483929">
+        <time>2026-11-23T11:35:00.000Z</time>
+        <name>#30</name>
+        <desc>expected: fixture-idf-gentilly-14 at 223 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8155" lon="2.3493571">
+        <time>2026-11-23T11:35:10.000Z</time>
+        <name>#31</name>
+        <desc>expected: fixture-idf-gentilly-02 at 282 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8161" lon="2.3503214">
+        <time>2026-11-23T11:35:20.000Z</time>
+        <name>#32</name>
+        <desc>expected: fixture-idf-gentilly-05 at 256 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8167" lon="2.3512857">
+        <time>2026-11-23T11:35:30.000Z</time>
+        <name>#33</name>
+        <desc>expected: fixture-idf-gentilly-07 at 259 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8173" lon="2.35225">
+        <time>2026-11-23T11:35:40.000Z</time>
+        <name>#34</name>
+        <desc>expected: fixture-idf-gentilly-07 at 356 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8179" lon="2.3532143">
+        <time>2026-11-23T11:35:50.000Z</time>
+        <name>#35</name>
+        <desc>expected: fixture-idf-paris-18 at 347 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8185" lon="2.3541786">
+        <time>2026-11-23T11:36:00.000Z</time>
+        <name>#36</name>
+        <desc>expected: fixture-idf-paris-18 at 250 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8191" lon="2.3551429">
+        <time>2026-11-23T11:36:10.000Z</time>
+        <name>#37</name>
+        <desc>expected: fixture-idf-paris-15 at 340 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8197" lon="2.3561071">
+        <time>2026-11-23T11:36:20.000Z</time>
+        <name>#38</name>
+        <desc>expected: fixture-idf-paris-15 at 245 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8203" lon="2.3570714">
+        <time>2026-11-23T11:36:30.000Z</time>
+        <name>#39</name>
+        <desc>expected: fixture-idf-paris-16 at 241 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8209" lon="2.3580357">
+        <time>2026-11-23T11:36:40.000Z</time>
+        <name>#40</name>
+        <desc>expected: fixture-idf-paris-17 at 255 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8215" lon="2.359">
+        <time>2026-11-23T11:36:50.000Z</time>
+        <name>maison-blanche</name>
+        <desc>expected: fixture-idf-paris-18 at 237 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8223182" lon="2.3587273">
+        <time>2026-11-23T11:37:00.000Z</time>
+        <name>#42</name>
+        <desc>expected: fixture-idf-paris-17 at 224 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8231364" lon="2.3584545">
+        <time>2026-11-23T11:37:10.000Z</time>
+        <name>#43</name>
+        <desc>expected: fixture-idf-paris-15 at 266 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8239545" lon="2.3581818">
+        <time>2026-11-23T11:37:20.000Z</time>
+        <name>#44</name>
+        <desc>expected: fixture-idf-paris-15 at 359 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8247727" lon="2.3579091">
+        <time>2026-11-23T11:37:30.000Z</time>
+        <name>#45</name>
+        <desc>expected: fixture-idf-paris-16 at 260 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8255909" lon="2.3576364">
+        <time>2026-11-23T11:37:40.000Z</time>
+        <name>#46</name>
+        <desc>expected: fixture-idf-paris-19 at 233 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8264091" lon="2.3573636">
+        <time>2026-11-23T11:37:50.000Z</time>
+        <name>#47</name>
+        <desc>expected: fixture-idf-paris-12 at 256 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8272273" lon="2.3570909">
+        <time>2026-11-23T11:38:00.000Z</time>
+        <name>#48</name>
+        <desc>expected: fixture-idf-paris-10 at 318 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8280455" lon="2.3568182">
+        <time>2026-11-23T11:38:10.000Z</time>
+        <name>#49</name>
+        <desc>expected: fixture-idf-paris-10 at 238 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8288636" lon="2.3565455">
+        <time>2026-11-23T11:38:20.000Z</time>
+        <name>#50</name>
+        <desc>expected: fixture-idf-paris-09 at 203 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8296818" lon="2.3562727">
+        <time>2026-11-23T11:38:30.000Z</time>
+        <name>#51</name>
+        <desc>expected: fixture-idf-paris-13 at 352 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+      <trkpt lat="48.8305" lon="2.356">
+        <time>2026-11-23T11:38:40.000Z</time>
+        <name>place-italie</name>
+        <desc>expected: fixture-idf-paris-12 at 269 m</desc>
+        <extensions><speed>10</speed></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

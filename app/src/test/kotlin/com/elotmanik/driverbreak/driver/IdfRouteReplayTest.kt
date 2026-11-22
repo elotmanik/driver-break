@@ -50,7 +50,7 @@ import org.junit.Test
  * into [DriverHomeViewModel] through a fake location tracker.
  *
  * The partner search is the app's own [com.elotmanik.driverbreak.driver.search.PartnerSearch]
- * over the 110 merchants in memory, with no network. Time is the test scheduler's,
+ * over the 111 merchants in memory, with no network. Time is the test scheduler's,
  * so the 30 s and 180 s position limits pass without waiting. The routes and the
  * partner expected at each point come from `fixtures/ile-de-france-routes/routes.json`
  * (`node fixtures/generate-routes.mjs`).
@@ -110,7 +110,7 @@ class IdfRouteReplayTest {
 
     @Test
     fun theAppSearchFindsThePartnerTheGeneratorExpectsAtEveryRoutePoint() = runTest {
-        assertEquals(110, fixtures.restaurants.size)
+        assertEquals(111, fixtures.restaurants.size)
         var points = 0
         for (route in fixtures.routes) {
             for (point in route.points) {

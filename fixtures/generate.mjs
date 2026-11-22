@@ -391,8 +391,9 @@ export function buildAccounts() {
 // ---------- Île-de-France merchants (#69) ----------
 
 /**
- * A second, fixed set of 110 fictional merchants in Arcueil, Gentilly, Cachan and Paris, for a real-phone
- * check of the driver search (#31). --lat, --lng and --preset never move it.
+ * A second, fixed set of fictional merchants in Arcueil, Gentilly, Cachan and Paris, for a real-phone
+ * check of the driver search (#31). Each small commune keeps a 4 × 5 grid of 20 points; Arcueil also
+ * has one pinned test shop (#74) at a fixed coordinate. --lat, --lng and --preset never move it.
  *
  * `osmBox` is each commune's axis-aligned administrative bounding box from OpenStreetMap / Nominatim,
  * read on 2026-11-21 (south, north, west, east). These rectangles overlap near shared borders, so the
@@ -492,6 +493,23 @@ const IDF_OFFER_OFF = { arcueil: [12], gentilly: [16], cachan: [7], paris: [10, 
 // The two merchant accounts own a few, one pending and one with the offer off. The others get an owner profile.
 const IDF_OWNED = { 'test-merchant-1': ['arcueil-01', 'paris-01', 'paris-04'], 'test-merchant-2': ['gentilly-01', 'cachan-01', 'paris-11'] };
 
+/**
+ * Extra merchants at exact coordinates, appended after the city grids so those points never move.
+ * Coordinates are stored at 6 decimals, like the rest of the set.
+ */
+export const IDF_PINNED = [
+  {
+    cityKey: 'arcueil',
+    latitude: 48.802322,
+    longitude: 2.338603,
+    name: 'Boutique test Arcueil',
+    category: 'cafe',
+  },
+];
+
+export const idfCityCount = (city) => city.count + IDF_PINNED.filter((p) => p.cityKey === city.key).length;
+export const IDF_TOTAL = IDF_CITIES.reduce((n, c) => n + idfCityCount(c), 0);
+
 /** The center of a small commune's inner box: where a driver search from that commune is checked. */
 const boxCenter = (b) => ({ latitude: round((b.south + b.north) / 2, 6), longitude: round((b.west + b.east) / 2, 6) });
 
@@ -586,6 +604,54 @@ export function buildIdfMerchants() {
       });
     }
   }
+  for (const pin of IDF_PINNED) {
+    const city = IDF_CITIES.find((c) => c.key === pin.cityKey);
+    if (!city) throw new Error(`IDF_PINNED: unknown city ${pin.cityKey}`);
+    const index = entries.filter((e) => e.extras.city === city.name).length;
+    const { latitude, longitude, category, name } = pin;
+    const id = `fixture-idf-${city.key}-${pad(index + 1)}`;
+    const address = `${1 + Math.floor(rng() * 120)} ${pick(city.streets, rng)}, ${city.postcode} ${city.name}`;
+    const target = round(Math.min(5, 3 + Math.pow(rng(), 0.6) * 2), 1);
+    const reviewCount = 2 + Math.floor(rng() * 3);
+    const reviews = shuffle(AUTHORS, rng).slice(0, reviewCount).map((author, k) => {
+      const stars = Math.max(3, Math.min(5, Math.round(target + (rng() - 0.5) * 1.4)));
+      const bucket = stars === 5 ? 'high' : stars === 4 ? 'mid' : 'low';
+      const day = Math.floor(rng() * 120);
+      const date = new Date(IDF_BASE_DATE - (day + k) * 86400000).toISOString().slice(0, 10);
+      return { author, stars, comment: pick(COMMENTS[stars === 5 && target < 4 ? 'mid' : bucket], rng), date };
+    });
+    const offerText = offerPools[category].shift();
+    if (!offerText) throw new Error(`IDF_PINNED: no offer left for ${category}`);
+    const entry = {
+      restaurant: {
+        id,
+        ownerUid: owned.get(id) ?? `fixture-idf-owner-${city.key}-${pad(index + 1)}`,
+        name,
+        address,
+        location: { geopoint: { latitude, longitude }, geohash: geohash(latitude, longitude) },
+        parkingInfo: pick(PARKING, rng),
+        offerText,
+        offerActive: true,
+        validated: true,
+        // After the 110 grid merchants, so their createdAt values stay unchanged.
+        createdAt: new Date(IDF_BASE_DATE + entries.length * 3600000).toISOString(),
+      },
+      extras: {
+        city: city.name,
+        area: city.name,
+        category,
+        categoryLabel: CATEGORIES[category].label,
+        hours: hoursFor(category, rng),
+        rating: target,
+        reviews,
+        avatar: `avatars/${id}.svg`,
+      },
+    };
+    // Built after the grids so later cities keep their RNG, then inserted next to its city
+    // so the JSON, the CSV and the map index stay grouped by city.
+    const last = entries.findLastIndex((e) => e.extras.city === city.name);
+    entries.splice(last + 1, 0, entry);
+  }
   const owners = entries
     .map((e) => e.restaurant.ownerUid)
     .filter((uid) => uid.startsWith('fixture-idf-owner-'))
@@ -603,7 +669,7 @@ export function buildIdfMerchants() {
       '`searchPoints` are the points the tests run the driver search from.',
       '`owners` are merchant profiles for the restaurants owned by no test account. They get a `users` profile and no sign-in.',
     ],
-    cities: IDF_CITIES.map(({ key, name, postcode, count, osmBox, innerBox }) => ({ key, name, postcode: postcode ?? '75001-75020', count, osmBox, innerBox: innerBox ?? null })),
+    cities: IDF_CITIES.map((c) => ({ key: c.key, name: c.name, postcode: c.postcode ?? '75001-75020', count: idfCityCount(c), osmBox: c.osmBox, innerBox: c.innerBox ?? null })),
     parisClusters: PARIS_CLUSTERS.map(({ key, label, postcode, lat, lng, count }) => ({ key, label, postcode, center: { latitude: lat, longitude: lng }, count, radiusMeters: PARIS_CLUSTER_RADIUS_METERS })),
     parisWoods: PARIS_WOODS,
     searchPoints: idfSearchPoints(),
@@ -821,7 +887,7 @@ export function validateIdfOnDisk(root, { nearby, accounts }) {
   const dir = join(root, 'ile-de-france-merchants');
   const data = JSON.parse(readFileSync(join(dir, 'merchants.json'), 'utf8'));
   const list = data.restaurants;
-  if (list.length !== 110) fail(`Île-de-France: expected 110 merchants, got ${list.length}`);
+  if (list.length !== IDF_TOTAL) fail(`Île-de-France: expected ${IDF_TOTAL} merchants, got ${list.length}`);
   const cities = Object.fromEntries(IDF_CITIES.map((c) => [c.name, c]));
   const nearbyNames = new Set(nearby.restaurants.map((e) => e.restaurant.name));
   const nearbyIds = new Set(nearby.restaurants.map((e) => e.restaurant.id));
@@ -866,7 +932,7 @@ export function validateIdfOnDisk(root, { nearby, accounts }) {
     if (!existsSync(join(dir, x.avatar))) fail(`${label}: missing avatar ${x.avatar}`);
   }
   for (const c of IDF_CITIES) {
-    if (counts[c.key] !== c.count) fail(`${c.name}: expected ${c.count} merchants, got ${counts[c.key] ?? 0}`);
+    if (counts[c.key] !== idfCityCount(c)) fail(`${c.name}: expected ${idfCityCount(c)} merchants, got ${counts[c.key] ?? 0}`);
     if (!categoriesByCity[c.key]?.has('cafe') || !categoriesByCity[c.key]?.has('restaurant')) fail(`${c.name}: needs both cafés and restaurants`);
     if (c.innerBox && !(inBox(c.osmBox, c.innerBox.south, c.innerBox.west) && inBox(c.osmBox, c.innerBox.north, c.innerBox.east))) fail(`${c.name}: inner box is not inside the OSM box`);
   }

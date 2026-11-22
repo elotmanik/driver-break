@@ -13,7 +13,7 @@
       "key": "arcueil",
       "name": "Arcueil",
       "postcode": "94110",
-      "count": 20,
+      "count": 21,
       "osmBox": {
         "south": 48.7968847,
         "north": 48.8137846,
@@ -371,6 +371,12 @@
       "role": "merchant",
       "name": "Propriétaire arcueil-20 (test)",
       "email": "owner-idf-arcueil-20@driverbreak.test"
+    },
+    {
+      "uid": "fixture-idf-owner-arcueil-21",
+      "role": "merchant",
+      "name": "Propriétaire arcueil-21 (test)",
+      "email": "owner-idf-arcueil-21@driverbreak.test"
     },
     {
       "uid": "fixture-idf-owner-gentilly-02",
@@ -2725,6 +2731,94 @@
           }
         ],
         "avatar": "avatars/fixture-idf-arcueil-20.svg"
+      }
+    },
+    {
+      "restaurant": {
+        "id": "fixture-idf-arcueil-21",
+        "ownerUid": "fixture-idf-owner-arcueil-21",
+        "name": "Boutique test Arcueil",
+        "address": "12 avenue de la Convention, 94110 Arcueil",
+        "location": {
+          "geopoint": {
+            "latitude": 48.802322,
+            "longitude": 2.338603
+          },
+          "geohash": "u09tthnyjk"
+        },
+        "parkingInfo": "places de stationnement dans la rue, souvent libres le matin",
+        "offerText": "Un deuxième café offert, après 21 h",
+        "offerActive": true,
+        "validated": true,
+        "createdAt": "2026-11-06T23:00:00.000Z"
+      },
+      "extras": {
+        "city": "Arcueil",
+        "area": "Arcueil",
+        "category": "cafe",
+        "categoryLabel": "Café",
+        "hours": {
+          "mon": [],
+          "tue": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "wed": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "thu": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "fri": [
+            {
+              "open": "07:30",
+              "close": "18:00"
+            }
+          ],
+          "sat": [
+            {
+              "open": "08:30",
+              "close": "18:00"
+            }
+          ],
+          "sun": []
+        },
+        "rating": 3.8,
+        "reviews": [
+          {
+            "author": "Paul",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-07-27"
+          },
+          {
+            "author": "Sofia",
+            "stars": 4,
+            "comment": "Bon moment, un peu d’attente le midi.",
+            "date": "2026-10-26"
+          },
+          {
+            "author": "Yasmine",
+            "stars": 4,
+            "comment": "Correct et honnête, sans surprise.",
+            "date": "2026-08-22"
+          },
+          {
+            "author": "Marine",
+            "stars": 3,
+            "comment": "Moyen, l’attente était longue.",
+            "date": "2026-08-27"
+          }
+        ],
+        "avatar": "avatars/fixture-idf-arcueil-21.svg"
       }
     },
     {

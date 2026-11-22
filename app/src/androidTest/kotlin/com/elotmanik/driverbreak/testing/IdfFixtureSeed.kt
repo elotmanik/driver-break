@@ -24,7 +24,7 @@ object IdfFixtureSeed {
     /**
      * Writes every fixture merchant within [SEED_MARGIN_METERS] of one of [points],
      * whatever its status, with its fixture id, geohash and texts. For a search from
-     * those points this is the same as seeding all 110. Returns the ids written.
+     * those points this is the same as seeding all 111. Returns the ids written.
      */
     fun seedAround(points: List<RoutePoint>): List<String> {
         val chosen = fixtures.restaurants.filter { restaurant ->

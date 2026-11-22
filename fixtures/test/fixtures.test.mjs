@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { IDF_CITIES, PARIS_CLUSTERS, PARIS_CLUSTER_RADIUS_METERS, PARIS_WOODS, RESTAURANT_SCHEMA, inBox, mapLinks, parseCsv } from '../generate.mjs';
+import { IDF_CITIES, IDF_PINNED, IDF_TOTAL, PARIS_CLUSTERS, PARIS_CLUSTER_RADIUS_METERS, PARIS_WOODS, RESTAURANT_SCHEMA, idfCityCount, inBox, mapLinks, parseCsv } from '../generate.mjs';
 import { MAX_SEARCH_RADIUS_METERS, distanceMeters, geohash, selectNearestPartner } from '../geo.mjs';
 import { PROFILE_FIELDS, call, driverSearch, expectedSearch, signIn } from '../seed-emulators.mjs';
 
@@ -144,15 +144,33 @@ describe('Île-de-France merchants (#69)', () => {
   const list = idf.restaurants;
   const byCity = (name) => list.filter((e) => e.extras.city === name);
 
-  test('110 merchants: 20 in Arcueil, 20 in Gentilly, 20 in Cachan, 50 in Paris, ids fixture-idf-<city>-NN', () => {
-    assert.equal(list.length, 110);
-    assert.deepEqual(IDF_CITIES.map((c) => byCity(c.name).length), [20, 20, 20, 50]);
+  test('111 merchants: 21 in Arcueil, 20 in Gentilly, 20 in Cachan, 50 in Paris, ids fixture-idf-<city>-NN', () => {
+    assert.equal(list.length, IDF_TOTAL);
+    assert.deepEqual(IDF_CITIES.map((c) => byCity(c.name).length), IDF_CITIES.map(idfCityCount));
     for (const c of IDF_CITIES) {
-      assert.deepEqual(byCity(c.name).map((e) => e.restaurant.id), Array.from({ length: c.count }, (_, i) => `fixture-idf-${c.key}-${String(i + 1).padStart(2, '0')}`));
+      assert.deepEqual(byCity(c.name).map((e) => e.restaurant.id), Array.from({ length: idfCityCount(c) }, (_, i) => `fixture-idf-${c.key}-${String(i + 1).padStart(2, '0')}`));
     }
     const nearbyIds = new Set(merchants.restaurants.map((e) => e.restaurant.id));
     assert.equal(merchants.restaurants.length, 45);
     assert.ok(list.every((e) => !nearbyIds.has(e.restaurant.id)));
+  });
+
+  test('the pinned Arcueil test shop sits at the requested coordinates and stays visible', () => {
+    assert.equal(IDF_PINNED.length, 1);
+    const pin = IDF_PINNED[0];
+    const entry = list.find((e) => e.restaurant.id === 'fixture-idf-arcueil-21');
+    assert.ok(entry, 'missing fixture-idf-arcueil-21');
+    const { restaurant: r, extras: x } = entry;
+    assert.equal(r.name, pin.name);
+    assert.equal(r.location.geopoint.latitude, pin.latitude);
+    assert.equal(r.location.geopoint.longitude, pin.longitude);
+    assert.equal(r.validated, true);
+    assert.equal(r.offerActive, true);
+    assert.equal(x.city, 'Arcueil');
+    assert.equal(x.category, pin.category);
+    const city = IDF_CITIES.find((c) => c.key === pin.cityKey);
+    assert.ok(inBox(city.innerBox, pin.latitude, pin.longitude));
+    assert.ok(inBox(city.osmBox, pin.latitude, pin.longitude));
   });
 
   test('every entry is exactly a restaurants document, within the rule lengths, with the app geohash', () => {
@@ -209,8 +227,8 @@ describe('Île-de-France merchants (#69)', () => {
   test('names and offers are unique and do not collide with the nearby set, each city has cafés and restaurants', () => {
     const names = list.map((e) => e.restaurant.name);
     const offers = list.map((e) => e.restaurant.offerText);
-    assert.equal(new Set(names).size, 110);
-    assert.equal(new Set(offers).size, 110);
+    assert.equal(new Set(names).size, IDF_TOTAL);
+    assert.equal(new Set(offers).size, IDF_TOTAL);
     const nearbyNames = new Set(merchants.restaurants.map((e) => e.restaurant.name));
     assert.ok(names.every((n) => !nearbyNames.has(n)));
     for (const c of IDF_CITIES) {
@@ -221,7 +239,7 @@ describe('Île-de-France merchants (#69)', () => {
 
   test('mostly visible, with a few pending and offer-off rows, and every search point finds a partner of its city', () => {
     const visible = list.filter((e) => e.restaurant.validated && e.restaurant.offerActive).length;
-    assert.ok(visible >= 95 && visible < 110, `${visible} visible`);
+    assert.ok(visible >= 95 && visible < IDF_TOTAL, `${visible} visible`);
     assert.ok(list.some((e) => !e.restaurant.validated) && list.some((e) => !e.restaurant.offerActive));
     assert.equal(idf.searchPoints.length, 3 + PARIS_CLUSTERS.length);
     for (const p of idf.searchPoints) {
@@ -232,7 +250,7 @@ describe('Île-de-France merchants (#69)', () => {
 
   test('the CSV equals the JSON', () => {
     const [header, ...rows] = parseCsv(readFileSync(join(IDF_DIR, 'merchants.csv'), 'utf8'));
-    assert.equal(rows.length, 110);
+    assert.equal(rows.length, IDF_TOTAL);
     rows.forEach((row, i) => {
       const o = Object.fromEntries(header.map((h, k) => [h, row[k]]));
       const { restaurant: r, extras: x } = list[i];
@@ -250,17 +268,17 @@ describe('Île-de-France merchants (#69)', () => {
       assert.match(readFileSync(join(IDF_DIR, x.avatar), 'utf8'), /^<svg /, r.id);
       assert.ok(owners.has(r.ownerUid), r.ownerUid);
     }
-    assert.equal(readdirSync(join(IDF_DIR, 'avatars')).length, 110);
+    assert.equal(readdirSync(join(IDF_DIR, 'avatars')).length, IDF_TOTAL);
   });
 
-  test('merchants-map.html: 110 Google Maps links grouped by city, each with its own coordinates', () => {
+  test('merchants-map.html: 111 Google Maps links grouped by city, each with its own coordinates', () => {
     const html = readFileSync(join(IDF_DIR, 'merchants-map.html'), 'utf8');
     assert.match(html, /TEST ONLY – NEVER USE IN PRODUCTION/);
     assert.doesNotMatch(html, /<script|<link|<img|<iframe|@import|url\(/i);
-    assert.equal((html.match(/google\.com\/maps/g) ?? []).length, 110);
+    assert.equal((html.match(/google\.com\/maps/g) ?? []).length, IDF_TOTAL);
     const links = mapLinks(html);
-    assert.equal(links.length, 110);
-    assert.deepEqual(IDF_CITIES.map((c) => links.filter((l) => l.city === c.name).length), [20, 20, 20, 50]);
+    assert.equal(links.length, IDF_TOTAL);
+    assert.deepEqual(IDF_CITIES.map((c) => links.filter((l) => l.city === c.name).length), IDF_CITIES.map(idfCityCount));
     links.forEach((l, i) => {
       const { restaurant: r, extras: x } = list[i];
       assert.equal(l.city, x.city, r.id);
@@ -405,9 +423,9 @@ describe('seed against the local emulators', () => {
     assert.equal(await countAccounts(), 11);
     const users = await listIds('users');
     assert.deepEqual(users, [...accounts.map((a) => a.uid), ...merchants.owners.map((o) => o.uid), ...idf.owners.map((o) => o.uid)].sort());
-    // The #65 merchants plus the 110 Île-de-France ones.
+    // The #65 merchants plus the Île-de-France set (#69 and #74).
     const restaurants = await listIds('restaurants');
-    assert.equal(restaurants.length, 155);
+    assert.equal(restaurants.length, 45 + IDF_TOTAL);
     assert.deepEqual(restaurants, allRestaurants.restaurants.map((e) => e.restaurant.id).sort());
   });
 

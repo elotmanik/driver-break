@@ -10,9 +10,9 @@ This folder holds three sets of fixtures, simulated drives over the Île-de-Fran
 | `nearby-merchants/merchants.json` | 45 fictional merchants around the reference point |
 | `nearby-merchants/merchants.csv` | The same merchants, one row each |
 | `nearby-merchants/avatars/*.svg` | One generated avatar per merchant: initials on a color per category |
-| `ile-de-france-merchants/merchants.json` | 110 fictional merchants in Arcueil (20), Gentilly (20), Cachan (20) and Paris (50), at fixed positions |
+| `ile-de-france-merchants/merchants.json` | 111 fictional merchants in Arcueil (21), Gentilly (20), Cachan (20) and Paris (50), at fixed positions |
 | `ile-de-france-merchants/merchants.csv` | The same merchants, one row each |
-| `ile-de-france-merchants/merchants-map.html` | A static index of those 110 merchants by city, each with a Google Maps link to its exact position |
+| `ile-de-france-merchants/merchants-map.html` | A static index of those 111 merchants by city, each with a Google Maps link to its exact position |
 | `ile-de-france-merchants/avatars/*.svg` | One generated avatar per merchant |
 | `test-accounts/accounts.json` | 8 drivers, 2 merchants and 1 admin |
 | `test-accounts/avatars/*.svg` | One generated avatar per account |
@@ -80,12 +80,12 @@ Two merchant accounts own some of them: `merchant1` six (one pending) and `merch
 
 A second, fixed set (#69) for checking the driver search on a real phone around Arcueil, Gentilly, Cachan and Paris (#31). It is **added** to the 45 nearby merchants, not a replacement, and it is not the `--preset paris` option, which only recenters the nearby set. The seed writes both sets.
 
-- **Ids:** `fixture-idf-arcueil-01` … `-20`, the same for `gentilly` and `cachan`, and `fixture-idf-paris-01` … `-50`. `createdAt` is fixed, from 2026-11-02T09:00:00Z, one hour apart.
+- **Ids:** `fixture-idf-arcueil-01` … `-21`, `fixture-idf-gentilly-01` … `-20`, the same for `cachan`, and `fixture-idf-paris-01` … `-50`. `createdAt` is fixed, from 2026-11-02T09:00:00Z, one hour apart. `arcueil-21` is the pinned test shop (#74), not a grid point.
 - **Fields:** the same two parts as above. `restaurant` is exactly a `restaurants` document. `extras` adds `city`, `area` (the commune, or the Paris cluster), the category, hours, rating, reviews and avatar, and is never written to Firestore.
-- **Categories:** cafés and restaurants in every city (café 42, restaurant 44), plus a few bakeries (10), pizzerias (5), fast food (5) and tea rooms (4).
-- **Names and offers** are invented: a shop word, an animal and a color, for example "Bistrot de la Loutre Cerise", and one French offer line with a condition. All 110 names and offers are unique and differ from the nearby set.
-- **Statuses:** 98 visible, 6 pending (`arcueil-06`, `gentilly-10`, `cachan-15`, `paris-04`, `paris-21`, `paris-42`) and 6 with the offer off (`arcueil-13`, `gentilly-17`, `cachan-08`, `paris-11`, `paris-34`, `paris-48`).
-- **Owners:** `merchant1` owns `arcueil-01`, `paris-01` and `paris-04` (pending), `merchant2` owns `gentilly-01`, `cachan-01` and `paris-11` (offer off). The other 104 belong to owner profiles `fixture-idf-owner-<city>-NN` (a `users` profile, no sign-in).
+- **Categories:** cafés and restaurants in every city (café 43, restaurant 44), plus a few bakeries (10), pizzerias (5), fast food (5) and tea rooms (4).
+- **Names and offers** are invented: a shop word, an animal and a color, for example "Bistrot de la Loutre Cerise", and one French offer line with a condition. The pinned Arcueil shop (#74) is named "Boutique test Arcueil" so it is easy to spot in tests. All 111 names and offers are unique and differ from the nearby set.
+- **Statuses:** 99 visible, 6 pending (`arcueil-06`, `gentilly-10`, `cachan-15`, `paris-04`, `paris-21`, `paris-42`) and 6 with the offer off (`arcueil-13`, `gentilly-17`, `cachan-08`, `paris-11`, `paris-34`, `paris-48`).
+- **Owners:** `merchant1` owns `arcueil-01`, `paris-01` and `paris-04` (pending), `merchant2` owns `gentilly-01`, `cachan-01` and `paris-11` (offer off). The other 105 belong to owner profiles `fixture-idf-owner-<city>-NN` (a `users` profile, no sign-in).
 - **Addresses** use the French format (`12 avenue Paul Doumer, 94110 Arcueil`) with the commune's postcode, or the arrondissement's for Paris. The street names are plausible streets of the area with random numbers. They were not geocoded: the position comes from the coordinates, not from the address.
 
 ### Where the points are
@@ -99,7 +99,7 @@ The bounding boxes of the communes, from OpenStreetMap / Nominatim on 2026-11-21
 | Cachan | 48.7812240–48.8015527, 2.3186757–2.3449625 | 48.7890–48.7970, 2.3240–2.3400 |
 | Paris | 48.8155755–48.9021560, 2.2241220–2.4697602 | 8 clusters, below |
 
-Those rectangles overlap near the borders, so a point in one is not always in that commune. Each small commune therefore places its 20 points on a jittered 4 x 5 grid in its **inner box**: a rectangle inside the OSM box, disjoint from the other inner boxes, whose whole area was checked against the commune's OSM boundary polygon on 2026-11-21. All 110 points were also checked one by one against those polygons, and the Paris points against their arrondissement's polygon.
+Those rectangles overlap near the borders, so a point in one is not always in that commune. Each small commune therefore places its 20 points on a jittered 4 x 5 grid in its **inner box**: a rectangle inside the OSM box, disjoint from the other inner boxes, whose whole area was checked against the commune's OSM boundary polygon on 2026-11-21. All grid points were also checked one by one against those polygons, and the Paris points against their arrondissement's polygon. On top of that grid, Arcueil has one pinned test shop (#74), `fixture-idf-arcueil-21` / « Boutique test Arcueil », at 48.802322, 2.338603, still inside the inner box. The generator appends it after the grids, so the original 110 points stay where they are.
 
 Paris has 50 points in 8 clusters, each from 60 to 380 m of its center. Each center is more than 380 m from its arrondissement's boundary, so the postcode matches, and none is in the Bois de Boulogne or the Bois de Vincennes. The closest to the city limit is the Maison-Blanche cluster, next to Gentilly and Le Kremlin-Bicêtre: its center is 579 m from the Paris boundary, and its southernmost point (`paris-20`, 48.818943) is still 321 m inside Paris, measured on the OSM polygon on 2026-11-21.
 
@@ -118,7 +118,7 @@ Paris has 50 points in 8 clusters, each from 60 to 380 m of its center. Each cen
 
 ### Check the points on a map
 
-Open `ile-de-france-merchants/merchants-map.html` in a browser. It is a static file, with no script and no external resource. It lists the 110 merchants by city (id, name, category, area, address, offer, status, coordinates). Each coordinate is a link, `https://www.google.com/maps/search/?api=1&query=<latitude>,<longitude>`, that opens that exact position in Google Maps in a new tab. The generator writes it, and `--check` compares it.
+Open `ile-de-france-merchants/merchants-map.html` in a browser. It is a static file, with no script and no external resource. It lists the 111 merchants by city (id, name, category, area, address, offer, status, coordinates). Each coordinate is a link, `https://www.google.com/maps/search/?api=1&query=<latitude>,<longitude>`, that opens that exact position in Google Maps in a new tab. The generator writes it, and `--check` compares it.
 
 To put a phone or the emulator on a search point: `adb emu geo fix 2.3345 48.80475` (longitude first) for Arcueil, for example.
 
@@ -202,7 +202,7 @@ It talks to the emulators' REST APIs with the emulators' admin token, so it need
 
 Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--verify`. Running it again gives the same result: accounts are deleted and created again (an account signed up by hand with the same email too), documents are replaced. Emulator data is lost when the emulators stop (unless you export it), so run it after each start.
 
-`--verify` signs in with every account through the Auth emulator REST API and reads each profile under the security rules (exactly the five fields). It then replays the driver search as `driver1`, the way the app runs it: one query per geohash range of a 500 m circle, each with `validated == true` and `offerActive == true`, then the nearest partner 200 to 500 m away (`fixture-restaurant-03`, 240 m), with no Île-de-France merchant in the result. It also checks a 5 km search returns the 33 visible nearby merchants, that a driver cannot read a pending restaurant, that the search from each Île-de-France search point finds a partner of that city, that each merchant sees all their own restaurants and that the admin sees all 155.
+`--verify` signs in with every account through the Auth emulator REST API and reads each profile under the security rules (exactly the five fields). It then replays the driver search as `driver1`, the way the app runs it: one query per geohash range of a 500 m circle, each with `validated == true` and `offerActive == true`, then the nearest partner 200 to 500 m away (`fixture-restaurant-03`, 240 m), with no Île-de-France merchant in the result. It also checks a 5 km search returns the 33 visible nearby merchants, that a driver cannot read a pending restaurant, that the search from each Île-de-France search point finds a partner of that city, that each merchant sees all their own restaurants and that the admin sees all 156.
 
 ## Tests
 
@@ -212,7 +212,7 @@ Options: `--only accounts` or `--only restaurants`, `--project demo-xxx`, `--ver
 cd firestore-tests && npm ci && npm run test:fixtures
 ```
 
-It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset, which leave the Île-de-France files unchanged, and `--check` fails when an Île-de-France file is edited; the Île-de-France set: 20 / 20 / 20 / 50, schema, rule lengths and geohashes, every point in its city's box and inner box (or Paris cluster, away from the woods), unique names and offers, cafés and restaurants in each city, CSV equal to the JSON, the map index with its 110 Google Maps links matching the JSON; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 155 restaurants (45 + 110), no duplicate, and `--only restaurants` writes the 155; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner around the Mountain View point (and no Île-de-France merchant), and a partner of the right city from Arcueil, Gentilly, Cachan and each Paris cluster; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password; the routes match `generate-routes.mjs`, two runs give identical files, `--check` fails on an edited, an extra file or changed merchants, every expected partner is the nearest eligible merchant in the band, the bound points are on their bound and each GPX track has the route's points.
+It starts the Auth and Firestore emulators, clears them, and checks: the files match the generator, two runs give identical files, `--lat`/`--lng` and the `paris` preset, which leave the Île-de-France files unchanged, and `--check` fails when an Île-de-France file is edited; the Île-de-France set: 21 / 20 / 20 / 50, schema, rule lengths and geohashes, every point in its city's box and inner box (or Paris cluster, away from the woods), the pinned Arcueil shop at 48.802322, 2.338603, unique names and offers, cafés and restaurants in each city, CSV equal to the JSON, the map index with its 111 Google Maps links matching the JSON; the seed refuses a missing, remote or disguised host and a project that is not `demo-*`, and writes nothing then; two seed runs give 11 accounts, the expected profiles and 156 restaurants (45 + 111), no duplicate, and `--only restaurants` writes the 156; each account signs in through the Auth emulator REST API and reads back exactly `uid`, `role`, `name`, `email`, `createdAt`; the driver search, with the app's geohash ranges and filters, finds the expected partner around the Mountain View point (and no Île-de-France merchant), and a partner of the right city from Arcueil, Gentilly, Cachan and each Paris cluster; `--verify` passes; `TEST_ACCOUNTS_PASSWORD` replaces the password; the routes match `generate-routes.mjs`, two runs give identical files, `--check` fails on an edited, an extra file or changed merchants, every expected partner is the nearest eligible merchant in the band, the bound points are on their bound and each GPX track has the route's points.
 
 ## Regenerate and check
 

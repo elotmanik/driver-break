@@ -237,6 +237,12 @@ class IdfRouteReplayTest {
         assertEquals(isolated, (phase() as SearchPhase.PartnerFound).partner.id)
         assertNull(foundOffer())
         assertEquals(listOf(isolated), announcements.ids)
+
+        // A new search may offer it again.
+        vm.onStopSearch()
+        vm.onLookingForFood()
+        drive(listOf(route.point("closest-again")))
+        assertEquals(isolated, foundOffer()?.restaurantId)
     }
 
     // ---------- 4: a dense Paris cluster ----------

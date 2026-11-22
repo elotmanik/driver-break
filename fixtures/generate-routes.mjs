@@ -229,7 +229,7 @@ export function buildRoutes(idf) {
     route('alesia-stop-and-jitter', 'Paris 14e, Alésia: a dense cluster. Arrive, stop, GPS jitter under 50 m, a late fix out of order, then a 60 m and a 400 m jump.', [4, 7, 8], alesiaSteps),
     route('fast-italie-to-mouffetard', 'Place d\'Italie to Mouffetard at 25 m/s, a fix every 1.5 s. The first fix is already 30 s old.', [6], fastSteps, APP_CONSTANTS.maxPositionAgeMillis),
     route('tunnel-maison-blanche', 'Arrive at Maison-Blanche, lose the signal for 60 s, come back at the same place, then lose it for good.', [9], tunnelSteps),
-    route('ineligible-merchants', `Points where the nearest merchant in the band is not validated or has its offer off, and points where it is alone (${lone.offerOff.id}, ${lone.pending.id}), and one with only a merchant under 200 m (${lone.tooClose.id}).`, [2, 11], ineligibleSteps),
+    route('ineligible-merchants', `Points where the nearest merchant in the band is not validated or has its offer off, and points where it is alone (${lone.offerOff.id}, ${lone.pending.id}), and one where the only eligible merchant near is under 200 m (${lone.tooClose.id}).`, [2, 11], ineligibleSteps),
   ];
   const facts = {
     isolatedMerchant: ray.merchant.id,
@@ -272,7 +272,7 @@ function findIsolatedRay(restaurants) {
 
 /**
  * Points where nobody eligible is in the band: one where a merchant with its offer off is in the band, one
- * where a pending merchant is, and one where an eligible merchant is under 200 m. First by id and bearing.
+ * where a pending merchant is, and one where the only eligible merchant near is under 200 m. First by id and bearing.
  */
 function findIneligibleAlone(restaurants) {
   const sorted = [...restaurants].sort((a, b) => (a.id < b.id ? -1 : 1));

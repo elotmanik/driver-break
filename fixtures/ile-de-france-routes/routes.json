@@ -1536,7 +1536,7 @@
     },
     {
       "name": "ineligible-merchants",
-      "description": "Points where the nearest merchant in the band is not validated or has its offer off, and points where it is alone (fixture-idf-paris-11, fixture-idf-paris-04), and one with only a merchant under 200 m (fixture-idf-paris-37).",
+      "description": "Points where the nearest merchant in the band is not validated or has its offer off, and points where it is alone (fixture-idf-paris-11, fixture-idf-paris-04), and one where the only eligible merchant near is under 200 m (fixture-idf-paris-37).",
       "scenarios": [
         2,
         11

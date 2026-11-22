@@ -69,7 +69,7 @@ import java.util.concurrent.TimeUnit
  * with the app on screen and with another app in front (#30).
  *
  * Only the merchants within [IdfFixtureSeed.SEED_MARGIN_METERS] of these points are
- * seeded, every status included: for these points that is the same as all 110, and
+ * seeded, every status included: for these points that is the same as all 111, and
  * it keeps the self-hosted job short.
  */
 @RunWith(AndroidJUnit4::class)

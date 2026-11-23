@@ -83,8 +83,10 @@ fun VoiceOfferPrompt(
  * announced, without an answer.
  *
  * It draws nothing and does not wait for the screen to redraw: the offer and the
- * answer are collected as they come, so the announcement and "oui" or "non" still
- * work while the app is in the background with only the bubble showing (#78).
+ * answer are collected as they come, so the announcement and the handling of the answer
+ * go on while the app is in the background with only the bubble showing (#78).
+ * Android silences the microphone then, so a spoken "oui" or "non" is not heard
+ * until #89: the bubble's ✓ and ✗ answer.
  * Leaving the composition withdraws the offer, except for a configuration change,
  * which keeps it going without repeating it.
  */

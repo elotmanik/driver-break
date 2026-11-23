@@ -117,13 +117,11 @@ fun DriverHomeScreen(
     val activity = LocalActivity.current
     val hideApp = (state as? DriverHomeUiState.Searching)?.hideApp == true
     LaunchedEffect(hideApp) {
-        if (hideApp) {
-            viewModel.onAppHidden()
-            activity?.moveTaskToBack(true)
-        }
+        // Acknowledged only once done, so a hide that failed stays pending.
+        if (hideApp && activity?.moveTaskToBack(true) == true) viewModel.onAppHidden()
     }
 
-    // Collected as it comes, so the announcement and "oui" or "non" go on with the app hidden.
+    // Collected as it comes, so the announcement and the answer go on with the app hidden.
     VoiceOfferHost(
         offers = viewModel.announcedOffer,
         onAccepted = viewModel::onOfferAccepted,

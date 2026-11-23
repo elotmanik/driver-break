@@ -99,7 +99,11 @@ class BubbleViewModelTest {
         assertTrue(shown.showButtons)
         assertTrue(shown.showDetails)
         assertEquals("marco", shown.partner?.id)
-        assertEquals(DriverHomeUiState.Searching(SearchPhase.PartnerFound(marco), overlayGranted = true), vm.uiState.value)
+        // No screen acknowledged the hide (#78) in this test, so the request is still up.
+        assertEquals(
+            DriverHomeUiState.Searching(SearchPhase.PartnerFound(marco), overlayGranted = true, hideApp = true),
+            vm.uiState.value,
+        )
     }
 
     @Test

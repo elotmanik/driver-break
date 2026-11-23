@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,9 @@ import com.elotmanik.driverbreak.driver.navigation.NavigationAppPicker
 import com.elotmanik.driverbreak.driver.navigation.NavigationAppViewModel
 import com.elotmanik.driverbreak.driver.search.PartnerMatch
 import com.elotmanik.driverbreak.driver.voice.VoiceOffer
-import com.elotmanik.driverbreak.driver.voice.VoiceOfferPrompt
+import com.elotmanik.driverbreak.driver.voice.VoiceOfferHost
+import com.elotmanik.driverbreak.driver.voice.VoiceOfferPanel
+import com.elotmanik.driverbreak.driver.voice.VoiceOfferViewModel
 
 object DriverHomeTestTags {
     const val SCREEN = "driverHomeScreen"
@@ -86,6 +89,7 @@ fun DriverHomeScreen(
     onSignOut: () -> Unit,
     viewModel: DriverHomeViewModel = viewModel(factory = DriverHomeViewModel.Factory),
     navigationAppViewModel: NavigationAppViewModel = viewModel(factory = NavigationAppViewModel.Factory),
+    voiceOfferViewModel: VoiceOfferViewModel = viewModel(factory = VoiceOfferViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -106,6 +110,27 @@ fun DriverHomeScreen(
             permissionLauncher.launch(pendingRequest.permissions())
         }
     }
+
+    // The search started with the bubble allowed: the driver goes back to Home or
+    // the navigation app, and only the bubble shows the offer (#78). Never before
+    // the permission dialogs, which come first and are answered on this screen.
+    val activity = LocalActivity.current
+    val hideApp = (state as? DriverHomeUiState.Searching)?.hideApp == true
+    LaunchedEffect(hideApp) {
+        if (hideApp) {
+            viewModel.onAppHidden()
+            activity?.moveTaskToBack(true)
+        }
+    }
+
+    // Collected as it comes, so the announcement and "oui" or "non" go on with the app hidden.
+    VoiceOfferHost(
+        offers = viewModel.announcedOffer,
+        onAccepted = viewModel::onOfferAccepted,
+        onDeclined = viewModel::onOfferDeclined,
+        onDismissed = viewModel::onOfferDismissed,
+        viewModel = voiceOfferViewModel,
+    )
 
     BackHandler(enabled = state is DriverHomeUiState.Searching, onBack = viewModel::onStopSearch)
 
@@ -138,12 +163,12 @@ fun DriverHomeScreen(
             )
         },
         navigationAppPicker = { NavigationAppPicker(viewModel = navigationAppViewModel) },
-        offerPrompt = { offer ->
-            VoiceOfferPrompt(
-                offer = offer,
-                onAccepted = viewModel::onOfferAccepted,
-                onDeclined = viewModel::onOfferDeclined,
-                onDismissed = viewModel::onOfferDismissed,
+        offerPrompt = {
+            // The bubble shows ✓ and ✗ over this screen too while it is allowed,
+            // so the prompt leaves them out: one pair on screen (#78).
+            VoiceOfferPanel(
+                showButtons = (state as? DriverHomeUiState.Searching)?.overlayGranted != true,
+                viewModel = voiceOfferViewModel,
             )
         },
     )
@@ -151,7 +176,7 @@ fun DriverHomeScreen(
 
 /**
  * [navigationAppPicker] is shown while the search is off, when the car can be
- * stopped. [offerPrompt] announces the partner found and takes the driver's answer.
+ * stopped. [offerPrompt] shows the offer announced for the partner found.
  */
 @Composable
 fun DriverHomeContent(

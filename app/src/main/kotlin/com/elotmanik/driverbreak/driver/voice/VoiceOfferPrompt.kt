@@ -15,6 +15,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -34,6 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 object VoiceOfferTestTags {
     const val PROMPT = "voiceOfferPrompt"
@@ -61,44 +65,97 @@ fun VoiceOfferPrompt(
     modifier: Modifier = Modifier,
     viewModel: VoiceOfferViewModel = viewModel(factory = VoiceOfferViewModel.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val announcement = LocalResources.current.offerAnnouncement(offer)
-    LaunchedEffect(offer, announcement) { viewModel.present(offer, announcement) }
-    // Leaving the screen silences the offer, except for a configuration change,
-    // which keeps it going without repeating it.
+    val offers = remember(viewModel) { MutableStateFlow<VoiceOffer?>(offer) }
+    SideEffect { offers.value = offer }
+    VoiceOfferHost(
+        offers = offers,
+        onAccepted = onAccepted,
+        onDeclined = onDeclined,
+        onDismissed = onDismissed,
+        viewModel = viewModel,
+    )
+    VoiceOfferPanel(viewModel = viewModel, modifier = modifier)
+}
+
+/**
+ * Announces each offer [offers] holds and calls exactly one of [onAccepted],
+ * [onDeclined] or [onDismissed], once per offer. Null withdraws the offer
+ * announced, without an answer.
+ *
+ * It draws nothing and does not wait for the screen to redraw: the offer and the
+ * answer are collected as they come, so the announcement and "oui" or "non" still
+ * work while the app is in the background with only the bubble showing (#78).
+ * Leaving the composition withdraws the offer, except for a configuration change,
+ * which keeps it going without repeating it.
+ */
+@Composable
+fun VoiceOfferHost(
+    offers: StateFlow<VoiceOffer?>,
+    onAccepted: (VoiceOffer) -> Unit,
+    onDeclined: (VoiceOffer) -> Unit,
+    onDismissed: (VoiceOffer) -> Unit,
+    viewModel: VoiceOfferViewModel = viewModel(factory = VoiceOfferViewModel.Factory),
+) {
+    val resources = LocalResources.current
+    LaunchedEffect(offers, viewModel, resources) {
+        var presented: VoiceOffer? = null
+        offers.collect { offer ->
+            if (offer != null) {
+                viewModel.present(offer, resources.offerAnnouncement(offer))
+            } else {
+                presented?.let(viewModel::withdraw)
+            }
+            presented = offer
+        }
+    }
     val activity = LocalActivity.current
-    DisposableEffect(offer, viewModel) {
+    DisposableEffect(offers, viewModel) {
         onDispose {
-            if (activity?.isChangingConfigurations != true) viewModel.withdraw(offer)
+            if (activity?.isChangingConfigurations != true) offers.value?.let(viewModel::withdraw)
         }
     }
 
     val accepted by rememberUpdatedState(onAccepted)
     val declined by rememberUpdatedState(onDeclined)
     val dismissed by rememberUpdatedState(onDismissed)
-    LaunchedEffect(state) {
+    LaunchedEffect(viewModel) {
         // Hidden once delivered, so a recreated screen does not act twice.
-        when (val current = state) {
-            is VoiceOfferUiState.Answered -> {
-                viewModel.onResultDelivered()
-                when (current.answer) {
-                    OfferAnswer.ACCEPT -> accepted(current.offer)
-                    OfferAnswer.DECLINE -> declined(current.offer)
+        viewModel.uiState.collect { state ->
+            when (state) {
+                is VoiceOfferUiState.Answered -> {
+                    viewModel.onResultDelivered()
+                    when (state.answer) {
+                        OfferAnswer.ACCEPT -> accepted(state.offer)
+                        OfferAnswer.DECLINE -> declined(state.offer)
+                    }
                 }
+                is VoiceOfferUiState.Expired -> {
+                    viewModel.onResultDelivered()
+                    dismissed(state.offer)
+                }
+                VoiceOfferUiState.Hidden, is VoiceOfferUiState.Showing -> Unit
             }
-            is VoiceOfferUiState.Expired -> {
-                viewModel.onResultDelivered()
-                dismissed(current.offer)
-            }
-            VoiceOfferUiState.Hidden, is VoiceOfferUiState.Showing -> Unit
         }
     }
+}
 
+/**
+ * What [VoiceOfferHost] is announcing: the restaurant name, and the ✓ and ✗
+ * buttons unless [showButtons] is false because the bubble already shows them (#78).
+ */
+@Composable
+fun VoiceOfferPanel(
+    modifier: Modifier = Modifier,
+    showButtons: Boolean = true,
+    viewModel: VoiceOfferViewModel = viewModel(factory = VoiceOfferViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     VoiceOfferContent(
         state = state,
         onAccept = viewModel::onAccept,
         onDecline = viewModel::onDecline,
         modifier = modifier,
+        showButtons = showButtons,
     )
 }
 
@@ -108,6 +165,7 @@ fun VoiceOfferContent(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     modifier: Modifier = Modifier,
+    showButtons: Boolean = true,
 ) {
     val showing = state as? VoiceOfferUiState.Showing ?: return
     Column(
@@ -125,22 +183,25 @@ fun VoiceOfferContent(
             modifier = Modifier.testTag(VoiceOfferTestTags.NAME),
         )
         // Same order as on the bubble (#7): ✓ above, ✗ below. They differ in shape and color.
-        AnswerButton(
-            symbol = stringResource(R.string.voice_offer_accept_symbol),
-            description = stringResource(R.string.voice_offer_accept),
-            color = ACCEPT_COLOR,
-            shape = CircleShape,
-            tag = VoiceOfferTestTags.ACCEPT,
-            onClick = onAccept,
-        )
-        AnswerButton(
-            symbol = stringResource(R.string.voice_offer_decline_symbol),
-            description = stringResource(R.string.voice_offer_decline),
-            color = DECLINE_COLOR,
-            shape = RoundedCornerShape(12.dp),
-            tag = VoiceOfferTestTags.DECLINE,
-            onClick = onDecline,
-        )
+        // Left to the bubble while it shows them, so only one pair is ever on screen (#78).
+        if (showButtons) {
+            AnswerButton(
+                symbol = stringResource(R.string.voice_offer_accept_symbol),
+                description = stringResource(R.string.voice_offer_accept),
+                color = ACCEPT_COLOR,
+                shape = CircleShape,
+                tag = VoiceOfferTestTags.ACCEPT,
+                onClick = onAccept,
+            )
+            AnswerButton(
+                symbol = stringResource(R.string.voice_offer_decline_symbol),
+                description = stringResource(R.string.voice_offer_decline),
+                color = DECLINE_COLOR,
+                shape = RoundedCornerShape(12.dp),
+                tag = VoiceOfferTestTags.DECLINE,
+                onClick = onDecline,
+            )
+        }
         if (showing.listening) {
             Text(
                 text = stringResource(R.string.voice_offer_listening),

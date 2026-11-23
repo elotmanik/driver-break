@@ -41,6 +41,7 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Real French voice announcement and "oui" or "non" answer, including with car noise
 - [ ] The real Google sign-in screen
 - [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
+- [ ] After "Je cherche à manger", the app goes to the background, and the offer is announced and answered by voice ("oui" or "non") with only the bubble showing
 - [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
 
@@ -131,6 +132,19 @@ The harness allows notifications before each test (#64), so the notification is 
 - **API 37:** the same classes ran once. Two failures: `BubbleBackgroundLocationTest`, fixed in the same change, and `BubbleOverlayTest.acceptSitsAboveTheIconAndDeclineSitsBelowIt`. A second run of `SearchLocationServiceTest`, `BubbleBackgroundLocationTest` and `BubbleOverlayTest` then passed, 10 tests.
 
 The tests that need the Firebase emulators were left to CI.
+
+## Hiding the app when the search starts
+
+`HideAppOnSearchTest` (#78) shows the real driver home in a plain activity, not a Compose test rule, because the rule runs effects only when the test syncs with it, and the hide and the voice must run as in the app. It uses the real bubble and overlay permission, with a fake location source, partner search and voice. UI Automator taps the screen's test tags (`testTagsAsResourceId`). It checks:
+
+- Tapping "Je cherche à manger" with the bubble allowed sends the app to the background, and the offer then shows on the bubble only.
+- With the app hidden, the offer is announced, "oui" starts the route and ends the search, and "non" silences the offer on the bubble.
+- Reopening the app during an offer shows the offer without the screen's ✓ and ✗, the bubble keeping its pair, and does not hide the app again.
+- With location to ask for, the app hides only once the request is answered. The permission is granted beforehand so no dialog needs a tap.
+
+Each test starts from Home. When `BubbleBackgroundLocationTest` ran just before and left Google Maps open, Maps came back in front of the hidden app, and on the local API 37 emulator UI Automator missed a bubble button for its whole 15 second wait in 2 of 3 runs of the two classes, while a screenshot taken at the failure showed ✓ and ✗ drawn and the bubble model waiting for an answer. Starting from Home, the two classes then passed 3 runs out of 3.
+
+`HideAppViewModelTest` (JVM) covers the same rules in `DriverHomeViewModel`: no hide while a permission dialog is still to show or without the bubble, one hide per search, and `announcedOffer` following the offer with no screen. The real microphone in the background is in the manual checklist.
 
 ## Route tests
 

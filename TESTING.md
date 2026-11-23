@@ -41,7 +41,7 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Real French voice announcement and "oui" or "non" answer, including with car noise
 - [ ] The real Google sign-in screen
 - [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
-- [ ] After "Je cherche à manger", the app goes to the background, and the offer is announced and answered by voice ("oui" or "non") with only the bubble showing
+- [ ] After "Je cherche à manger", the app goes to the background, and the offer is announced by voice and answered with the bubble's ✓ or ✗, with only the bubble showing. Known limit: a spoken "oui" or "non" is not heard while the app is hidden, because Android silences the microphone (#89)
 - [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
 
@@ -144,7 +144,7 @@ The tests that need the Firebase emulators were left to CI.
 
 Each test starts from Home. When `BubbleBackgroundLocationTest` ran just before and left Google Maps open, Maps came back in front of the hidden app, and on the local API 37 emulator UI Automator missed a bubble button for its whole 15 second wait in 2 of 3 runs of the two classes, while a screenshot taken at the failure showed ✓ and ✗ drawn and the bubble model waiting for an answer. Starting from Home, the two classes then passed 3 runs out of 3.
 
-`HideAppViewModelTest` (JVM) covers the same rules in `DriverHomeViewModel`: no hide while a permission dialog is still to show or without the bubble, one hide per search, and `announcedOffer` following the offer with no screen. The real microphone in the background is in the manual checklist.
+`HideAppViewModelTest` (JVM) covers the same rules in `DriverHomeViewModel`: no hide while a permission dialog is still to show or without the bubble, one hide per search, and `announcedOffer` following the offer with no screen. These tests use a fake voice input, so they do not cover the real microphone: Android silences `RECORD_AUDIO` for an app in the background, seen on the local API 37 emulator as `App op 27 missing, silencing record`. That limit is in the manual checklist and tracked in #89.
 
 ## Route tests
 

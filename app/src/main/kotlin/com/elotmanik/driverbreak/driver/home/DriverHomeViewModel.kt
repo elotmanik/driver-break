@@ -58,9 +58,15 @@ sealed interface DriverHomeUiState {
         val notifications: Boolean = false,
     ) : DriverHomeUiState
 
+    /**
+     * [hideApp] is true once the driver's activation started the search with the
+     * bubble allowed (#78): the screen sends the app to the background, so only
+     * the bubble shows the offer, then calls [DriverHomeViewModel.onAppHidden].
+     */
     data class Searching(
         val phase: SearchPhase = SearchPhase.FindingPosition,
         val overlayGranted: Boolean = false,
+        val hideApp: Boolean = false,
     ) : DriverHomeUiState
 }
 
@@ -131,6 +137,18 @@ class DriverHomeViewModel(
     private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Idle())
     val uiState: StateFlow<DriverHomeUiState> = _uiState.asStateFlow()
 
+    private val _announcedOffer = MutableStateFlow<VoiceOffer?>(null)
+
+    /**
+     * The offer the voice announces, or null. The same as the [SearchPhase.PartnerFound]
+     * offer in [uiState], in its own flow so the voice can follow it while the app is
+     * in the background (#78) without counting as the screen watching the search.
+     */
+    val announcedOffer: StateFlow<VoiceOffer?> = _announcedOffer.asStateFlow()
+
+    /** Set when the driver's activation starts the search with the bubble allowed, until [onAppHidden]. */
+    private var hidePending = false
+
     private var trackingJob: Job? = null
     private var searchJob: Job? = null
     private var freshnessJob: Job? = null
@@ -192,7 +210,7 @@ class DriverHomeViewModel(
                     notifications = needsNotifications,
                 )
             } else {
-                currentSearching(SearchPhase.FindingPosition)
+                startedSearch()
             },
         )
     }
@@ -208,7 +226,14 @@ class DriverHomeViewModel(
     fun onPermissionResult(granted: Boolean) {
         val state = _uiState.value as? DriverHomeUiState.AskingPermission ?: return
         val canSearch = !state.location || granted
-        setState(if (canSearch) currentSearching(SearchPhase.FindingPosition) else permissionDenied())
+        setState(if (canSearch) startedSearch() else permissionDenied())
+    }
+
+    /** The screen sent the app to the background, so it is not sent there again during this search. */
+    fun onAppHidden() {
+        hidePending = false
+        val searching = _uiState.value as? DriverHomeUiState.Searching ?: return
+        if (searching.hideApp) emit(searching.copy(hideApp = false))
     }
 
     fun onStopSearch() {
@@ -382,8 +407,25 @@ class DriverHomeViewModel(
     }
 
     private fun setState(state: DriverHomeUiState) {
-        _uiState.value = state
+        emit(state)
         syncTracking()
+    }
+
+    private fun emit(state: DriverHomeUiState) {
+        if (state !is DriverHomeUiState.Searching) hidePending = false
+        _uiState.value = state
+        _announcedOffer.value = ((state as? DriverHomeUiState.Searching)?.phase as? SearchPhase.PartnerFound)?.offer
+    }
+
+    /**
+     * The search the driver's activation starts, once no permission dialog is left
+     * to show. With the bubble allowed, the app hides so only the bubble shows the
+     * offer (#78). Without it, the screen stays: it is the only place for the ✓ and ✗
+     * buttons and for allowing the bubble.
+     */
+    private fun startedSearch(): DriverHomeUiState.Searching {
+        hidePending = overlayPermission.canDrawOverlays()
+        return currentSearching(SearchPhase.FindingPosition)
     }
 
     /**
@@ -405,7 +447,7 @@ class DriverHomeViewModel(
         } else if (trackingJob?.isActive != true) {
             // A position from before the request started may be stale: the car has moved.
             abandonSearch()
-            _uiState.value = currentSearching(SearchPhase.FindingPosition)
+            emit(currentSearching(SearchPhase.FindingPosition))
             // Before the start, so an update that ends the search right away also cancels it.
             watchFreshness(clock.elapsedMillis(), hasPosition = false)
             // Lazy, so an update delivered right at the start can already cancel this job.
@@ -440,6 +482,7 @@ class DriverHomeViewModel(
     private fun currentSearching(phase: SearchPhase) = DriverHomeUiState.Searching(
         phase = phase,
         overlayGranted = overlayPermission.canDrawOverlays(),
+        hideApp = hidePending,
     )
 
     private fun currentPartner(): PartnerMatch? =

@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -262,8 +264,8 @@ private fun ActivationContent(
         onClick = onLookingForFood,
         enabled = isEnabled,
         modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp)
+            // A minimum, not a fixed height: the label wraps and grows with the system font scale.
+            .heightIn(min = 56.dp)
             .testTag(DriverHomeTestTags.LOOKING_FOR_FOOD),
     ) {
         Text(
@@ -272,21 +274,14 @@ private fun ActivationContent(
             textAlign = TextAlign.Center,
         )
     }
-    Text(
-        text = stringResource(R.string.driver_location_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        text = stringResource(R.string.driver_microphone_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        text = stringResource(R.string.driver_notification_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-    )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HintText(R.string.driver_location_hint)
+        HintText(R.string.driver_microphone_hint)
+        HintText(R.string.driver_notification_hint)
+    }
     ErrorText(messageRes = errorRes)
     if (canOpenSettings) {
         OutlinedButton(
@@ -301,6 +296,15 @@ private fun ActivationContent(
         Text(stringResource(R.string.qr_title))
     }
     SignOutButton(onSignOut = onSignOut)
+}
+
+@Composable
+private fun HintText(@StringRes textRes: Int) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

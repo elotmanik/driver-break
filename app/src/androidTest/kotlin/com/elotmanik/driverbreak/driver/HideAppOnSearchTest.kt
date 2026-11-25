@@ -65,6 +65,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
 
 /**
  * "Je cherche à manger" sends the app to the background once the search starts,
@@ -319,7 +320,10 @@ class HideAppOnSearchTest {
         // The accessibility bounds can trail the window on API 37 (TESTING.md).
         waitUntil("the bubble to stick to the ${if (right) "right" else "left"} edge") {
             val bounds = device.findObject(By.res(pkg, "bubble_icon"))?.visibleBounds
-            bounds != null && if (right) bounds.right >= device.displayWidth else bounds.left <= 0
+            // The height too: on the edge it started from, stale bounds would pass, and the
+            // next drag would start where the icon no longer is.
+            bounds != null && abs(bounds.centerY() - target.y) < DROP_SLOP_PX &&
+                if (right) bounds.right >= device.displayWidth else bounds.left <= 0
         }
     }
 
@@ -395,6 +399,7 @@ class HideAppOnSearchTest {
         const val TIMEOUT_MILLIS = 15_000L
         const val POLL_MILLIS = 100L
         const val DRAG_SPEED = 400
+        const val DROP_SLOP_PX = 40
 
         val marco = PartnerMatch(
             id = "marco",

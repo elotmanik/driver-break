@@ -3,6 +3,7 @@ package com.elotmanik.driverbreak.driver
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Point
 import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -64,6 +65,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
 
 /**
  * "Je cherche à manger" sends the app to the background once the search starts,
@@ -175,12 +177,7 @@ class HideAppOnSearchTest {
         tracker.send(LocationUpdate.Position(LATITUDE, LONGITUDE, speedMetersPerSecond = 0f))
         waitFor("bubble_accept")
 
-        context.startActivity(
-            Intent(context, ComponentActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
-        )
-        waitUntil("the driver home to come back") { resumedActivities().isNotEmpty() }
-        assertNotNull(device.wait(Until.findObject(By.res(VoiceOfferTestTags.NAME)), TIMEOUT_MILLIS))
+        reopenTheApp()
         assertEquals(pkg, device.currentPackageName)
 
         // The bubble keeps ✓ and ✗; the screen shows the offer without its own pair.
@@ -191,6 +188,50 @@ class HideAppOnSearchTest {
         // Not sent back again: the driver opened it.
         assertEquals(false, (viewModel.uiState.value as DriverHomeUiState.Searching).hideApp)
         assertEquals(pkg, device.currentPackageName)
+    }
+
+    @Test
+    fun reopeningTheAppDuringAnOfferLeavesTheScreenClearOfTheBubble() {
+        showScreen(FakeVoiceOutput(holdSpeech = true))
+        tap(DriverHomeTestTags.LOOKING_FOR_FOOD)
+        waitUntilHidden()
+        tracker.send(LocationUpdate.Position(LATITUDE, LONGITUDE, speedMetersPerSecond = 0f))
+        waitFor("bubble_details")
+
+        reopenTheApp()
+
+        // The screen shows the offer once, so the bubble does not repeat it over the stop button.
+        assertTrue(device.wait(Until.gone(By.res(pkg, "bubble_details")), TIMEOUT_MILLIS))
+        assertEquals(1, device.findObjects(By.textContains("Chez Marco")).size)
+        assertEquals(1, device.findObjects(By.textContains("café offert")).size)
+        assertStopButtonClearOfTheBubble()
+
+        // Wherever the driver sticks the bubble, at the stop button's height too.
+        val stopY = device.findObject(By.res(DriverHomeTestTags.STOP_SEARCH)).visibleBounds.centerY()
+        dragBubbleTo(Point(device.displayWidth * 3 / 4, stopY))
+        assertStopButtonClearOfTheBubble()
+        dragBubbleTo(Point(device.displayWidth / 4, stopY))
+        assertStopButtonClearOfTheBubble()
+
+        tap(DriverHomeTestTags.STOP_SEARCH)
+        waitUntil("the search to end") { viewModel.uiState.value is DriverHomeUiState.Idle }
+        assertTrue(device.wait(Until.gone(By.res(pkg, "bubble_icon")), TIMEOUT_MILLIS))
+    }
+
+    @Test
+    fun theDetailsComeBackOnTheBubbleWhenTheDriverLeavesTheApp() {
+        showScreen(FakeVoiceOutput(holdSpeech = true))
+        tap(DriverHomeTestTags.LOOKING_FOR_FOOD)
+        waitUntilHidden()
+        tracker.send(LocationUpdate.Position(LATITUDE, LONGITUDE, speedMetersPerSecond = 0f))
+        waitFor("bubble_details")
+        reopenTheApp()
+        assertTrue(device.wait(Until.gone(By.res(pkg, "bubble_details")), TIMEOUT_MILLIS))
+
+        device.pressHome()
+
+        waitUntilHidden()
+        waitFor("bubble_details")
     }
 
     @Test
@@ -263,6 +304,42 @@ class HideAppOnSearchTest {
         }
     }
 
+    private fun reopenTheApp() {
+        context.startActivity(
+            Intent(context, ComponentActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+        )
+        waitUntil("the driver home to come back") { resumedActivities().isNotEmpty() }
+        assertNotNull(device.wait(Until.findObject(By.res(DriverHomeTestTags.PARTNER_FOUND)), TIMEOUT_MILLIS))
+    }
+
+    private fun dragBubbleTo(target: Point) {
+        waitFor("bubble_icon")
+        device.findObject(By.res(pkg, "bubble_icon")).drag(target, DRAG_SPEED)
+        val right = target.x > device.displayWidth / 2
+        // The accessibility bounds can trail the window on API 37 (TESTING.md).
+        waitUntil("the bubble to stick to the ${if (right) "right" else "left"} edge") {
+            val bounds = device.findObject(By.res(pkg, "bubble_icon"))?.visibleBounds
+            // The height too: on the edge it started from, stale bounds would pass, and the
+            // next drag would start where the icon no longer is.
+            bounds != null && abs(bounds.centerY() - target.y) < DROP_SLOP_PX &&
+                if (right) bounds.right >= device.displayWidth else bounds.left <= 0
+        }
+    }
+
+    private fun assertStopButtonClearOfTheBubble() {
+        val stop = device.findObject(By.res(DriverHomeTestTags.STOP_SEARCH)).visibleBounds
+        listOf("bubble_accept", "bubble_icon", "bubble_decline").forEach { id ->
+            waitFor(id)
+            val bubble = device.findObject(By.res(pkg, id)).visibleBounds
+            // On the sides, not just above or below, so the bubble's height does not matter.
+            assertTrue(
+                "$id ${bubble.toShortString()} overlaps the stop button ${stop.toShortString()}",
+                bubble.left >= stop.right || bubble.right <= stop.left,
+            )
+        }
+    }
+
     private fun tap(tag: String) {
         val button = device.wait(Until.findObject(By.res(tag)), TIMEOUT_MILLIS)
         assertNotNull("$tag is not on screen", button)
@@ -321,6 +398,8 @@ class HideAppOnSearchTest {
         const val LONGITUDE = 2.35
         const val TIMEOUT_MILLIS = 15_000L
         const val POLL_MILLIS = 100L
+        const val DRAG_SPEED = 400
+        const val DROP_SLOP_PX = 40
 
         val marco = PartnerMatch(
             id = "marco",

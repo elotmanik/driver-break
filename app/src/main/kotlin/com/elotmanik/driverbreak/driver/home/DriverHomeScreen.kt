@@ -11,10 +11,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -30,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -173,6 +179,17 @@ fun DriverHomeScreen(
 }
 
 /**
+ * Leaves both edges to the bubble, which shows over this screen too and which the
+ * driver can stick to either edge at any height. So it never covers the text or
+ * the stop button (#76).
+ */
+@Composable
+private fun Modifier.clearOfBubble(): Modifier = this
+    // Against a cutout, the icon stops there instead of going past the edge (BubbleLayout).
+    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+    .padding(horizontal = dimensionResource(R.dimen.bubble_icon_size) + 8.dp, vertical = 24.dp)
+
+/**
  * [navigationAppPicker] is shown while the search is off, when the car can be
  * stopped. [offerPrompt] shows the offer announced for the partner found.
  */
@@ -193,7 +210,13 @@ fun DriverHomeContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .then(
+                if ((state as? DriverHomeUiState.Searching)?.overlayGranted == true) {
+                    Modifier.clearOfBubble()
+                } else {
+                    Modifier.padding(24.dp)
+                },
+            )
             .testTag(DriverHomeTestTags.SCREEN),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -344,7 +367,11 @@ private fun SearchingContent(
             .height(72.dp)
             .testTag(DriverHomeTestTags.STOP_SEARCH),
     ) {
-        Text(stringResource(R.string.driver_stop_search), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.driver_stop_search),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

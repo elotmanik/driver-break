@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,7 +99,12 @@ class BubbleBackgroundLocationTest {
         viewModel.onLookingForFood()
 
         partners.name = "Chez Marco"
-        waitForDetails(LATITUDE, LONGITUDE, "Chez Marco")
+        // The screen shows the offer, so the bubble has it without drawing its details (#76).
+        waitForFix(LATITUDE, LONGITUDE, "the bubble's partner", "Chez Marco") {
+            container.bubbleSession.model.value.partner?.name
+        }
+        device.waitForIdle()
+        assertNull(device.findObject(By.res(pkg, "bubble_details")))
 
         // Leaving the driver home drops the only screen subscriber. Tracking
         // continues because the search's location service is still running.
@@ -114,7 +120,12 @@ class BubbleBackgroundLocationTest {
         check(coveredBy.isNotEmpty())
     }
 
-    private fun waitForDetails(latitude: Double, longitude: Double, name: String) {
+    private fun waitForDetails(latitude: Double, longitude: Double, name: String) =
+        waitForFix(latitude, longitude, "bubble details", name) {
+            device.findObject(By.res(pkg, "bubble_details"))?.text
+        }
+
+    private fun waitForFix(latitude: Double, longitude: Double, what: String, name: String, read: () -> String?) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
         var last = ""
         var nextSendAt = 0L
@@ -127,13 +138,12 @@ class BubbleBackgroundLocationTest {
                 mockLocation.send(latitude, longitude, speedMetersPerSecond = 0f)
                 nextSendAt = now + LOCATION_SEND_GAP_MILLIS
             }
-            val details = device.findObject(By.res(pkg, "bubble_details"))
-            last = details?.text.orEmpty()
+            last = read().orEmpty()
             if (last.contains(name)) return
             SystemClock.sleep(POLL_MILLIS)
         }
         error(
-            "On API ${Build.VERSION.SDK_INT}, bubble details were '$last' while " +
+            "On API ${Build.VERSION.SDK_INT}, $what were '$last' while " +
                 "${device.currentPackageName} was in front, expected $name",
         )
     }

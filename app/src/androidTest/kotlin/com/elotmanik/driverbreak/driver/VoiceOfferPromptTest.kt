@@ -3,11 +3,16 @@ package com.elotmanik.driverbreak.driver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -29,6 +34,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * The real prompt, ViewModel and French resources, with fake voice output and
@@ -245,7 +252,53 @@ class VoiceOfferPromptTest {
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
         assertTrue(accept.getUnclippedBoundsInRoot().bottom <= decline.getUnclippedBoundsInRoot().top)
-        composeRule.onNodeWithTag(VoiceOfferTestTags.NAME).assertExists()
+        // The name is in the driver home's title, not a second time here (#76).
+        composeRule.onAllNodesWithText(offer.name, substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun theAcceptButtonShowsOneMarkOnAPlainDisc() {
+        showPrompt(output = FakeVoiceOutput(holdSpeech = true))
+        composeRule.waitUntil {
+            composeRule.onAllNodesWithTag(VoiceOfferTestTags.ACCEPT).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val image = composeRule.onNodeWithTag(VoiceOfferTestTags.ACCEPT).captureToImage().toPixelMap()
+
+        assertEquals(1, marksInsideTheDisc(image))
+    }
+
+    /** Groups of touching pixels that are not the disc's color. The disc's edge is left out. */
+    private fun marksInsideTheDisc(image: PixelMap): Int {
+        val radius = minOf(image.width, image.height) * 0.45f
+        // Left of the mark, on the disc.
+        val disc = image[image.width / 2 - (radius * 0.9f).toInt(), image.height / 2]
+        fun isMark(x: Int, y: Int): Boolean {
+            if (hypot(x - image.width / 2f, y - image.height / 2f) > radius) return false
+            val color = image[x, y]
+            return abs(color.red - disc.red) + abs(color.green - disc.green) + abs(color.blue - disc.blue) > 0.1f
+        }
+        val seen = Array(image.height) { BooleanArray(image.width) }
+        var marks = 0
+        for (startY in 0 until image.height) {
+            for (startX in 0 until image.width) {
+                if (seen[startY][startX] || !isMark(startX, startY)) continue
+                marks++
+                val pending = ArrayDeque(listOf(startX to startY))
+                seen[startY][startX] = true
+                while (pending.isNotEmpty()) {
+                    val (x, y) = pending.removeLast()
+                    for (nextY in (y - 1)..(y + 1)) {
+                        for (nextX in (x - 1)..(x + 1)) {
+                            if (!isMark(nextX, nextY) || seen[nextY][nextX]) continue
+                            seen[nextY][nextX] = true
+                            pending.addLast(nextX to nextY)
+                        }
+                    }
+                }
+            }
+        }
+        return marks
     }
 
     private companion object {

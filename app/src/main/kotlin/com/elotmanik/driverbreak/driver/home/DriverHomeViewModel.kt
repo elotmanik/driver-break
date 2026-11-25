@@ -507,6 +507,7 @@ class DriverHomeViewModel(
                 partner = partner?.toBubblePartner(),
                 carStopped = carStopped,
                 answer = if (partner == null) null else answer,
+                driverHomeVisible = _uiState.subscriptionCount.value > 0,
             ),
         )
     }

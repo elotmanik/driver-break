@@ -8,6 +8,7 @@ data class BubbleModel(
     val partner: BubblePartner? = null,
     val carStopped: Boolean = false,
     val answer: OfferAnswer? = null,
+    val driverHomeVisible: Boolean = false,
 ) {
     /** ✓ and ✗ stay up only while an offer is waiting for an answer. */
     val showButtons: Boolean
@@ -15,10 +16,11 @@ data class BubbleModel(
 
     /**
      * Offer text is a driving distraction, so it is shown only when the car is
-     * stopped. A declined offer stays hidden.
+     * stopped. A declined offer stays hidden. So does an offer the driver home
+     * already shows: the details would repeat it and cover that screen (#76).
      */
     val showDetails: Boolean
-        get() = active && partner != null && carStopped && answer != OfferAnswer.Declined
+        get() = active && partner != null && carStopped && answer != OfferAnswer.Declined && !driverHomeVisible
 
     companion object {
         fun inactive() = BubbleModel(active = false)

@@ -2,6 +2,7 @@ package com.elotmanik.driverbreak.driver.voice
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,7 +42,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 object VoiceOfferTestTags {
     const val PROMPT = "voiceOfferPrompt"
-    const val NAME = "voiceOfferName"
     const val ACCEPT = "voiceOfferAccept"
     const val DECLINE = "voiceOfferDecline"
     const val LISTENING = "voiceOfferListening"
@@ -52,8 +52,8 @@ object VoiceOfferTestTags {
  * answers or the offer expires. Calls exactly one of [onAccepted], [onDeclined]
  * or [onDismissed], once.
  *
- * Only the restaurant name is shown: the driver hears the rest, and details wait
- * until the car is stopped. The floating bubble (#7) hosts the same buttons over
+ * The restaurant is not shown here: the driver hears it, and the driver home
+ * names it above the prompt (#76). The floating bubble (#7) hosts the same buttons over
  * navigation apps.
  */
 @Composable
@@ -142,8 +142,10 @@ fun VoiceOfferHost(
 }
 
 /**
- * What [VoiceOfferHost] is announcing: the restaurant name, and the ✓ and ✗
- * buttons unless [showButtons] is false because the bubble already shows them (#78).
+ * How to answer what [VoiceOfferHost] is announcing: the ✓ and ✗ buttons, unless
+ * [showButtons] is false because the bubble already shows them (#78), and the
+ * voice hint while listening. The restaurant's name is left to the driver home's
+ * title, so it is on screen once (#76).
  */
 @Composable
 fun VoiceOfferPanel(
@@ -170,6 +172,8 @@ fun VoiceOfferContent(
     showButtons: Boolean = true,
 ) {
     val showing = state as? VoiceOfferUiState.Showing ?: return
+    // Nothing to draw, so no empty gap on the screen.
+    if (!showButtons && !showing.listening) return
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -178,12 +182,6 @@ fun VoiceOfferContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = showing.offer.name,
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.testTag(VoiceOfferTestTags.NAME),
-        )
         // Same order as on the bubble (#7): ✓ above, ✗ below. They differ in shape and color.
         // Left to the bubble while it shows them, so only one pair is ever on screen (#78).
         if (showButtons) {
@@ -227,6 +225,8 @@ private fun AnswerButton(
     Button(
         onClick = onClick,
         shape = shape,
+        // The default padding leaves 24dp for the mark, less than its size once fonts are enlarged.
+        contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
         modifier = Modifier
             .size(ANSWER_BUTTON_SIZE)

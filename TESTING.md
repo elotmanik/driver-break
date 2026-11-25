@@ -139,7 +139,7 @@ The tests that need the Firebase emulators were left to CI.
 
 - Tapping "Je cherche à manger" with the bubble allowed sends the app to the background, and the offer then shows on the bubble only.
 - With the app hidden, the offer is announced, "oui" starts the route and ends the search, and "non" silences the offer on the bubble.
-- Reopening the app during an offer shows the offer without the screen's ✓ and ✗, the bubble keeping its pair, and does not hide the app again.
+- Reopening the app during an offer shows the offer without the screen's ✓ and ✗, the bubble keeping its pair, and does not hide the app again. The bubble's details go while the driver home is on screen and come back when it leaves, the restaurant's name is on screen once, and the stop button is clear of the bubble on either edge and stops the search (#76).
 - With location to ask for, the app hides only once the request is answered. The permission is granted beforehand so no dialog needs a tap.
 
 Each test starts from Home. When `BubbleBackgroundLocationTest` ran just before and left Google Maps open, Maps came back in front of the hidden app, and on the local API 37 emulator UI Automator missed a bubble button for its whole 15 second wait in 2 of 3 runs of the two classes, while a screenshot taken at the failure showed ✓ and ✗ drawn and the bubble model waiting for an answer. Starting from Home, the two classes then passed 3 runs out of 3.

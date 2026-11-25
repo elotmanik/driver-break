@@ -83,8 +83,10 @@ class BubbleViewModelTest {
     @Test
     fun anOfferShowsButtonsAndDetailsOnlyWhileTheCarIsStopped() = runTest {
         val overlay = RecordingBubbleOverlay()
-        val (vm, tracker, _) = watching(granted = true, overlay = overlay, partner = marco)
+        val (vm, tracker, screen) = watching(granted = true, overlay = overlay, partner = marco)
         vm.onLookingForFood()
+        // Over another app: the details are not repeated over the driver home (#76).
+        screen.cancel()
 
         tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = null))
         assertTrue(overlay.models.last().showButtons)
@@ -104,6 +106,24 @@ class BubbleViewModelTest {
             DriverHomeUiState.Searching(SearchPhase.PartnerFound(marco), overlayGranted = true, hideApp = true),
             vm.uiState.value,
         )
+    }
+
+    @Test
+    fun theDetailsAreHiddenWhileTheDriverHomeIsOnScreen() = runTest {
+        val overlay = RecordingBubbleOverlay()
+        val (vm, tracker, screen) = watching(granted = true, overlay = overlay, partner = marco)
+        vm.onLookingForFood()
+
+        tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
+        assertTrue(overlay.models.last().showButtons)
+        assertFalse(overlay.models.last().showDetails)
+
+        screen.cancel()
+        assertTrue(overlay.models.last().showDetails)
+
+        observe(vm)
+        assertTrue(overlay.models.last().showButtons)
+        assertFalse(overlay.models.last().showDetails)
     }
 
     @Test
@@ -155,8 +175,9 @@ class BubbleViewModelTest {
             OverlayPermission { true },
             overlay,
         )
-        observe(vm)
+        val screen = observe(vm)
         vm.onLookingForFood()
+        screen.cancel()
         tracker.send(LocationUpdate.Position(48.85, 2.35, speedMetersPerSecond = 0f))
         vm.onOfferAnswer(accepted = false)
         val moved = Geo.offset(48.85, 2.35, northMeters = 200.0, eastMeters = 0.0)

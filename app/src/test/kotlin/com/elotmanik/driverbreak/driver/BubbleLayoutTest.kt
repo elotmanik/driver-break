@@ -1,7 +1,8 @@
 package com.elotmanik.driverbreak.driver
 
+import com.elotmanik.driverbreak.driver.bubble.BubbleArea
 import com.elotmanik.driverbreak.driver.bubble.BubbleLayout
-import com.elotmanik.driverbreak.driver.bubble.BubblePoint
+import com.elotmanik.driverbreak.driver.bubble.BubbleSide
 import com.elotmanik.driverbreak.driver.bubble.CarMotion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,77 +11,88 @@ import org.junit.Test
 
 class BubbleLayoutTest {
 
-    @Test
-    fun aGroupAlreadyInsideTheScreenStaysWhereItWasDragged() {
-        val placed = BubbleLayout.clamp(
-            desiredX = 100,
-            desiredY = 200,
-            groupWidth = 80,
-            groupHeight = 160,
-            minX = 0,
-            minY = 0,
-            maxXExclusive = 1000,
-            maxYExclusive = 2000,
-        )
+    // A 1000 by 2000 display with a 60 px status bar and a 100 px navigation bar.
+    private val area = BubbleArea(left = 0, top = 60, right = 1000, bottom = 1900, displayWidth = 1000)
 
-        assertEquals(BubblePoint(100, 200), placed)
+    @Test
+    fun anchoredToTheRightTheIconIsPartlyOutOfTheScreen() {
+        val x = BubbleLayout.anchoredIconX(BubbleSide.Right, ICON, OVERHANG, area)
+
+        assertEquals(1000 + OVERHANG, x + ICON)
     }
 
     @Test
-    fun theWholeGroupMovesDownWhenTheTopWouldCutAButtonOff() {
-        val placed = BubbleLayout.clamp(
-            desiredX = 40,
-            desiredY = -30,
-            groupWidth = 80,
-            groupHeight = 160,
-            minX = 0,
-            minY = 20,
-            maxXExclusive = 1000,
-            maxYExclusive = 2000,
-        )
-
-        assertEquals(BubblePoint(40, 20), placed)
+    fun anchoredToTheLeftTheIconIsPartlyOutOfTheScreen() {
+        assertEquals(-OVERHANG, BubbleLayout.anchoredIconX(BubbleSide.Left, ICON, OVERHANG, area))
     }
 
     @Test
-    fun theWholeGroupMovesUpWhenTheBottomWouldCutAButtonOff() {
-        val placed = BubbleLayout.clamp(
-            desiredX = 40,
-            desiredY = 1900,
-            groupWidth = 80,
-            groupHeight = 160,
-            minX = 0,
-            minY = 0,
-            maxXExclusive = 1000,
-            maxYExclusive = 2000,
-        )
-
-        assertEquals(BubblePoint(40, 1840), placed)
+    fun theVisiblePartOfTheIconIsAsWideAsAButtonSoTheButtonsNeedNoExtraRoom() {
+        assertEquals(BUTTON, ICON - BubbleLayout.overhang(ICON, BUTTON))
+        assertEquals(0, BubbleLayout.overhang(iconSize = 40, buttonSize = 48))
     }
 
     @Test
-    fun theGroupStaysInsideTheHorizontalEdges() {
-        val left = BubbleLayout.clamp(desiredX = -10, desiredY = 50, groupWidth = 80, groupHeight = 40, minX = 5, minY = 0, maxXExclusive = 400, maxYExclusive = 800)
-        val right = BubbleLayout.clamp(desiredX = 390, desiredY = 50, groupWidth = 80, groupHeight = 40, minX = 5, minY = 0, maxXExclusive = 400, maxYExclusive = 800)
+    fun theIconStopsAgainstABarOrACutoutOnTheSide() {
+        val landscape = BubbleArea(left = 80, top = 60, right = 1900, bottom = 1000, displayWidth = 2000)
 
-        assertEquals(5, left.x)
-        assertEquals(320, right.x)
+        assertEquals(80, BubbleLayout.anchoredIconX(BubbleSide.Left, ICON, OVERHANG, landscape))
+        assertEquals(1900, BubbleLayout.anchoredIconX(BubbleSide.Right, ICON, OVERHANG, landscape) + ICON)
+    }
+
+    @Test
+    fun aReleasedBubbleGoesToTheNearestEdge() {
+        assertEquals(BubbleSide.Left, BubbleLayout.nearestSide(iconX = 499 - ICON / 2, iconSize = ICON, area = area))
+        assertEquals(BubbleSide.Right, BubbleLayout.nearestSide(iconX = 500 - ICON / 2, iconSize = ICON, area = area))
+        assertEquals(BubbleSide.Left, BubbleLayout.nearestSide(iconX = -OVERHANG, iconSize = ICON, area = area))
+        assertEquals(BubbleSide.Right, BubbleLayout.nearestSide(iconX = 950, iconSize = ICON, area = area))
+    }
+
+    @Test
+    fun aDraggedIconFollowsTheFingerBetweenTheTwoEdges() {
+        assertEquals(300, BubbleLayout.draggedIconX(300, ICON, OVERHANG, area))
+        assertEquals(-OVERHANG, BubbleLayout.draggedIconX(-400, ICON, OVERHANG, area))
+        assertEquals(1000 + OVERHANG - ICON, BubbleLayout.draggedIconX(1400, ICON, OVERHANG, area))
+    }
+
+    @Test
+    fun theIconKeepsTheHeightWhereItWasDropped() {
+        assertEquals(700, BubbleLayout.groupY(desiredIconY = 700, iconTopInGroup = 0, groupHeight = ICON, area = area))
+        assertEquals(648, BubbleLayout.groupY(desiredIconY = 700, iconTopInGroup = 52, groupHeight = 168, area = area))
+    }
+
+    @Test
+    fun theGroupStaysBelowTheStatusBar() {
+        assertEquals(60, BubbleLayout.groupY(desiredIconY = 70, iconTopInGroup = 52, groupHeight = 168, area = area))
+    }
+
+    @Test
+    fun theGroupStaysAboveTheNavigationBar() {
+        assertEquals(1732, BubbleLayout.groupY(desiredIconY = 1890, iconTopInGroup = 52, groupHeight = 168, area = area))
     }
 
     @Test
     fun aGroupTallerThanTheScreenIsPinnedToTheTopWithoutThrowing() {
-        val placed = BubbleLayout.clamp(
-            desiredX = 0,
-            desiredY = 500,
-            groupWidth = 80,
-            groupHeight = 3000,
-            minX = 0,
-            minY = 10,
-            maxXExclusive = 1000,
-            maxYExclusive = 2000,
-        )
+        assertEquals(60, BubbleLayout.groupY(desiredIconY = 500, iconTopInGroup = 52, groupHeight = 3000, area = area))
+    }
 
-        assertEquals(BubblePoint(0, 10), placed)
+    @Test
+    fun theDetailsNeverReachTheMiddleOfTheScreen() {
+        assertEquals(400, BubbleLayout.detailsMaxWidth(preferred = 600, area = area))
+        assertEquals(220, BubbleLayout.detailsMaxWidth(preferred = 220, area = area))
+    }
+
+    @Test
+    fun theDetailsTakeOnlyTheHeightLeftByTheButtonsAndTheIcon() {
+        assertEquals(200, BubbleLayout.detailsMaxHeight(preferred = 200, columnHeight = 172, area = area))
+        assertEquals(1840 - 1700, BubbleLayout.detailsMaxHeight(preferred = 200, columnHeight = 1700, area = area))
+        assertEquals(0, BubbleLayout.detailsMaxHeight(preferred = 200, columnHeight = 1900, area = area))
+    }
+
+    private companion object {
+        const val ICON = 64
+        const val BUTTON = 48
+        const val OVERHANG = 16
     }
 }
 

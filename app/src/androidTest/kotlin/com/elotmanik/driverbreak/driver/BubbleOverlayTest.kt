@@ -205,6 +205,79 @@ class BubbleOverlayTest {
         assertGroupInsideTheScreen(bottom, statusBar, navigationBar, button, icon, gap)
     }
 
+    @Test
+    fun theBubbleFirstShowsStuckToTheRightEdgePartlyOutOfTheScreen() {
+        show(pendingOffer(carStopped = false))
+
+        assertEquals(rightEdgeX(), waitForOriginX(rightEdgeX()))
+        assertButtonsFullyVisible()
+    }
+
+    @Test
+    fun aReleasedBubbleSticksToTheNearestEdgeAtTheSameHeight() {
+        show(pendingOffer(carStopped = false))
+        val start = overlayOrigin()
+
+        // Short of the middle: the bubble goes back to the right edge, lower.
+        dragIconBy(toX = device.displayWidth * 2 / 3, dy = DRAG_DOWN_PX)
+        assertEquals(rightEdgeX(), waitForOriginX(rightEdgeX()))
+        val lower = overlayOrigin()
+        assertTrue("dropped at ${lower.y}, started at ${start.y}", abs(lower.y - start.y - DRAG_DOWN_PX) < DROP_SLOP_PX)
+
+        // Past the middle: the bubble goes to the left edge.
+        dragIconBy(toX = device.displayWidth / 4, dy = 0)
+        assertEquals(-overhang(), waitForOriginX(-overhang()))
+        val left = overlayOrigin()
+        assertTrue("dropped at ${left.y}, started at ${lower.y}", abs(left.y - lower.y) < DROP_SLOP_PX)
+        assertButtonsFullyVisible()
+
+        // The buttons still work there.
+        find("bubble_accept").click()
+        assertTrue(device.wait(Until.gone(By.res(pkg, "bubble_accept")), TIMEOUT_MILLIS))
+        assertEquals(-overhang(), waitForOriginX(-overhang()))
+    }
+
+    @Test
+    fun theDetailsStayOnTheBubblesSideOfTheScreen() {
+        show(pendingOffer(carStopped = true))
+        val center = device.displayWidth / 2
+        val onTheRight = find("bubble_details").visibleBounds
+        assertTrue("details ${onTheRight.toShortString()} cross the center $center", onTheRight.left > center)
+        assertButtonsFullyVisible()
+
+        dragIconBy(toX = device.displayWidth / 4, dy = 0)
+        assertEquals(-overhang(), waitForOriginX(-overhang()))
+        val onTheLeft = find("bubble_details").visibleBounds
+        assertTrue("details ${onTheLeft.toShortString()} cross the center $center", onTheLeft.right < center)
+        assertButtonsFullyVisible()
+    }
+
+    private fun overhang(): Int =
+        context.resources.getDimensionPixelSize(R.dimen.bubble_icon_size) -
+            context.resources.getDimensionPixelSize(R.dimen.bubble_button_size)
+
+    /** The window's left when the group is exactly ✓, icon, ✗ against the right edge. */
+    private fun rightEdgeX(): Int =
+        device.displayWidth + overhang() - context.resources.getDimensionPixelSize(R.dimen.bubble_icon_size)
+
+    private fun waitForOriginX(expected: Int): Int {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        var x = overlayOrigin().x
+        while (x != expected && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(POLL_INTERVAL_MILLIS)
+            x = overlayOrigin().x
+        }
+        // The accessibility bounds follow the window, a little later.
+        device.waitForIdle()
+        return x
+    }
+
+    private fun dragIconBy(toX: Int, dy: Int) {
+        val icon = find("bubble_icon")
+        icon.drag(Point(toX, icon.visibleBounds.centerY() + dy), DRAG_SPEED)
+        device.waitForIdle()
+    }
+
     private fun show(next: BubbleModel) {
         model = next
         overlay.setAnswerListener { accepted ->
@@ -260,7 +333,7 @@ class BubbleOverlayTest {
         val marker = dump.indexOf("Bulle Driver Break")
         check(marker >= 0) { "The bubble window is not attached" }
         val slice = dump.substring(marker, (marker + 800).coerceAtMost(dump.length))
-        val match = Regex("""\((\d+),(\d+)\)\(wrapxwrap\)""").find(slice)
+        val match = Regex("""\((-?\d+),(-?\d+)\)\(wrapxwrap\)""").find(slice)
             ?: error("The bubble window has no position in: $slice")
         return Point(match.groupValues[1].toInt(), match.groupValues[2].toInt())
     }
@@ -516,6 +589,8 @@ class BubbleOverlayTest {
         const val DRAG_SPEED = 400
         const val TAP_SLOP_PX = 24
         const val EDGE_MARGIN_PX = 24
+        const val DRAG_DOWN_PX = 150
+        const val DROP_SLOP_PX = 40
         const val COLOR_DISTANCE = 80
         const val COLOR_TOLERANCE = 36
         const val ACCEPT_COLOR = 0xFF1B8A3A.toInt()

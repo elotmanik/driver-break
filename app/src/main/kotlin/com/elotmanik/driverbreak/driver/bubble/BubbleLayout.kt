@@ -1,28 +1,80 @@
 package com.elotmanik.driverbreak.driver.bubble
 
-/** Top-left of the bubble group, in pixels, from the top-left of the safe area's parent. */
-data class BubblePoint(val x: Int, val y: Int)
+/** The screen edge the bubble sticks to. */
+enum class BubbleSide { Left, Right }
+
+/** The part of the display that no system bar or cutout covers, in pixels. */
+data class BubbleArea(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val displayWidth: Int,
+) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+}
 
 /**
- * Keeps the whole bubble group on screen. The ✓ button, the icon and the ✗
- * button stay in that order; the group moves instead of dropping a button.
+ * Where the bubble goes. The icon sticks out of the left or right edge of the
+ * screen. The buttons and the offer details line up on the visible part of that
+ * edge, so the group never has to move back inside to show them.
  */
 object BubbleLayout {
-    fun clamp(
-        desiredX: Int,
-        desiredY: Int,
-        groupWidth: Int,
-        groupHeight: Int,
-        minX: Int,
-        minY: Int,
-        maxXExclusive: Int,
-        maxYExclusive: Int,
-    ): BubblePoint {
-        val maxX = (maxXExclusive - groupWidth).coerceAtLeast(minX)
-        val maxY = (maxYExclusive - groupHeight).coerceAtLeast(minY)
-        return BubblePoint(
-            x = desiredX.coerceIn(minX, maxX),
-            y = desiredY.coerceIn(minY, maxY),
-        )
+    private const val DETAILS_WIDTH_NUMERATOR = 2
+    private const val DETAILS_WIDTH_DENOMINATOR = 5
+
+    /** How much of the icon is out of the screen. The visible part is as wide as a button. */
+    fun overhang(iconSize: Int, buttonSize: Int): Int = (iconSize - buttonSize).coerceAtLeast(0)
+
+    /**
+     * A bar or a cutout on that side is not a screen edge the icon may slide under,
+     * so the icon stops against it.
+     */
+    fun overhangOn(side: BubbleSide, overhang: Int, area: BubbleArea): Int {
+        val atScreenEdge = when (side) {
+            BubbleSide.Left -> area.left == 0
+            BubbleSide.Right -> area.right == area.displayWidth
+        }
+        return if (atScreenEdge) overhang else 0
     }
+
+    /** The edge closest to the icon's center. */
+    fun nearestSide(iconX: Int, iconSize: Int, area: BubbleArea): BubbleSide {
+        val fromLeft = iconX + iconSize / 2 - area.left
+        return if (fromLeft < area.width / 2) BubbleSide.Left else BubbleSide.Right
+    }
+
+    /** The icon's left once the bubble is anchored to [side]. */
+    fun anchoredIconX(side: BubbleSide, iconSize: Int, overhang: Int, area: BubbleArea): Int {
+        val hidden = overhangOn(side, overhang, area)
+        return when (side) {
+            BubbleSide.Left -> area.left - hidden
+            BubbleSide.Right -> area.right + hidden - iconSize
+        }
+    }
+
+    /** The icon's left while it follows the finger: anywhere between its two anchors. */
+    fun draggedIconX(desiredX: Int, iconSize: Int, overhang: Int, area: BubbleArea): Int {
+        val min = anchoredIconX(BubbleSide.Left, iconSize, overhang, area)
+        val max = anchoredIconX(BubbleSide.Right, iconSize, overhang, area).coerceAtLeast(min)
+        return desiredX.coerceIn(min, max)
+    }
+
+    /**
+     * The group's top. The icon is [iconTopInGroup] below it and wants to be at
+     * [desiredIconY]. The whole height stays clear of the status and navigation bars.
+     */
+    fun groupY(desiredIconY: Int, iconTopInGroup: Int, groupHeight: Int, area: BubbleArea): Int {
+        val maxY = (area.bottom - groupHeight).coerceAtLeast(area.top)
+        return (desiredIconY - iconTopInGroup).coerceIn(area.top, maxY)
+    }
+
+    /** The details stay on the bubble's side and never reach the middle of the screen. */
+    fun detailsMaxWidth(preferred: Int, area: BubbleArea): Int =
+        minOf(preferred, area.width * DETAILS_WIDTH_NUMERATOR / DETAILS_WIDTH_DENOMINATOR)
+
+    /** The room left for the details below the buttons and the icon. */
+    fun detailsMaxHeight(preferred: Int, columnHeight: Int, area: BubbleArea): Int =
+        minOf(preferred, area.height - columnHeight).coerceAtLeast(0)
 }

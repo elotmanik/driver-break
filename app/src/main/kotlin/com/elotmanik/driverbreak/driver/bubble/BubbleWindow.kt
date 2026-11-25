@@ -2,6 +2,7 @@ package com.elotmanik.driverbreak.driver.bubble
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.TypedValue
@@ -9,16 +10,20 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import com.elotmanik.driverbreak.R
 import kotlin.math.abs
 
 /**
  * The overlay window: ✓ above the icon, ✗ below it. The icon is only a drag
- * handle. Near a screen edge the whole group shifts so neither button is cut off.
+ * handle. At rest it sticks to the left or right edge, partly out of the screen, and
+ * the buttons and details line up on that edge. The group never goes under the
+ * status or navigation bar. See [BubbleLayout].
  */
 class BubbleWindow(
     private val context: Context,
@@ -28,6 +33,7 @@ class BubbleWindow(
     private val buttonSize = dimen(R.dimen.bubble_button_size)
     private val iconSize = dimen(R.dimen.bubble_icon_size)
     private val gap = dimen(R.dimen.bubble_gap)
+    private val overhang = BubbleLayout.overhang(iconSize, buttonSize)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private val accept = actionButton(
@@ -66,8 +72,6 @@ class BubbleWindow(
         background = square(DETAILS_BACKGROUND_COLOR)
         val padding = gap * 2
         setPadding(padding, padding, padding, padding)
-        maxWidth = dimen(R.dimen.bubble_details_max_width)
-        maxLines = DETAILS_MAX_LINES
         isVisible = false
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -77,44 +81,57 @@ class BubbleWindow(
     private val group = LinearLayout(context).apply {
         id = R.id.bubble_group
         orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
         addView(accept)
         addView(icon)
         addView(decline)
         addView(details)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (added && !moving) moveGroup(desiredX, desiredY)
-        }
+        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> onGroupLaidOut() }
     }
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            // Lets the icon stick out of the screen, and makes x and y display coordinates.
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT,
     ).apply {
         // Absolute left, so a drag in screen X moves the window the same way in RTL.
         @Suppress("RtlHardcoded")
         gravity = Gravity.TOP or Gravity.LEFT
         setTitle(context.getString(R.string.bubble_icon))
+        // [safeArea] keeps the group clear of the bars and cutout. The window manager
+        // must not also offset the window by them.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            fitInsetsTypes = 0
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 
     private var added = false
-    private var moving = false
-    private var desiredX = 0
-    private var desiredY = 0
-    private var placed = false
+    private var side = BubbleSide.Right
+
+    /**
+     * The icon's top where the driver left it, or null before the first placement.
+     * The buttons and details appearing can push the group away from it for a while.
+     */
+    private var restingIconY: Int? = null
     private var dragging = false
     private var dragStartRawX = 0f
     private var dragStartRawY = 0f
-    private var dragStartX = 0
-    private var dragStartY = 0
+    private var dragStartIconX = 0
+    private var dragStartIconY = 0
 
     fun render(model: BubbleModel) {
         ensureAdded()
         accept.isVisible = model.showButtons
         decline.isVisible = model.showButtons
+        fitDetails(safeArea())
         val partner = model.partner
         if (partner != null && model.showDetails) {
             details.isVisible = true
@@ -127,12 +144,23 @@ class BubbleWindow(
     fun hide() {
         if (!added) return
         added = false
-        placed = false
+        side = BubbleSide.Right
+        restingIconY = null
+        dragging = false
         windowManager.removeView(group)
+    }
+
+    /** The screen turned or changed size, so its edges are somewhere else. */
+    fun onScreenChanged() {
+        if (!added) return
+        dragging = false
+        fitDetails(safeArea())
+        anchor()
     }
 
     private fun ensureAdded() {
         if (added) return
+        alignToSide(safeArea())
         // Set before addView: the first layout runs inside addView and places the group.
         added = true
         try {
@@ -143,65 +171,103 @@ class BubbleWindow(
         }
     }
 
-    private fun moveGroup(x: Int, y: Int) {
-        if (!added || moving || group.width == 0 || group.height == 0) return
-        moving = true
-        try {
-            moveGroupInside(x, y)
-        } finally {
-            moving = false
-        }
+    private fun onGroupLaidOut() {
+        if (!added || group.width == 0 || group.height == 0) return
+        // The icon is against the edge, where a swipe would otherwise go back.
+        ViewCompat.setSystemGestureExclusionRects(
+            group,
+            listOf(Rect(icon.left, icon.top, icon.right, icon.bottom)),
+        )
+        if (dragging) return
+        anchor()
     }
 
-    private fun moveGroupInside(x: Int, y: Int) {
-        val safe = safeArea()
-        if (!placed) {
-            desiredX = safe.right - group.width
-            desiredY = safe.top + (safe.height() - group.height) / 2
-            placed = true
-        } else {
-            desiredX = x
-            desiredY = y
-        }
-        val clamped = BubbleLayout.clamp(
-            desiredX = desiredX,
-            desiredY = desiredY,
-            groupWidth = group.width,
-            groupHeight = group.height,
-            minX = safe.left,
-            minY = safe.top,
-            maxXExclusive = safe.right,
-            maxYExclusive = safe.bottom,
-        )
-        desiredX = clamped.x
-        desiredY = clamped.y
-        if (params.x == clamped.x && params.y == clamped.y) return
-        params.x = clamped.x
-        params.y = clamped.y
+    /** Sticks the group to [side], at the height where the driver left the icon. */
+    private fun anchor() {
+        if (!added || group.width == 0 || group.height == 0) return
+        val area = safeArea()
+        alignToSide(area)
+        val iconY = restingIconY ?: (area.top + (area.height - iconSize) / 2).also { restingIconY = it }
+        moveIconTo(BubbleLayout.anchoredIconX(side, iconSize, overhang, area), iconY, area)
+    }
+
+    private fun moveIconTo(iconX: Int, desiredIconY: Int, area: BubbleArea) {
+        val x = iconX - icon.left
+        val y = BubbleLayout.groupY(desiredIconY, icon.top, group.height, area)
+        if (params.x == x && params.y == y) return
+        params.x = x
+        params.y = y
         windowManager.updateViewLayout(group, params)
+    }
+
+    /** Lines the group up on [side]. Only the icon uses the part that is out of the screen. */
+    @Suppress("RtlHardcoded")
+    private fun alignToSide(area: BubbleArea) {
+        val edge = if (side == BubbleSide.Left) Gravity.LEFT else Gravity.RIGHT
+        val hidden = BubbleLayout.overhangOn(side, overhang, area)
+        alignChild(icon, edge, 0)
+        listOf(accept, decline, details).forEach { alignChild(it, edge, hidden) }
+    }
+
+    @Suppress("RtlHardcoded")
+    private fun alignChild(child: View, edge: Int, outerMargin: Int) {
+        val layout = child.layoutParams as LinearLayout.LayoutParams
+        val left = if (edge == Gravity.LEFT) outerMargin else 0
+        val right = if (edge == Gravity.RIGHT) outerMargin else 0
+        if (layout.gravity == edge && layout.leftMargin == left && layout.rightMargin == right) return
+        layout.gravity = edge
+        layout.leftMargin = left
+        layout.rightMargin = right
+        child.layoutParams = layout
+    }
+
+    private fun fitDetails(area: BubbleArea) {
+        val preferredHeight = details.lineHeight * DETAILS_MAX_LINES + details.paddingTop + details.paddingBottom
+        val columnHeight = buttonSize * 2 + iconSize + gap * 3
+        details.maxWidth = BubbleLayout.detailsMaxWidth(dimen(R.dimen.bubble_details_max_width), area)
+        details.maxHeight = BubbleLayout.detailsMaxHeight(preferredHeight, columnHeight, area)
     }
 
     /**
      * The icon consumes the whole gesture. A tap does nothing, and a drag moves
-     * the group. The buttons never see that gesture, so a drag cannot press them.
+     * the group, which sticks to the nearest edge when the finger lifts. The
+     * buttons never see that gesture, so a drag cannot press them.
      */
     private fun onIconTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 dragStartRawX = event.rawX
                 dragStartRawY = event.rawY
-                dragStartX = params.x
-                dragStartY = params.y
+                dragStartIconX = params.x + icon.left
+                dragStartIconY = params.y + icon.top
                 dragging = false
             }
-            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
-                val dx = event.rawX - dragStartRawX
-                val dy = event.rawY - dragStartRawY
-                if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
-                if (dragging) moveGroup(dragStartX + dx.toInt(), dragStartY + dy.toInt())
+            MotionEvent.ACTION_MOVE -> followFinger(event)
+            MotionEvent.ACTION_UP -> {
+                followFinger(event)
+                stickToNearestSide()
             }
+            MotionEvent.ACTION_CANCEL -> stickToNearestSide()
         }
         return true
+    }
+
+    private fun followFinger(event: MotionEvent) {
+        val dx = event.rawX - dragStartRawX
+        val dy = event.rawY - dragStartRawY
+        if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
+        if (!dragging || !added) return
+        val area = safeArea()
+        val iconX = BubbleLayout.draggedIconX(dragStartIconX + dx.toInt(), iconSize, overhang, area)
+        moveIconTo(iconX, dragStartIconY + dy.toInt(), area)
+    }
+
+    private fun stickToNearestSide() {
+        if (!dragging) return
+        dragging = false
+        side = BubbleLayout.nearestSide(params.x + icon.left, iconSize, safeArea())
+        restingIconY = params.y + icon.top
+        anchor()
     }
 
     private fun actionButton(
@@ -232,21 +298,37 @@ class BubbleWindow(
         }
     }.joinToString("\n")
 
-    private fun safeArea(): android.graphics.Rect {
+    private fun safeArea(): BubbleArea {
+        // System bars cover the group, and an overlay's window insets are often
+        // zero, so the bar sizes come from the framework dimens on every API.
+        var left = 0
+        var top = systemBar("status_bar_height")
+        var right = 0
+        var bottom = systemBar("navigation_bar_height")
         val size = android.graphics.Point()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            size.x = bounds.width()
-            size.y = bounds.height()
+            val metrics = windowManager.currentWindowMetrics
+            size.x = metrics.bounds.width()
+            size.y = metrics.bounds.height()
+            // The insets only add what the dimens do not know: a cutout, or bars on the sides.
+            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            left = insets.left
+            top = maxOf(top, insets.top)
+            right = insets.right
+            bottom = maxOf(bottom, insets.bottom)
         } else {
             @Suppress("DEPRECATION")
             windowManager.defaultDisplay.getRealSize(size)
         }
-        // System bars cover the group, and an overlay's window insets are often
-        // zero, so the bar sizes come from the framework dimens on every API.
-        val top = systemBar("status_bar_height")
-        val bottom = systemBar("navigation_bar_height")
-        return android.graphics.Rect(0, top, size.x, (size.y - bottom).coerceAtLeast(top))
+        return BubbleArea(
+            left = left,
+            top = top,
+            right = (size.x - right).coerceAtLeast(left),
+            bottom = (size.y - bottom).coerceAtLeast(top),
+            displayWidth = size.x,
+        )
     }
 
     private fun dimen(id: Int) = context.resources.getDimensionPixelSize(id)
@@ -275,6 +357,6 @@ class BubbleWindow(
         const val BUTTON_MARK_COLOR = 0xFFFFFFFF.toInt()
         const val DETAILS_TEXT_COLOR = 0xFFFFFFFF.toInt()
         const val DETAILS_BACKGROUND_COLOR = 0xF0161820.toInt()
-        const val DETAILS_MAX_LINES = 6
+        const val DETAILS_MAX_LINES = 10
     }
 }

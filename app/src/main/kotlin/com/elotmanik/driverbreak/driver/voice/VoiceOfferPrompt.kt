@@ -85,8 +85,9 @@ fun VoiceOfferPrompt(
  * It draws nothing and does not wait for the screen to redraw: the offer and the
  * answer are collected as they come, so the announcement and the handling of the answer
  * go on while the app is in the background with only the bubble showing (#78).
- * The search service's microphone type keeps a spoken "oui" or "non" heard then
- * (#89). The bubble's ✓ and ✗ answer either way.
+ * The search service's microphone type is meant to keep a spoken "oui" or "non"
+ * available then (#89). That spoken answer, on a real phone, is pending and not done.
+ * The bubble's ✓ and ✗ answer either way.
  * Leaving the composition withdraws the offer, except for a configuration change,
  * which keeps it going without repeating it.
  */

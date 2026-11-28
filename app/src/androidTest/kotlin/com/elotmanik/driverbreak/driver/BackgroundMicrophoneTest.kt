@@ -3,13 +3,9 @@ package com.elotmanik.driverbreak.driver
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
@@ -50,8 +46,8 @@ import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -61,13 +57,16 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * A spoken "oui" or "non" while the app is hidden (#89).
+ * The search service's foreground type while the app is hidden (#89).
  *
- * The search service is type microphone only when RECORD_AUDIO is granted, and
- * that type is what stops Android from silencing the recording. Revoking a
- * granted runtime permission kills the process, so the test that needs the
- * permission missing runs first and is only meaningful while nothing earlier
- * in the run has granted it. The granted test grants it itself.
+ * The microphone type is set only when RECORD_AUDIO is granted. Without it the
+ * service stays location only, and the bubble's ✗ still silences the offer.
+ * Revoking a granted runtime permission kills the process, so the refusal case
+ * runs first and is skipped when an earlier class already granted the permission:
+ * it would otherwise pass while checking the granted type. This does not speak
+ * "oui" or "non". A spoken answer while the app is hidden, on a real phone, is
+ * pending and not done. Under instrumentation a recording can start with Home
+ * in front even without the microphone type, so a missing silencing line is not a check.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -109,15 +108,22 @@ class BackgroundMicrophoneTest {
 
     @Test
     fun microphoneDeniedKeepsTheSearchOnLocationAndTheBubbleDeclineWorks() {
-        val grantedAtStart = recordAudioGranted()
+        assumeFalse(
+            "RECORD_AUDIO is already granted, so this run cannot show a location-only service",
+            recordAudioGranted(),
+        )
         val viewModel = startSearch(microphoneGranted = false)
+        onMain { viewModel.onLookingForFood() }
+        check(viewModel.uiState.value is DriverHomeUiState.AskingPermission) {
+            "The microphone was not asked: ${viewModel.uiState.value}"
+        }
         // The dialog asked for the microphone only. Refusing it still starts the search.
         onMain { viewModel.onPermissionResult(granted = false) }
 
         waitUntil("the search service to start without requiring the microphone") {
             SearchServiceProbe.serviceRunning()
         }
-        assertServiceTypeMatches(grantedAtStart)
+        assertServiceTypeMatches(recordAudioGranted = false)
 
         tracker.send(LocationUpdate.Position(LATITUDE, LONGITUDE, speedMetersPerSecond = 0f))
         waitUntil("a partner to be offered") {
@@ -146,7 +152,7 @@ class BackgroundMicrophoneTest {
     }
 
     @Test
-    fun microphoneGrantedLetsAHiddenSearchRecord() {
+    fun microphoneGrantedSetsTheMicrophoneTypeWhileTheAppIsHidden() {
         grantRuntimePermission(Manifest.permission.RECORD_AUDIO)
         assertTrue(recordAudioGranted())
         val viewModel = startSearch(microphoneGranted = true)
@@ -155,29 +161,12 @@ class BackgroundMicrophoneTest {
         waitUntil("the search service to start with the microphone type") {
             SearchServiceProbe.serviceRunning()
         }
-        assertServiceTypeMatches(recordAudioGranted = true)
 
         device.pressHome()
         val left = device.wait({ it.currentPackageName != pkg }, TIMEOUT_MILLIS) == true
         assertTrue("The app stayed in front on API ${Build.VERSION.SDK_INT}", left)
         assertTrue("The search stopped when the app hid", SearchServiceProbe.serviceRunning())
-
-        shell("logcat -c")
-        val recorder = startRecording()
-        try {
-            val silenced = waitForSilencingLog()
-            assertNull(
-                "Android silenced the microphone while the search service was in front: $silenced",
-                silenced,
-            )
-            assertEquals(
-                "The recording did not start while the app was hidden on API ${Build.VERSION.SDK_INT}",
-                AudioRecord.RECORDSTATE_RECORDING,
-                recorder.recordingState,
-            )
-        } finally {
-            recorder.release()
-        }
+        assertServiceTypeMatches(recordAudioGranted = true)
         assertTrue(viewModel.uiState.value is DriverHomeUiState.Searching)
     }
 
@@ -202,11 +191,6 @@ class BackgroundMicrophoneTest {
         // The driver home is watching, which is how the driver starts the search.
         screen = scope.launch { viewModel.uiState.collect {} }
         waitForMain()
-        if (microphoneGranted) return viewModel
-        onMain { viewModel.onLookingForFood() }
-        check(viewModel.uiState.value is DriverHomeUiState.AskingPermission) {
-            "The microphone was not asked: ${viewModel.uiState.value}"
-        }
         return viewModel
     }
 
@@ -224,48 +208,9 @@ class BackgroundMicrophoneTest {
         }
     }
 
-    private fun startRecording(): AudioRecord {
-        val rate = 16_000
-        val min = AudioRecord.getMinBufferSize(
-            rate,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        check(min > 0) { "This emulator has no buffer size for a recording ($min)" }
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.MIC,
-            rate,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            min,
-        )
-        check(recorder.state == AudioRecord.STATE_INITIALIZED) {
-            "The recording did not initialize on API ${Build.VERSION.SDK_INT}"
-        }
-        recorder.startRecording()
-        return recorder
-    }
-
-    /** The audioserver line from the issue, or null if it never arrives. */
-    private fun waitForSilencingLog(): String? {
-        val deadline = SystemClock.uptimeMillis() + SILENCE_WINDOW_MILLIS
-        while (SystemClock.uptimeMillis() < deadline) {
-            val line = shell("logcat -d -t 80").lineSequence().firstOrNull { logged ->
-                "silencing record" in logged && pkg in logged
-            }
-            if (line != null) return line
-            SystemClock.sleep(POLL_MILLIS)
-        }
-        return null
-    }
-
     private fun recordAudioGranted(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-
-    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(
-        instrumentation.uiAutomation.executeShellCommand(command),
-    ).use { it.readBytes().decodeToString() }
 
     private fun onMain(action: () -> Unit) {
         instrumentation.runOnMainSync(action)
@@ -318,8 +263,5 @@ class BackgroundMicrophoneTest {
         const val LONGITUDE = 2.35
         const val TIMEOUT_MILLIS = 15_000L
         const val POLL_MILLIS = 200L
-
-        /** Long enough for audioserver to log a silenced recording, short of a fixed sleep in the pass. */
-        const val SILENCE_WINDOW_MILLIS = 3_000L
     }
 }

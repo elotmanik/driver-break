@@ -21,7 +21,8 @@ import java.io.PrintWriter
  * The foreground service of type `location` that keeps an activated search
  * receiving fixes while Waze, Google Maps or any other app is in front.
  * When the driver has allowed the microphone, it is also type `microphone`,
- * so a spoken "oui" or "non" is still heard after the app hides (#89).
+ * which is meant to keep a spoken "oui" or "non" available after the app hides
+ * (#89). That spoken answer, on a real phone, is pending and not done.
  *
  * It is started only by the driver's activation, through [ForegroundSearchLocation],
  * while the app is in front, and stops, removing its notification, as soon as

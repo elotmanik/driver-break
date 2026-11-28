@@ -42,8 +42,9 @@
          type microphone when RECORD_AUDIO is granted (#89). It is started only by
          the driver's activation, while the app is in front, and stopped when the
          search ends, with its notification. Location stays "while in use": there is
-         no ACCESS_BACKGROUND_LOCATION. The microphone type keeps a spoken "oui" or
-         "non" heard once the app is hidden. The recognizer still runs only while an
+         no ACCESS_BACKGROUND_LOCATION. The microphone type is meant to keep a spoken
+         "oui" or "non" available once the app is hidden. That check on a real phone
+         is pending and not done. The recognizer still runs only while an
          offer waits for an answer. The bubble's service is specialUse, the overlay
          window. None of these is a runtime permission. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

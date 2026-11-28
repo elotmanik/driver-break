@@ -8,7 +8,7 @@ The theme decided in #81 and built in #82. The code is in `app/src/main/kotlin/c
 | --- | --- |
 | `Color.kt` | `BrandPetrol`, `LightTokens`, `DarkTokens`, `ActionTokens` (accept and decline), `OverlayTokens` (the bubble) |
 | `Type.kt` | `DriverBreakTypography`: the Material 3 type scale in Roboto, every size and line height in sp |
-| `Theme.kt` | `DriverBreakTheme` and the light and dark `ColorScheme`s. No dynamic color |
+| `Theme.kt` | `DriverBreakTheme`, the light and dark `ColorScheme`s (no dynamic color), and `DriverBreakApp`, the theme with a cream or asphalt `Surface` that `MainActivity` uses, so text without a color gets `onBackground` |
 | `res/values/colors.xml` | The light scheme (`theme_*`), `action_*`, `overlay_*` and `brand_petrol` |
 | `res/values-night/colors.xml` | The dark scheme only (`theme_*`). `action_*` and `overlay_*` are never overridden |
 | `res/values/dimens.xml` | The 2 dp accept ring and decline border, the bubble's 2 dp ring and 6 dp shadow |
@@ -27,7 +27,8 @@ The old divergent colors (`#1B7F3B` / `#1B8A3A` for accept, `#B3261E` / `#C62828
 - No dynamic color on the driver screens: the brand and the action tokens do not follow the wallpaper.
 - Accept is always `#146C2E` with a 2 dp white ring, decline always `#FFDAD6` with `#8C0009` text and a 2 dp `#8C0009` border, in the light app, the dark app, the offer screen and the bubble. They are never taken from the color scheme.
 - Plain `error` (`#BA1A1A`, `#FFB4AB` at night) is for real errors only. `#83DB8A` and `#93000A` are for states and containers, never for the action button.
-- The bubble ignores the app theme: a `#0E4D61` disc with a 2 dp white ring and a 6 dp shadow, the same accept and decline.
+- The bubble ignores the app theme: a `#0E4D61` disc with a 2 dp white ring and a 6 dp shadow, the same accept and decline. Its window keeps the shadow's width free on both sides of the icon; the icon is still placed where it was.
+- The bubble's ✓, ✗ and disc keep their 48 dp and 64 dp minimum and grow to hold their 22 sp mark at the driver's font size (`BubbleFontScaleTest`). The size is computed when the bubble is created, so a font size changed during a search applies from the next one.
 - Text uses the `MaterialTheme.typography` styles. Never fix a container's size in dp around text in sp: give it a minimum size so it grows with the font scale. `ThemeFontScaleTest` checks the styles and the offer's ✓ and ✗ at ×1.3 and ×2.0.
 
 ## Contrast

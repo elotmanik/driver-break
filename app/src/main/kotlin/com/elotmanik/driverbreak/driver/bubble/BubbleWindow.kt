@@ -30,8 +30,12 @@ class BubbleWindow(
     private val windowManager: WindowManager,
     private val onAnswer: (accepted: Boolean) -> Unit,
 ) {
-    private val buttonSize = dimen(R.dimen.bubble_button_size)
-    private val iconSize = dimen(R.dimen.bubble_icon_size)
+    private val buttonSize = maxOf(
+        fittedSize(R.dimen.bubble_button_size, R.string.bubble_accept_mark, R.dimen.action_accept_ring_width),
+        fittedSize(R.dimen.bubble_button_size, R.string.bubble_decline_mark, R.dimen.action_decline_border_width),
+    )
+    private val iconSize = fittedSize(R.dimen.bubble_icon_size, R.string.bubble_icon_mark, R.dimen.overlay_disc_ring_width)
+    private val shadow = dimen(R.dimen.overlay_disc_shadow)
     private val gap = dimen(R.dimen.bubble_gap)
     private val overhang = BubbleLayout.overhang(iconSize, buttonSize)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -66,7 +70,7 @@ class BubbleWindow(
         contentDescription = context.getString(R.string.bubble_icon)
         gravity = Gravity.CENTER
         setTextColor(color(R.color.overlay_on_disc))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
         background = circle(
             color(R.color.overlay_disc),
             color(R.color.overlay_disc_ring),
@@ -100,7 +104,9 @@ class BubbleWindow(
         addView(icon)
         addView(decline)
         addView(details)
-        // The disc's shadow falls outside the icon's bounds.
+        // Room on both sides for the disc's shadow, which the window would cut otherwise. The
+        // group is placed from the icon's own position, so the padding does not move the icon.
+        setPadding(shadow, 0, shadow, 0)
         clipChildren = false
         clipToPadding = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -301,7 +307,7 @@ class BubbleWindow(
         contentDescription = description
         gravity = Gravity.CENTER
         setTextColor(markColor)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
         this.background = background
         layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize)
         setOnClickListener { onAnswer(accepted) }
@@ -352,6 +358,20 @@ class BubbleWindow(
 
     private fun dimen(id: Int) = context.resources.getDimensionPixelSize(id)
 
+    /**
+     * The size in [minSize] that grows to hold [mark] at the driver's font size, inside [stroke].
+     * Measured on a TextView like the bubble's own, so fallback fonts and font padding count.
+     */
+    private fun fittedSize(minSize: Int, mark: Int, stroke: Int): Int {
+        val view = TextView(context).apply {
+            text = context.getString(mark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
+        }
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        view.measure(unspecified, unspecified)
+        return BubbleLayout.fittedSize(dimen(minSize), view.measuredWidth, view.measuredHeight, dimen(stroke))
+    }
+
     /** Overlay and action colors are not overridden at night: the bubble ignores the app's theme. */
     private fun color(id: Int) = context.getColor(id)
 
@@ -375,5 +395,6 @@ class BubbleWindow(
 
     private companion object {
         const val DETAILS_MAX_LINES = 10
+        const val MARK_TEXT_SP = 22f
     }
 }

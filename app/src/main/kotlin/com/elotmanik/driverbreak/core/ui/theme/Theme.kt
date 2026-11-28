@@ -1,11 +1,14 @@
 package com.elotmanik.driverbreak.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 /**
  * The app theme: petrol brand, cream or asphalt background. No dynamic color: the brand and
@@ -21,6 +24,20 @@ fun DriverBreakTheme(
         typography = DriverBreakTypography,
         content = content,
     )
+}
+
+/**
+ * The theme with the cream or asphalt behind every screen. The surface also gives text that sets
+ * no color onBackground: without it, that text stays black on the dark theme's asphalt.
+ */
+@Composable
+fun DriverBreakApp(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    DriverBreakTheme(darkTheme = darkTheme) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+    }
 }
 
 // Here, not in Color.kt: the token objects read BrandPetrol from Color.kt, so building the

@@ -36,7 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Text follows the driver's font size at ×1.3 and ×2.0 (#82): every Material 3 style grows,
+ * Text follows the driver's font size at ×1.3 and ×2.0 (#82): no Material 3 style is cut or shrinks,
  * and the offer's ✓ and ✗ grow with their mark instead of cutting it.
  */
 @RunWith(AndroidJUnit4::class)
@@ -73,9 +73,17 @@ class ThemeFontScaleTest {
 
         styles.keys.forEach { name ->
             val layout = textLayout(composeRule.onNodeWithTag(name))
-            assertFalse("$name is cut at ×$scale", layout.hasVisualOverflow)
+            assertFalse("$name is cut at ×$scale: ${describe(layout)}", isCut(layout))
             val grown = layout.multiParagraph.getLineHeight(0)
-            assertEquals("$name at ×$scale", before.getValue(name) * scale, grown, before.getValue(name) * 0.05f)
+            val base = before.getValue(name)
+            assertEquals("$name font scale", scale, layout.layoutInput.density.fontScale, 0.001f)
+            // From API 34 Android enlarges large text less than small text (non-linear font
+            // scaling), so a display style may barely grow at ×1.3. It never shrinks, and body
+            // and label text grows at least half as much as the scale asks.
+            assertTrue("$name shrank at ×$scale: $base to $grown", grown >= base)
+            if (styles.getValue(name).fontSize.value <= 16f) {
+                assertTrue("$name at ×$scale: $base to $grown", grown >= base * (1 + (scale - 1) / 2))
+            }
         }
     }
 
@@ -96,7 +104,8 @@ class ThemeFontScaleTest {
             val button = bounds(composeRule.onNodeWithTag(buttonTag))
             val markNode = composeRule.onNodeWithTag(markTag, useUnmergedTree = true)
             val mark = bounds(markNode)
-            assertFalse("$markTag is cut at ×$scale", textLayout(markNode).hasVisualOverflow)
+            val markLayout = textLayout(markNode)
+            assertFalse("$markTag is cut at ×$scale: ${describe(markLayout)}", isCut(markLayout))
             assertTrue("$markTag $mark is outside $buttonTag $button at ×$scale", button.contains(mark))
             assertEquals("$buttonTag is not square at ×$scale", button.width, button.height, 1f)
             with(composeRule.density) { assertTrue("$buttonTag at ×$scale", button.width >= 72.dp.toPx() - 1f) }
@@ -129,6 +138,20 @@ class ThemeFontScaleTest {
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single()
     }
+
+    /**
+     * Lines or height cut, or a line wider than the text's box. Not hasVisualOverflow: it compares
+     * the box with the paragraph's width, which is the whole constraint, wider than a short text.
+     */
+    private fun isCut(layout: TextLayoutResult): Boolean {
+        val paragraph = layout.multiParagraph
+        val widest = (0 until paragraph.lineCount).maxOf { paragraph.getLineWidth(it) }
+        return paragraph.didExceedMaxLines || layout.size.height < paragraph.height || layout.size.width + 1 < widest
+    }
+
+    private fun describe(layout: TextLayoutResult) =
+        "size ${layout.size}, paragraph ${layout.multiParagraph.width}x${layout.multiParagraph.height}, " +
+            "maxLines exceeded ${layout.multiParagraph.didExceedMaxLines}, constraints ${layout.layoutInput.constraints}"
 
     private fun bounds(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
 

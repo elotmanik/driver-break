@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.elotmanik.driverbreak.core.navigation.AppRoot
-import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
+import com.elotmanik.driverbreak.core.ui.theme.DriverBreakApp
 
 class MainActivity : ComponentActivity() {
 
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DriverBreakTheme {
+            DriverBreakApp {
                 AppRoot()
             }
         }

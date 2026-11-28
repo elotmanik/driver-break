@@ -47,7 +47,9 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 
 ## Theme and tokens
 
-The theme tokens (#82) are tested on both sides. On the JVM: `ThemeColorsResourceTest` compares `Color.kt` with `colors.xml`, `values-night/colors.xml` and `dimens.xml`; `ContrastTest` computes the WCAG ratios listed in [docs/THEME.md](docs/THEME.md); `ThemeTokensTest` checks the brand replaces the default violet and every type style is Roboto in sp. Instrumented: `ThemeResourcesTest` checks the compiled resources day and night, the XML DayNight theme and the absence of dynamic color; `ThemeFontScaleTest` checks every type style and the offer's ✓ and ✗ at font scales ×1.3 and ×2.0; `BubbleOverlayTest` samples the bubble's accept and decline against the same resources.
+The theme tokens (#82) are tested on both sides. On the JVM: `ThemeColorsResourceTest` compares `Color.kt` with `colors.xml`, `values-night/colors.xml` and `dimens.xml`; `ContrastTest` computes the WCAG ratios listed in [docs/THEME.md](docs/THEME.md); `ThemeTokensTest` checks the brand replaces the default violet and every type style is Roboto in sp. Instrumented: `ThemeResourcesTest` checks the compiled resources day and night, the XML DayNight theme and the absence of dynamic color; `ThemeFontScaleTest` checks the type styles and the offer's ✓ and ✗ at font scales ×1.3 and ×2.0: nothing is cut or shrinks, and text of 16 sp or less grows at least half as much as the scale (from API 34 Android enlarges large text less, so a display style barely grows at ×1.3); `BubbleFontScaleTest` checks the bubble's ✓, ✗ and disc hold their mark at ×1.3 and ×2.0, from a context at that scale, and the room left for the disc's shadow; `BubbleOverlayTest` samples the bubble's accept, decline, white rings and decline border against the same resources. It looks for the fills with a tolerance of 12, not 36: the pale decline is within 36 of a light wallpaper.
+
+`BubbleOverlayTest.answeringHidesBothButtons` is flaky on the local API 37 emulator, on `main` too (1 run of 9 at 61e6091): the ✗ click lands 126 px below the button, where its accessibility bounds still are.
 
 ## Navigation hand-off
 

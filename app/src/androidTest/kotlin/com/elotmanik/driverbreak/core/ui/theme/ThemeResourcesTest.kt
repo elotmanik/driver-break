@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -54,22 +56,14 @@ class ThemeResourcesTest {
             assertEquals(BrandPetrol.toArgb(), configured.getColor(R.color.brand_petrol))
         }
         val density = context.resources.displayMetrics.density
-        assertEquals(
-            (ActionTokens.AcceptRingWidth.value * density).toInt(),
-            context.resources.getDimensionPixelSize(R.dimen.action_accept_ring_width),
-        )
-        assertEquals(
-            (ActionTokens.DeclineBorderWidth.value * density).toInt(),
-            context.resources.getDimensionPixelSize(R.dimen.action_decline_border_width),
-        )
-        assertEquals(
-            (OverlayTokens.DiscRingWidth.value * density).toInt(),
-            context.resources.getDimensionPixelSize(R.dimen.overlay_disc_ring_width),
-        )
-        assertEquals(
-            (OverlayTokens.DiscShadow.value * density).toInt(),
-            context.resources.getDimensionPixelSize(R.dimen.overlay_disc_shadow),
-        )
+        listOf(
+            R.dimen.action_accept_ring_width to ActionTokens.AcceptRingWidth,
+            R.dimen.action_decline_border_width to ActionTokens.DeclineBorderWidth,
+            R.dimen.overlay_disc_ring_width to OverlayTokens.DiscRingWidth,
+            R.dimen.overlay_disc_shadow to OverlayTokens.DiscShadow,
+        ).forEach { (id, dp) ->
+            assertEquals(context.resources.getResourceEntryName(id), dp.value * density, context.resources.getDimension(id), 0.01f)
+        }
     }
 
     @Test
@@ -103,6 +97,22 @@ class ThemeResourcesTest {
         assertEquals(LightTokens.Background, light?.background)
         assertEquals(DarkTokens.Primary, dark?.primary)
         assertEquals(DarkTokens.Background, dark?.background)
+    }
+
+    @Test
+    fun textWithoutAColorReadsOnTheAppBackgroundDayAndNight() {
+        var dayText: Color? = null
+        var nightText: Color? = null
+        composeRule.setContent {
+            Column {
+                DriverBreakApp(darkTheme = false) { dayText = LocalContentColor.current }
+                DriverBreakApp(darkTheme = true) { nightText = LocalContentColor.current }
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(LightTokens.OnBackground, dayText)
+        assertEquals(DarkTokens.OnBackground, nightText)
     }
 
     private fun assertResources(configured: Context, prefix: String, tokens: Map<String, Color>) {

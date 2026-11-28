@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark app: values-night/colors.xml swaps the colors, the status bar gets light icons. -->
+    <style name="Theme.DriverBreak" parent="Base.Theme.DriverBreak">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

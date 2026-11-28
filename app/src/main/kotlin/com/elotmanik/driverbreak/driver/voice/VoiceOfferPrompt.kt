@@ -1,11 +1,11 @@
 package com.elotmanik.driverbreak.driver.voice
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -31,11 +31,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elotmanik.driverbreak.R
+import com.elotmanik.driverbreak.core.ui.theme.ActionTokens
 import com.elotmanik.driverbreak.core.ui.theme.DriverBreakTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +47,8 @@ object VoiceOfferTestTags {
     const val PROMPT = "voiceOfferPrompt"
     const val ACCEPT = "voiceOfferAccept"
     const val DECLINE = "voiceOfferDecline"
+    const val ACCEPT_MARK = "voiceOfferAcceptMark"
+    const val DECLINE_MARK = "voiceOfferDeclineMark"
     const val LISTENING = "voiceOfferListening"
 }
 
@@ -188,17 +193,21 @@ fun VoiceOfferContent(
             AnswerButton(
                 symbol = stringResource(R.string.voice_offer_accept_symbol),
                 description = stringResource(R.string.voice_offer_accept),
-                color = ACCEPT_COLOR,
+                colors = AnswerColors(ActionTokens.Accept, ActionTokens.OnAccept),
+                border = BorderStroke(ActionTokens.AcceptRingWidth, ActionTokens.AcceptRing),
                 shape = CircleShape,
                 tag = VoiceOfferTestTags.ACCEPT,
+                markTag = VoiceOfferTestTags.ACCEPT_MARK,
                 onClick = onAccept,
             )
             AnswerButton(
                 symbol = stringResource(R.string.voice_offer_decline_symbol),
                 description = stringResource(R.string.voice_offer_decline),
-                color = DECLINE_COLOR,
+                colors = AnswerColors(ActionTokens.Decline, ActionTokens.OnDecline),
+                border = BorderStroke(ActionTokens.DeclineBorderWidth, ActionTokens.DeclineBorder),
                 shape = RoundedCornerShape(12.dp),
                 tag = VoiceOfferTestTags.DECLINE,
+                markTag = VoiceOfferTestTags.DECLINE_MARK,
                 onClick = onDecline,
             )
         }
@@ -217,9 +226,11 @@ fun VoiceOfferContent(
 private fun AnswerButton(
     symbol: String,
     description: String,
-    color: Color,
+    colors: AnswerColors,
+    border: BorderStroke,
     shape: Shape,
     tag: String,
+    markTag: String,
     onClick: () -> Unit,
 ) {
     Button(
@@ -227,20 +238,41 @@ private fun AnswerButton(
         shape = shape,
         // The default padding leaves 24dp for the mark, less than its size once fonts are enlarged.
         contentPadding = PaddingValues(0.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.container, contentColor = colors.content),
+        border = border,
+        // A minimum, not a fixed size: the mark is in sp and the button grows with the font scale.
         modifier = Modifier
-            .size(ANSWER_BUTTON_SIZE)
+            .squareOfAtLeast(ANSWER_BUTTON_SIZE)
             .testTag(tag)
             .semantics { contentDescription = description },
     ) {
-        Text(text = symbol, fontSize = 32.sp)
+        Text(
+            text = symbol,
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.testTag(markTag),
+        )
     }
 }
 
+/**
+ * A square of at least [min], large enough for its content, so a circle stays a circle when the
+ * mark grows with the font scale.
+ */
+private fun Modifier.squareOfAtLeast(min: Dp): Modifier = layout { measurable, constraints ->
+    val side = maxOf(
+        min.roundToPx(),
+        measurable.maxIntrinsicWidth(Constraints.Infinity),
+        measurable.maxIntrinsicHeight(Constraints.Infinity),
+    ).coerceAtMost(constraints.maxWidth)
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(side, side) { placeable.place(0, 0) }
+}
+
+/** Fixed action colors (#82): never taken from the color scheme. */
+private data class AnswerColors(val container: Color, val content: Color)
+
 /** Well above the 48dp minimum touch area. */
 private val ANSWER_BUTTON_SIZE = 72.dp
-private val ACCEPT_COLOR = Color(0xFF1B7F3B)
-private val DECLINE_COLOR = Color(0xFFB3261E)
 
 @Preview(showBackground = true)
 @Composable

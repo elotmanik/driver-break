@@ -5,4 +5,9 @@
     <dimen name="bubble_icon_size">64dp</dimen>
     <dimen name="bubble_gap">4dp</dimen>
     <dimen name="bubble_details_max_width">220dp</dimen>
+    <!-- Same values as ActionTokens and OverlayTokens in core/ui/theme/Color.kt. -->
+    <dimen name="action_accept_ring_width">2dp</dimen>
+    <dimen name="action_decline_border_width">2dp</dimen>
+    <dimen name="overlay_disc_ring_width">2dp</dimen>
+    <dimen name="overlay_disc_shadow">6dp</dimen>
 </resources>

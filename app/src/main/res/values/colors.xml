@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same hex values as core/ui/theme/Color.kt, checked by ThemeColorsResourceTest and ThemeResourcesTest. -->
+<resources>
+    <!-- Brand (BrandPetrol): the notification accent. -->
+    <color name="brand_petrol">#FF0E4D61</color>
+    <!-- Light scheme (LightTokens). values-night/colors.xml overrides these names. -->
+    <color name="theme_primary">#FF0E4D61</color>
+    <color name="theme_on_primary">#FFFFFFFF</color>
+    <color name="theme_primary_container">#FFBDE9FF</color>
+    <color name="theme_on_primary_container">#FF001F2A</color>
+    <color name="theme_inverse_primary">#FF86D1EA</color>
+    <color name="theme_secondary">#FF565F71</color>
+    <color name="theme_on_secondary">#FFFFFFFF</color>
+    <color name="theme_secondary_container">#FFFFDDB3</color>
+    <color name="theme_on_secondary_container">#FF2C1700</color>
+    <color name="theme_tertiary">#FF8B5000</color>
+    <color name="theme_on_tertiary">#FFFFFFFF</color>
+    <color name="theme_tertiary_container">#FFFFDCBE</color>
+    <color name="theme_on_tertiary_container">#FF2D1600</color>
+    <color name="theme_error">#FFBA1A1A</color>
+    <color name="theme_on_error">#FFFFFFFF</color>
+    <color name="theme_error_container">#FFFFDAD6</color>
+    <color name="theme_on_error_container">#FF410002</color>
+    <color name="theme_background">#FFF4F1EC</color>
+    <color name="theme_on_background">#FF1A1C1B</color>
+    <color name="theme_surface">#FFF4F1EC</color>
+    <color name="theme_on_surface">#FF1A1C1B</color>
+    <color name="theme_surface_variant">#FFDAE5E1</color>
+    <color name="theme_on_surface_variant">#FF3F4947</color>
+    <color name="theme_inverse_surface">#FF2F3130</color>
+    <color name="theme_inverse_on_surface">#FFF1F1EC</color>
+    <color name="theme_outline">#FF5C6664</color>
+    <color name="theme_outline_variant">#FFBEC9C6</color>
+    <color name="theme_surface_bright">#FFF4F1EC</color>
+    <color name="theme_surface_dim">#FFD9D6D1</color>
+    <color name="theme_surface_container_lowest">#FFFFFFFF</color>
+    <color name="theme_surface_container_low">#FFFAF7F2</color>
+    <color name="theme_surface_container">#FFEEEBE6</color>
+    <color name="theme_surface_container_high">#FFE8E5E0</color>
+    <color name="theme_surface_container_highest">#FFE2DFDA</color>
+    <!-- Accept and decline (ActionTokens): fixed, never overridden at night. -->
+    <color name="action_accept">#FF146C2E</color>
+    <color name="action_on_accept">#FFFFFFFF</color>
+    <color name="action_accept_ring">#FFFFFFFF</color>
+    <color name="action_decline">#FFFFDAD6</color>
+    <color name="action_on_decline">#FF8C0009</color>
+    <color name="action_decline_border">#FF8C0009</color>
+    <!-- Bubble overlay (OverlayTokens): independent of the theme, never overridden at night. -->
+    <color name="overlay_disc">#FF0E4D61</color>
+    <color name="overlay_on_disc">#FFFFFFFF</color>
+    <color name="overlay_disc_ring">#FFFFFFFF</color>
+    <color name="overlay_details_background">#F0121413</color>
+    <color name="overlay_on_details">#FFFFFFFF</color>
+</resources>

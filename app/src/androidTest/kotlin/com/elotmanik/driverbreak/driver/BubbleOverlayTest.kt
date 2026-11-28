@@ -42,6 +42,11 @@ class BubbleOverlayTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
+
+    // The app's own tokens (#82): the same values as the offer screen, see ThemeResourcesTest.
+    private val acceptColor = context.getColor(R.color.action_accept)
+    private val declineColor = context.getColor(R.color.action_decline)
+    private val declineBorderColor = context.getColor(R.color.action_decline_border)
     private val overlay = (context.applicationContext as DriverBreakApplication).container.bubbleOverlay
     private val pkg = context.packageName
 
@@ -125,16 +130,17 @@ class BubbleOverlayTest {
         val acceptFill = colorAt(accept, 0.5f, 0.15f)
         val acceptCorner = colorAt(accept, 0.0f, 0.0f)
         val declineFill = colorAt(decline, 0.5f, 0.15f)
-        val declineCorner = colorAt(decline, 0.04f, 0.04f)
-        assertTrue("accept fill ${hex(acceptFill)} is not green", isGreen(acceptFill))
-        assertTrue("decline fill ${hex(declineFill)} is not red", isRed(declineFill))
+        // Inside the 2dp border, at the corner a circle would not reach.
+        val declineCorner = colorAt(decline, 0.02f, 0.02f)
+        assertTrue("accept fill ${hex(acceptFill)} is not the accept token", near(acceptFill, acceptColor))
+        assertTrue("decline fill ${hex(declineFill)} is not the decline token", near(declineFill, declineColor))
         assertTrue(
             "accept corner ${hex(acceptCorner)} matches the fill ${hex(acceptFill)}, so it is not a circle",
             differs(acceptCorner, acceptFill),
         )
-        assertFalse(
-            "decline corner ${hex(declineCorner)} differs from the fill ${hex(declineFill)}, so it is not a square",
-            differs(declineCorner, declineFill),
+        assertTrue(
+            "decline corner ${hex(declineCorner)} is not the border ${hex(declineBorderColor)}, so it is not a square",
+            near(declineCorner, declineBorderColor),
         )
     }
 
@@ -360,8 +366,8 @@ class BubbleOverlayTest {
         val scale = bitmap.height.toFloat() / device.displayHeight.coerceAtLeast(1)
         val minPx = (button * scale * 0.7f).toInt()
         val minRun = (button * scale * 0.45f).toInt()
-        val accept = colorBlob(bitmap, minRun) { near(it, ACCEPT_COLOR) }
-        val decline = colorBlob(bitmap, minRun) { near(it, DECLINE_COLOR) }
+        val accept = colorBlob(bitmap, minRun) { near(it, acceptColor) }
+        val decline = colorBlob(bitmap, minRun) { near(it, declineColor) }
         assertTrue("accept is ${accept.width()}x${accept.height()}", accept.width() >= minPx && accept.height() >= minPx)
         assertTrue("decline is ${decline.width()}x${decline.height()}", decline.width() >= minPx && decline.height() >= minPx)
         assertTrue("accept ${accept.toShortString()} is off the screen", accept.top >= 0 && accept.bottom <= bitmap.height)
@@ -554,20 +560,6 @@ class BubbleOverlayTest {
             abs(Color.blue(color) - Color.blue(target)) < COLOR_TOLERANCE
     }
 
-    private fun isGreen(color: Int): Boolean {
-        val red = Color.red(color)
-        val green = Color.green(color)
-        val blue = Color.blue(color)
-        return green > 120 && green > red + 40 && green > blue + 40
-    }
-
-    private fun isRed(color: Int): Boolean {
-        val red = Color.red(color)
-        val green = Color.green(color)
-        val blue = Color.blue(color)
-        return red > 120 && red > green + 40 && red > blue + 40
-    }
-
     private fun hex(color: Int) = "#%08X".format(color)
 
     private fun pendingOffer(carStopped: Boolean) = BubbleModel(
@@ -593,7 +585,5 @@ class BubbleOverlayTest {
         const val DROP_SLOP_PX = 40
         const val COLOR_DISTANCE = 80
         const val COLOR_TOLERANCE = 36
-        const val ACCEPT_COLOR = 0xFF1B8A3A.toInt()
-        const val DECLINE_COLOR = 0xFFC62828.toInt()
     }
 }

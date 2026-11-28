@@ -38,6 +38,8 @@ object SearchNotification {
         }
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bubble)
+            // The brand accent, the bubble's disc color, whatever the app's theme (#82).
+            .setColor(context.getColor(R.color.brand_petrol))
             .setContentTitle(context.getString(R.string.search_notification_title))
             .setContentText(context.getString(R.string.search_notification_text))
             .setCategory(Notification.CATEGORY_SERVICE)

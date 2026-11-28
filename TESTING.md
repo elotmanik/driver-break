@@ -45,6 +45,10 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
 
+## Theme and tokens
+
+The theme tokens (#82) are tested on both sides. On the JVM: `ThemeColorsResourceTest` compares `Color.kt` with `colors.xml`, `values-night/colors.xml` and `dimens.xml`; `ContrastTest` computes the WCAG ratios listed in [docs/THEME.md](docs/THEME.md); `ThemeTokensTest` checks the brand replaces the default violet and every type style is Roboto in sp. Instrumented: `ThemeResourcesTest` checks the compiled resources day and night, the XML DayNight theme and the absence of dynamic color; `ThemeFontScaleTest` checks every type style and the offer's ✓ and ✗ at font scales ×1.3 and ×2.0; `BubbleOverlayTest` samples the bubble's accept and decline against the same resources.
+
 ## Navigation hand-off
 
 `NavigationHandoffJourneyTest` covers the hand-off with UI Automator. The navigation app is `FakeNavigationActivity`, declared for `geo:` places in `app/src/androidTest/AndroidManifest.xml`. It lives in the test APK, so Android treats it as another app, and it is written in Java because that process does not have the app's Kotlin runtime. The CI images do not reliably ship Waze or Google Maps, so their own URIs are covered by unit tests and checked on a phone.

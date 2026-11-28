@@ -1,21 +1,36 @@
 package com.elotmanik.driverbreak.driver
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elotmanik.driverbreak.R
 import com.elotmanik.driverbreak.core.data.Outcome
@@ -36,16 +51,17 @@ import com.elotmanik.driverbreak.driver.search.PartnerSearchRepository
 import com.elotmanik.driverbreak.testing.FakeNavigationAppRepository
 import com.elotmanik.driverbreak.testing.FakeNavigationHandoff
 import com.elotmanik.driverbreak.testing.FakeVoiceInput
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.atomic.AtomicInteger
 
 /** The real screen and ViewModel with a fake location source. No Firebase needed. */
 @RunWith(AndroidJUnit4::class)
@@ -257,23 +273,89 @@ class DriverHomeScreenTest {
         composeRule.onNodeWithTag(DriverHomeTestTags.OVERLAY_PERMISSION).assertDoesNotExist()
     }
 
+    @Test
+    fun theSearchButtonIsCompactButEasyToTap() {
+        showContent(DriverHomeUiState.Idle())
+
+        val button = composeRule.onNodeWithTag(DriverHomeTestTags.LOOKING_FOR_FOOD).getUnclippedBoundsInRoot()
+        val rootWidth = composeRule.onRoot().getUnclippedBoundsInRoot().width
+        assertTrue("height ${button.height}", button.height in 48.dp..64.dp)
+        assertTrue("width ${button.width} of $rootWidth", button.width < rootWidth - 48.dp)
+    }
+
+    @Test
+    fun theHintsAreAtLeastBodyLargeAndFollowTheFontScale() {
+        var fontScale by mutableFloatStateOf(1f)
+        showContent(DriverHomeUiState.Idle(), fontScale = { fontScale })
+        val before = HINTS.map { hint ->
+            val layout = textLayout(hint)
+            assertTrue("$hint is too small", layout.layoutInput.style.fontSize.value >= 16f)
+            layout.multiParagraph.getLineHeight(0)
+        }
+
+        fontScale = 2f
+        composeRule.waitForIdle()
+
+        HINTS.forEachIndexed { index, hint ->
+            val layout = textLayout(hint)
+            assertFalse("$hint is cut", layout.hasVisualOverflow)
+            assertTrue("$hint did not grow", layout.multiParagraph.getLineHeight(0) > before[index])
+        }
+    }
+
+    @Test
+    fun theScreenStaysUsableWithTheLargestFontScale() {
+        showContent(
+            DriverHomeUiState.Idle(),
+            fontScale = { 2f },
+            navigationAppPicker = { Text("picker", modifier = Modifier.testTag("picker")) },
+        )
+
+        assertFalse(textLayout(R.string.driver_looking_for_food).hasVisualOverflow)
+        composeRule.onNodeWithTag("picker").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(DriverHomeTestTags.SHOW_QR).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(CommonTestTags.SIGN_OUT).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun textLayout(@StringRes textRes: Int): TextLayoutResult {
+        val text = InstrumentationRegistry.getInstrumentation().targetContext.getString(textRes)
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
     private fun showContent(
         state: DriverHomeUiState,
         onRequestOverlay: () -> Unit = {},
+        fontScale: () -> Float = { 1f },
+        navigationAppPicker: @Composable () -> Unit = {},
     ) {
         composeRule.setContent {
-            DriverBreakTheme {
-                DriverHomeContent(
-                    state = state,
-                    onLookingForFood = {},
-                    onStopSearch = {},
-                    onOpenSettings = {},
-                    onShowQr = {},
-                    onSignOut = {},
-                    onRequestOverlay = onRequestOverlay,
-                )
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale())) {
+                DriverBreakTheme {
+                    DriverHomeContent(
+                        state = state,
+                        onLookingForFood = {},
+                        onStopSearch = {},
+                        onOpenSettings = {},
+                        onShowQr = {},
+                        onSignOut = {},
+                        onRequestOverlay = onRequestOverlay,
+                        navigationAppPicker = navigationAppPicker,
+                    )
+                }
             }
         }
+    }
+
+    private companion object {
+        val HINTS = listOf(
+            R.string.driver_location_hint,
+            R.string.driver_microphone_hint,
+            R.string.driver_notification_hint,
+        )
     }
 
     private class RecordingLocationTracker : LocationTracker {

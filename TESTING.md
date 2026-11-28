@@ -41,7 +41,7 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Real French voice announcement and "oui" or "non" answer, including with car noise
 - [ ] The real Google sign-in screen
 - [ ] The bubble and its ✓ and ✗ buttons over Waze and Google Maps
-- [ ] After "Je cherche à manger", the app goes to the background, and the offer is announced by voice and answered with the bubble's ✓ or ✗, with only the bubble showing. Known limit: a spoken "oui" or "non" is not heard while the app is hidden, because Android silences the microphone (#89)
+- [ ] After "Je cherche à manger", the app goes to the background, and the offer is announced by voice and answered with the bubble's ✓ or ✗, or with a spoken "oui" or "non", with only the bubble showing. A spoken answer while the app is hidden still has to be checked on a real phone (#89). The emulator checks that Android no longer logs `App op 27 missing, silencing record`
 - [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
 
@@ -144,7 +144,16 @@ The tests that need the Firebase emulators were left to CI.
 
 Each test starts from Home. When `BubbleBackgroundLocationTest` ran just before and left Google Maps open, Maps came back in front of the hidden app, and on the local API 37 emulator UI Automator missed a bubble button for its whole 15 second wait in 2 of 3 runs of the two classes, while a screenshot taken at the failure showed ✓ and ✗ drawn and the bubble model waiting for an answer. Starting from Home, the two classes then passed 3 runs out of 3.
 
-`HideAppViewModelTest` (JVM) covers the same rules in `DriverHomeViewModel`: no hide while a permission dialog is still to show or without the bubble, one hide per search, and `announcedOffer` following the offer with no screen. These tests use a fake voice input, so they do not cover the real microphone: Android silences `RECORD_AUDIO` for an app in the background, seen on the local API 37 emulator as `App op 27 missing, silencing record`. That limit is in the manual checklist and tracked in #89.
+`HideAppViewModelTest` (JVM) covers the same rules in `DriverHomeViewModel`: no hide while a permission dialog is still to show or without the bubble, one hide per search, and `announcedOffer` following the offer with no screen. These tests use a fake voice input. The real microphone while the app is hidden is `BackgroundMicrophoneTest` (#89).
+
+## Microphone while the app is hidden
+
+`SearchForegroundTypeTest` (JVM) checks the service types: `location` only below API 30, and on API 30 and above `location|microphone` only when `RECORD_AUDIO` is granted. Without it the type stays `location`, which is what keeps `startForeground` from throwing on API 34 and stopping the search.
+
+`BackgroundMicrophoneTest` uses the real search service, the real bubble and a fake location source, partner search and voice. It runs in name order. Revoking a granted runtime permission kills the app, so the refusal cannot be reset during a run:
+
+- While `RECORD_AUDIO` is still missing, refusing it in the ViewModel starts the search, the service is `location` only, and the bubble's ✗ silences the offer. A class that already granted `RECORD_AUDIO` earlier in the same process makes this assertion expect `location|microphone` instead: the service follows the real permission, and the bubble's ✗ is still checked.
+- With `RECORD_AUDIO` granted, the service is `location|microphone`. Home is brought to the front and a short recording is started. The test fails if audioserver logs `silencing record` for this app, or if the recording does not reach the recording state. It does not speak "oui" or "non". Under instrumentation the process can still record with Home in front even without the microphone type, so this does not reproduce the `App op 27 missing` line seen when the app is hidden outside a test. That spoken answer stays on the real-phone checklist.
 
 ## Route tests
 

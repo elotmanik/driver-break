@@ -4,7 +4,9 @@ package com.elotmanik.driverbreak.driver.location
  * Keeps an activated search running while another app, such as Waze or Google
  * Maps, is in front. The app only holds "while in use" location, so Android
  * delivers fixes with no Driver Break screen visible only while a foreground
- * service of type `location` runs. See [SearchLocationService].
+ * service of type `location` runs. When the microphone is allowed, that service
+ * is also type `microphone`, so a spoken answer is still heard (#89).
+ * See [SearchLocationService].
  */
 interface SearchForeground {
     /**

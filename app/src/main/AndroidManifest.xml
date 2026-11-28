@@ -38,13 +38,18 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- The search keeps running while the driver has Waze or Google Maps in front (#30).
-         SearchLocationService is a foreground service of type location, started only
-         by the driver's activation and stopped when the search ends, with its
-         notification. It keeps "while in use" location in use: there is no
-         ACCESS_BACKGROUND_LOCATION. The bubble's service is specialUse, the overlay
+         SearchLocationService is a foreground service of type location, and also of
+         type microphone when RECORD_AUDIO is granted (#89). It is started only by
+         the driver's activation, while the app is in front, and stopped when the
+         search ends, with its notification. Location stays "while in use": there is
+         no ACCESS_BACKGROUND_LOCATION. The microphone type is meant to keep a spoken
+         "oui" or "non" available once the app is hidden. That check on a real phone
+         is pending and not done. The recognizer still runs only while an
+         offer waits for an answer. The bubble's service is specialUse, the overlay
          window. None of these is a runtime permission. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Shows that service's notification, which tells the driver location is in use until
@@ -73,7 +78,7 @@
         <service
             android:name=".driver.location.SearchLocationService"
             android:exported="false"
-            android:foregroundServiceType="location" />
+            android:foregroundServiceType="location|microphone" />
 
         <service
             android:name=".driver.bubble.BubbleOverlayService"

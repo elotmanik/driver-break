@@ -45,6 +45,12 @@ An emulator cannot properly test these, so check them on a real phone when a pul
 - [ ] Accepting an offer starts the route to the restaurant in Waze and in Google Maps, each chosen in turn
 - [ ] The app staying alive on manufacturers that kill background apps
 
+## Theme and tokens
+
+The theme tokens (#82) are tested on both sides. On the JVM: `ThemeColorsResourceTest` compares `Color.kt` with `colors.xml`, `values-night/colors.xml` and `dimens.xml`; `ContrastTest` computes the WCAG ratios listed in [docs/THEME.md](docs/THEME.md); `ThemeTokensTest` checks the brand replaces the default violet and every type style is Roboto in sp. Instrumented: `ThemeResourcesTest` checks the compiled resources day and night, the XML DayNight theme and the absence of dynamic color; `ThemeFontScaleTest` checks the type styles and the offer's ✓ and ✗ at font scales ×1.3 and ×2.0: nothing is cut or shrinks, and text of 16 sp or less grows at least half as much as the scale (from API 34 Android enlarges large text less, so a display style barely grows at ×1.3); `BubbleFontScaleTest` checks the bubble's ✓, ✗ and disc hold their mark at ×1.3 and ×2.0, from a context at that scale, and the room left for the disc's shadow; `BubbleOverlayTest` samples the bubble's accept, decline, white rings and decline border against the same resources. It looks for the fills with a tolerance of 12, not 36: the pale decline is within 36 of a light wallpaper.
+
+`BubbleOverlayTest.answeringHidesBothButtons` is flaky on the local API 37 emulator, on `main` too (1 run of 9 at 61e6091): the ✗ click lands 126 px below the button, where its accessibility bounds still are.
+
 ## Navigation hand-off
 
 `NavigationHandoffJourneyTest` covers the hand-off with UI Automator. The navigation app is `FakeNavigationActivity`, declared for `geo:` places in `app/src/androidTest/AndroidManifest.xml`. It lives in the test APK, so Android treats it as another app, and it is written in Java because that process does not have the app's Kotlin runtime. The CI images do not reliably ship Waze or Google Maps, so their own URIs are covered by unit tests and checked on a phone.

@@ -12,6 +12,8 @@ coroutines = "1.10.2"
 credentials = "1.5.0"
 googleId = "1.1.1"
 zxing = "3.5.3"
+# Only for the XML window theme, Theme.Material3.DayNight.NoActionBar (#82). The UI is Compose.
+material = "1.14.0"
 camerax = "1.4.2"
 playServicesLocation = "21.3.0"
 junit = "4.13.2"
@@ -43,6 +45,7 @@ firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashly
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }

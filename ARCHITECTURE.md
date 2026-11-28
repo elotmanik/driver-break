@@ -66,6 +66,7 @@ In `core/`:
 - `core/navigation/` holds `AppRoot` and `RootViewModel`, which pick the screen from the sign-in state and the profile's role: sign-in, role selection, or the driver, merchant or admin home. `SessionScope` gives each session (a signed-in uid, or signed out) its own ViewModel store, so no screen keeps the previous user's state.
 - A missing profile only sends the user to role selection once the server confirms it. A cache-only answer, such as offline on a new phone, keeps the app loading.
 - `core/geo/Geo.kt` holds the geohash encoding, the GeoFire query bounds and distances, used by the driver search and the merchant sign-up.
+- `core/ui/theme/` holds the Material 3 theme (#82): `Color.kt` (petrol brand, light and dark tokens, the fixed `ActionTokens` for accept and decline, the theme-independent `OverlayTokens` for the bubble), `Type.kt` (Roboto, the Material 3 scale in sp) and `Theme.kt` (`DriverBreakTheme`, no dynamic color). `res/values/colors.xml` and `res/values-night/colors.xml` hold the same values for the XML window theme `Theme.DriverBreak` (`Theme.Material3.DayNight.NoActionBar`), the bubble and the notification. See [docs/THEME.md](docs/THEME.md).
 - `core/AppContainer.kt` creates the repositories once. ViewModels get them through `appViewModelFactory`.
 
 In `account/`:

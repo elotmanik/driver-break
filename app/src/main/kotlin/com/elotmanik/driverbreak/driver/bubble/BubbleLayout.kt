@@ -24,6 +24,14 @@ object BubbleLayout {
     private const val DETAILS_WIDTH_NUMERATOR = 2
     private const val DETAILS_WIDTH_DENOMINATOR = 5
 
+    /**
+     * The side of a round or square button holding one line of text: at least [minSize], and
+     * enough for the line's [markWidth] and [markHeight] inside a [stroke] on each side. The
+     * marks are in sp, so the buttons grow with the driver's font size (#82).
+     */
+    fun fittedSize(minSize: Int, markWidth: Int, markHeight: Int, stroke: Int): Int =
+        maxOf(minSize, maxOf(markWidth, markHeight) + 2 * stroke)
+
     /** How much of the icon is out of the screen. The visible part is as wide as a button. */
     fun overhang(iconSize: Int, buttonSize: Int): Int = (iconSize - buttonSize).coerceAtLeast(0)
 

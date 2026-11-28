@@ -111,4 +111,12 @@ class CarMotionTest {
         assertFalse(CarMotion.isStopped(null))
         assertFalse(CarMotion.isStopped(-1f))
     }
+
+    @Test
+    fun aButtonKeepsItsMinimumUntilItsMarkNeedsMore() {
+        assertEquals(126, BubbleLayout.fittedSize(minSize = 126, markWidth = 60, markHeight = 70, stroke = 5))
+        // ×2.0 at 420 dpi: the mark's line no longer fits in 48dp inside a 2dp ring.
+        assertEquals(145, BubbleLayout.fittedSize(minSize = 126, markWidth = 90, markHeight = 135, stroke = 5))
+        assertEquals(110, BubbleLayout.fittedSize(minSize = 50, markWidth = 100, markHeight = 40, stroke = 5))
+    }
 }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same hex values as core/ui/theme/Color.kt, checked by ThemeColorsResourceTest and ThemeResourcesTest. -->
+<resources>
+    <!-- Dark scheme (DarkTokens). Only the theme colors: action_ and overlay_ colors stay fixed. -->
+    <color name="theme_primary">#FF86D1EA</color>
+    <color name="theme_on_primary">#FF003544</color>
+    <color name="theme_primary_container">#FF0E4D61</color>
+    <color name="theme_on_primary_container">#FFBDE9FF</color>
+    <color name="theme_inverse_primary">#FF0E4D61</color>
+    <color name="theme_secondary">#FFBEC6DC</color>
+    <color name="theme_on_secondary">#FF283141</color>
+    <color name="theme_secondary_container">#FF613E00</color>
+    <color name="theme_on_secondary_container">#FFFFDDB3</color>
+    <color name="theme_tertiary">#FFFFB870</color>
+    <color name="theme_on_tertiary">#FF4A2800</color>
+    <color name="theme_tertiary_container">#FF6A3C00</color>
+    <color name="theme_on_tertiary_container">#FFFFDCBE</color>
+    <color name="theme_error">#FFFFB4AB</color>
+    <color name="theme_on_error">#FF690005</color>
+    <color name="theme_error_container">#FF93000A</color>
+    <color name="theme_on_error_container">#FFFFDAD6</color>
+    <color name="theme_background">#FF121413</color>
+    <color name="theme_on_background">#FFE3E3DE</color>
+    <color name="theme_surface">#FF121413</color>
+    <color name="theme_on_surface">#FFE3E3DE</color>
+    <color name="theme_surface_variant">#FF3F4947</color>
+    <color name="theme_on_surface_variant">#FFBEC9C6</color>
+    <color name="theme_inverse_surface">#FFE3E3DE</color>
+    <color name="theme_inverse_on_surface">#FF2F3130</color>
+    <color name="theme_outline">#FF899390</color>
+    <color name="theme_outline_variant">#FF3F4947</color>
+    <color name="theme_surface_bright">#FF383A39</color>
+    <color name="theme_surface_dim">#FF121413</color>
+    <color name="theme_surface_container_lowest">#FF0D0F0E</color>
+    <color name="theme_surface_container_low">#FF1A1C1B</color>
+    <color name="theme_surface_container">#FF1E201F</color>
+    <color name="theme_surface_container_high">#FF282B2A</color>
+    <color name="theme_surface_container_highest">#FF333535</color>
+</resources>

@@ -30,8 +30,12 @@ class BubbleWindow(
     private val windowManager: WindowManager,
     private val onAnswer: (accepted: Boolean) -> Unit,
 ) {
-    private val buttonSize = dimen(R.dimen.bubble_button_size)
-    private val iconSize = dimen(R.dimen.bubble_icon_size)
+    private val buttonSize = maxOf(
+        fittedSize(R.dimen.bubble_button_size, R.string.bubble_accept_mark, R.dimen.action_accept_ring_width),
+        fittedSize(R.dimen.bubble_button_size, R.string.bubble_decline_mark, R.dimen.action_decline_border_width),
+    )
+    private val iconSize = fittedSize(R.dimen.bubble_icon_size, R.string.bubble_icon_mark, R.dimen.overlay_disc_ring_width)
+    private val shadow = dimen(R.dimen.overlay_disc_shadow)
     private val gap = dimen(R.dimen.bubble_gap)
     private val overhang = BubbleLayout.overhang(iconSize, buttonSize)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -40,14 +44,24 @@ class BubbleWindow(
         id = R.id.bubble_accept,
         mark = context.getString(R.string.bubble_accept_mark),
         description = context.getString(R.string.bubble_accept),
-        background = circle(ACCEPT_COLOR),
+        markColor = color(R.color.action_on_accept),
+        background = circle(
+            color(R.color.action_accept),
+            color(R.color.action_accept_ring),
+            dimen(R.dimen.action_accept_ring_width),
+        ),
         accepted = true,
     )
     private val decline = actionButton(
         id = R.id.bubble_decline,
         mark = context.getString(R.string.bubble_decline_mark),
         description = context.getString(R.string.bubble_decline),
-        background = square(DECLINE_COLOR),
+        markColor = color(R.color.action_on_decline),
+        background = square(
+            color(R.color.action_decline),
+            color(R.color.action_decline_border),
+            dimen(R.dimen.action_decline_border_width),
+        ),
         accepted = false,
     )
     private val icon = TextView(context).apply {
@@ -55,9 +69,14 @@ class BubbleWindow(
         text = context.getString(R.string.bubble_icon_mark)
         contentDescription = context.getString(R.string.bubble_icon)
         gravity = Gravity.CENTER
-        setTextColor(ICON_MARK_COLOR)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-        background = circle(ICON_COLOR)
+        setTextColor(color(R.color.overlay_on_disc))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
+        background = circle(
+            color(R.color.overlay_disc),
+            color(R.color.overlay_disc_ring),
+            dimen(R.dimen.overlay_disc_ring_width),
+        )
+        elevation = dimen(R.dimen.overlay_disc_shadow).toFloat()
         layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
             topMargin = gap
             bottomMargin = gap
@@ -67,9 +86,9 @@ class BubbleWindow(
     }
     private val details = TextView(context).apply {
         id = R.id.bubble_details
-        setTextColor(DETAILS_TEXT_COLOR)
+        setTextColor(color(R.color.overlay_on_details))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        background = square(DETAILS_BACKGROUND_COLOR)
+        background = square(color(R.color.overlay_details_background))
         val padding = gap * 2
         setPadding(padding, padding, padding, padding)
         isVisible = false
@@ -85,6 +104,11 @@ class BubbleWindow(
         addView(icon)
         addView(decline)
         addView(details)
+        // Room on both sides for the disc's shadow, which the window would cut otherwise. The
+        // group is placed from the icon's own position, so the padding does not move the icon.
+        setPadding(shadow, 0, shadow, 0)
+        clipChildren = false
+        clipToPadding = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> onGroupLaidOut() }
     }
@@ -274,6 +298,7 @@ class BubbleWindow(
         id: Int,
         mark: String,
         description: String,
+        markColor: Int,
         background: GradientDrawable,
         accepted: Boolean,
     ) = TextView(context).apply {
@@ -281,8 +306,8 @@ class BubbleWindow(
         text = mark
         contentDescription = description
         gravity = Gravity.CENTER
-        setTextColor(BUTTON_MARK_COLOR)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        setTextColor(markColor)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
         this.background = background
         layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize)
         setOnClickListener { onAnswer(accepted) }
@@ -333,30 +358,43 @@ class BubbleWindow(
 
     private fun dimen(id: Int) = context.resources.getDimensionPixelSize(id)
 
+    /**
+     * The size in [minSize] that grows to hold [mark] at the driver's font size, inside [stroke].
+     * Measured on a TextView like the bubble's own, so fallback fonts and font padding count.
+     */
+    private fun fittedSize(minSize: Int, mark: Int, stroke: Int): Int {
+        val view = TextView(context).apply {
+            text = context.getString(mark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, MARK_TEXT_SP)
+        }
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        view.measure(unspecified, unspecified)
+        return BubbleLayout.fittedSize(dimen(minSize), view.measuredWidth, view.measuredHeight, dimen(stroke))
+    }
+
+    /** Overlay and action colors are not overridden at night: the bubble ignores the app's theme. */
+    private fun color(id: Int) = context.getColor(id)
+
     private fun systemBar(name: String): Int {
         val id = context.resources.getIdentifier(name, "dimen", "android")
         return if (id > 0) context.resources.getDimensionPixelSize(id) else 0
     }
 
-    private fun circle(color: Int) = GradientDrawable().apply {
+    private fun circle(fill: Int, stroke: Int, strokeWidth: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(color)
+        setColor(fill)
+        setStroke(strokeWidth, stroke)
     }
 
-    private fun square(color: Int) = GradientDrawable().apply {
+    private fun square(fill: Int, stroke: Int? = null, strokeWidth: Int = 0) = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 0f
-        setColor(color)
+        setColor(fill)
+        if (stroke != null) setStroke(strokeWidth, stroke)
     }
 
     private companion object {
-        const val ACCEPT_COLOR = 0xFF1B8A3A.toInt()
-        const val DECLINE_COLOR = 0xFFC62828.toInt()
-        const val ICON_COLOR = 0xFF16324F.toInt()
-        const val ICON_MARK_COLOR = 0xFFFFFFFF.toInt()
-        const val BUTTON_MARK_COLOR = 0xFFFFFFFF.toInt()
-        const val DETAILS_TEXT_COLOR = 0xFFFFFFFF.toInt()
-        const val DETAILS_BACKGROUND_COLOR = 0xF0161820.toInt()
         const val DETAILS_MAX_LINES = 10
+        const val MARK_TEXT_SP = 22f
     }
 }
